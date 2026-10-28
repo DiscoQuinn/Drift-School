@@ -51,6 +51,8 @@ jobs:
           cmake --build C:/sd-deps --config Release --target plib-v1.8.5-sd3 --parallel 4
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Build dependencies
+        env:
+          CL: /MP4
         run: |
           cmake --build C:/sd-deps --config Release --parallel 4
           if ($LASTEXITCODE) { exit $LASTEXITCODE }

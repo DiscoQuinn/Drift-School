@@ -54,11 +54,8 @@ needle = '-DBUILD_OSG_PLUGIN_OSGA=ON'
 if build_text.count(needle) != 1:
     raise RuntimeError('Could not identify the OSGA plugin option')
 build_text = build_text.replace(needle, '-DBUILD_OSG_PLUGIN_OSGA=OFF')
-if __import__('os').name == 'nt':
-    marker = 'set(OSG_ARGS ${EXTERNALS_CMAKE_ARGS}'
-    if build_text.count(marker) != 1:
-        raise RuntimeError('Could not identify OSG build arguments')
-    build_text = build_text.replace(marker, marker + ' -DCMAKE_CXX_FLAGS=/MP4')
+# Keep CMake's default Windows definitions and exception-handling flags.
+# Parallel compilation is supplied through MSVC's CL environment instead.
 # PLIB has no Windows symbol-export annotations. Its shared build creates DLLs
 # without import libraries; build this legacy dependency statically instead.
 plib_block = """ExternalProject_Add(${PLIB_PROJECT}
@@ -69,6 +66,6 @@ if build_text.count(plib_block) != 1:
     raise RuntimeError('Could not identify PLIB CMake arguments')
 build_text = build_text.replace(plib_block, plib_block + ' -DBUILD_SHARED_LIBS=OFF')
 cmake.write_text(build_text)
-print('OSGA archive plugin disabled; Windows OSG compilation uses /MP4.')
+print('OSGA archive plugin disabled; default compiler flags preserved.')
 
 print('PLIB builds static libraries; remaining dependencies retain shared builds.')
