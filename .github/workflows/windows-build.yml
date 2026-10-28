@@ -70,12 +70,16 @@ jobs:
           key: windows-2022-vs17-deps-${{ hashFiles('scripts/prepare_dependencies.py') }}-${{ github.run_id }}
       - name: Prepare Windows game compilation
         run: |
-          $moto = 'upstream/freesolid/libmoto/CMakeLists.txt'
-          $text = Get-Content $moto -Raw
-          if (!$text.Contains('add_library(moto')) { throw 'moto target missing' }
-          Set-Content $moto ($text.Replace('add_library(moto', 'add_library(moto STATIC'))
+          foreach ($target in @('moto', 'broad', 'solid')) {
+            $file = "upstream/freesolid/lib$target/CMakeLists.txt"
+            $text = Get-Content $file -Raw
+            if (!$text.Contains("add_library($target")) { throw "$target target missing" }
+            Set-Content $file ($text.Replace("add_library($target", "add_library($target STATIC"))
+          }
           New-Item -ItemType Directory -Force C:/sd-libs/include/GL | Out-Null
           Invoke-WebRequest https://raw.githubusercontent.com/KhronosGroup/OpenGL-Registry/6af574a14089ccfee87efe230ebcdd8742859813/api/GL/glext.h -OutFile C:/sd-libs/include/GL/glext.h
+          New-Item -ItemType Directory -Force C:/sd-libs/include/KHR | Out-Null
+          Invoke-WebRequest https://raw.githubusercontent.com/KhronosGroup/EGL-Registry/e964211ff5f7c2bcada786954a16d5b813379395/api/KHR/khrplatform.h -OutFile C:/sd-libs/include/KHR/khrplatform.h
       - name: Configure Drift School
         run: |
           cmake -S upstream -B C:/sd-build -G 'Visual Studio 17 2022' -A x64 -DCMAKE_PREFIX_PATH=C:/sd-libs -DCMAKE_INSTALL_PREFIX="$env:GITHUB_WORKSPACE/package"
