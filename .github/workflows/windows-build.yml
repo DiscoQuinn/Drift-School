@@ -1,0 +1,71 @@
+name: Windows build
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: windows-build-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install compatible CMake
+        run: python -m pip install cmake==3.31.6
+      - name: Obtain pinned upstream source and assets
+        run: |
+          git clone --no-checkout https://forge.a-lec.org/speed-dreams/speed-dreams-code.git upstream
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          git -C upstream checkout 664cbcb196cbacbdf96dbc38d9ce2029e47587aa
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          git -C upstream submodule update --init --recursive
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python scripts/apply_overlay.py
+          Invoke-WebRequest https://files.speed-dreams.net/public/029b3cbb2a215c7f468d93c5b6c8160e -OutFile z35.zip
+          if ((Get-FileHash z35.zip -Algorithm SHA256).Hash.ToLower() -ne 'ec8ad8e19c91c0fc3bcb1dad167d855db066b9522bbeaeff3295453cdb6c68bc') { throw 'Z35 checksum mismatch' }
+          Expand-Archive z35.zip upstream/speed-dreams-data/data/cars/models -Force
+      - name: Configure dependency build
+        run: |
+          cmake -S upstream/packaging/3rdParty-devel -B C:/sd-deps -G 'Visual Studio 17 2022' -A x64 -DEXTERNALS_INSTALL_DIR=C:/sd-libs -DCMAKE_INSTALL_PREFIX=C:/sd-libs -DOPTION_SQLITE3=OFF
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Build dependencies
+        run: |
+          cmake --build C:/sd-deps --config Release --parallel 4
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Configure Drift School
+        run: |
+          cmake -S upstream -B C:/sd-build -G 'Visual Studio 17 2022' -A x64 -DCMAKE_PREFIX_PATH=C:/sd-libs -DCMAKE_INSTALL_PREFIX="$env:GITHUB_WORKSPACE/package"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Build and stage game
+        run: |
+          cmake --build C:/sd-build --config Release --parallel 4
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cmake --install C:/sd-build --config Release
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Copy-Item upstream/drift-school/BUILD_STATUS.txt package/BUILD_STATUS.txt
+      - name: Upload test package
+        uses: actions/upload-artifact@v4
+        with:
+          name: Drift-School-Windows-early-test
+          path: package/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload diagnostic build files
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Windows-build-diagnostics
+          path: |
+            C:/sd-build/CMakeCache.txt
+            C:/sd-build/CMakeFiles/CMakeConfigureLog.yaml
+            C:/sd-deps/CMakeCache.txt
+            C:/sd-deps/CMakeFiles/CMakeConfigureLog.yaml
+          if-no-files-found: ignore
+          retention-days: 7

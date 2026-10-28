@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<params name="Drift School Lessons" version="1.0">
+  <section name="Lessons">
+    <section name="free-practice-espie">
+      <attstr name="title" val="Free Practice - Espie"/>
+      <attstr name="track" val="espie"/>
+      <attstr name="scenario" val="free-practice"/>
+    </section>
+  </section>
+</params>
