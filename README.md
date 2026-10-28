@@ -1,0 +1,36 @@
+# Drift School
+
+A free drift-school project based on Speed Dreams 2.4.2.
+
+Default vehicle: **Kanagawa Z35 GT-S (`sc-kanagawa-z35gts`), non-GT-R**, initially with unchanged physics and tires.
+
+## First playable milestone
+
+A Windows build with a simple Car / Lesson / Drive menu and a Settings button, launching solo free practice with the Z35. Show `F1 - Controls & Help` at the top left below 5 km/h.
+
+## Status
+
+- [x] Initial in-game menu implementation
+- [x] Independent lesson-definition format (free practice initially)
+- [x] Speed-dependent help prompt and boundary tests
+- [x] Complete Linux compilation
+- [ ] Visual/menu-to-driving test
+- [ ] Successful Windows compilation and packaging
+- [ ] Windows playtest
+
+## Later
+
+- [ ] Longitudinal/lateral G-meter and input telemetry
+- [ ] Simplified pause/restart flow
+- [ ] Lesson layouts, cones, boundaries and starting conditions
+- [ ] Assessment, grades and badges
+- [ ] Shareable replay, slow motion and annotations
+- [ ] Tire/suspension measurements and moving yaw reference
+- [ ] Better default road car and validated tire tuning
+- [ ] Torque-curve import / Desktop Dyno workflow
+- [ ] Additional school lessons and controlled-input scenarios
+- [ ] Community content and multiplayer/tandem
+
+Chrono is parked; Drift Academy was rejected after driving evaluation. NIRA remains a separate investigation.
+
+Build success is not physics validation. No playable Windows release exists yet.
