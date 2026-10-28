@@ -68,11 +68,21 @@ jobs:
             C:/sd-deps
             C:/sd-libs
           key: windows-2022-vs17-deps-${{ hashFiles('scripts/prepare_dependencies.py') }}-${{ github.run_id }}
+      - name: Prepare Windows game compilation
+        run: |
+          $moto = 'upstream/freesolid/libmoto/CMakeLists.txt'
+          $text = Get-Content $moto -Raw
+          if (!$text.Contains('add_library(moto')) { throw 'moto target missing' }
+          Set-Content $moto ($text.Replace('add_library(moto', 'add_library(moto STATIC'))
+          New-Item -ItemType Directory -Force C:/sd-libs/include/GL | Out-Null
+          Invoke-WebRequest https://raw.githubusercontent.com/KhronosGroup/OpenGL-Registry/6af574a14089ccfee87efe230ebcdd8742859813/api/GL/glext.h -OutFile C:/sd-libs/include/GL/glext.h
       - name: Configure Drift School
         run: |
           cmake -S upstream -B C:/sd-build -G 'Visual Studio 17 2022' -A x64 -DCMAKE_PREFIX_PATH=C:/sd-libs -DCMAKE_INSTALL_PREFIX="$env:GITHUB_WORKSPACE/package"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Build and stage game
+        env:
+          CL: /IC:/sd-libs/include
         run: |
           cmake --build C:/sd-build --config Release --parallel 4
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
