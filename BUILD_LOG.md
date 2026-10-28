@@ -14,3 +14,14 @@ Fixes:
 - Cache dependency build/install directories after a successful run. This has not yet been proven on Windows.
 
 Windows build is still unverified; these fixes address the observed download failures only.
+
+## Windows attempt 2
+
+Run 40612959944 failed in dependency compilation. The Node 20 deprecation notice was a warning, not the fatal error.
+
+- PLIB: CMake interpreted file:///D:/... as /D:/..., so it could not find the verified local archive. Use a plain forward-slash Windows path instead.
+- OpenSceneGraph: optional OSGA archive plugin failed on removed MSVC _FPOSOFF. No .osga assets occur in the pinned base data. Disable that archive plugin; retain AC/ACC model loading and the graphics engine.
+
+Further workflow improvements: Node 24-compatible action releases; build PLIB before the long graphics step; enable MSVC /MP4 for OSG; restore/save partial dependency progress with unique cache keys even after build failure.
+
+Verified locally: dependency preparation script, workflow YAML, Windows-path formatting and step-order/cache conditions. Complete Windows execution remains unverified.

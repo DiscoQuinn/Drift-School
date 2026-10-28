@@ -34,7 +34,7 @@ digest = hashlib.sha256(archive.read_bytes()).hexdigest()
 text = definitions.read_text()
 replacements = {
     'ZLIB_URL': 'https://zlib.net/fossils/${ZLIB_FILE}',
-    'PLIB_URL': archive.resolve().as_uri(),
+    'PLIB_URL': archive.resolve().as_posix(),
     'PLIB_HASH': 'SHA256=' + digest,
 }
 for name, value in replacements.items():
@@ -45,3 +45,19 @@ for name, value in replacements.items():
 definitions.write_text(text)
 print('zlib: official historical archive; original version and checksum retained.')
 print(f'PLIB: Git checkout verified at {expected}; local archive SHA256={digest}.')
+
+# OSGA is an optional archive container, not the AC/ACC model loader used here.
+# OSG 3.6.5's OSGA code references _FPOSOFF, removed by modern MSVC.
+cmake = source / 'CMakeLists.txt'
+build_text = cmake.read_text()
+needle = '-DBUILD_OSG_PLUGIN_OSGA=ON'
+if build_text.count(needle) != 1:
+    raise RuntimeError('Could not identify the OSGA plugin option')
+build_text = build_text.replace(needle, '-DBUILD_OSG_PLUGIN_OSGA=OFF')
+if __import__('os').name == 'nt':
+    marker = 'set(OSG_ARGS ${EXTERNALS_CMAKE_ARGS}'
+    if build_text.count(marker) != 1:
+        raise RuntimeError('Could not identify OSG build arguments')
+    build_text = build_text.replace(marker, marker + ' -DCMAKE_CXX_FLAGS=/MP4')
+cmake.write_text(build_text)
+print('OSGA archive plugin disabled; Windows OSG compilation uses /MP4.')
