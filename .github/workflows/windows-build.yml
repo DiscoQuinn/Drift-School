@@ -70,7 +70,7 @@ jobs:
           key: windows-2022-vs17-deps-${{ hashFiles('scripts/prepare_dependencies.py') }}-${{ github.run_id }}
       - name: Prepare Windows game compilation
         run: |
-          foreach ($target in @('moto', 'broad', 'solid')) {
+          foreach ($target in @('moto', 'broad')) {
             $file = "upstream/freesolid/lib$target/CMakeLists.txt"
             $text = Get-Content $file -Raw
             if (!$text.Contains("add_library($target")) { throw "$target target missing" }
