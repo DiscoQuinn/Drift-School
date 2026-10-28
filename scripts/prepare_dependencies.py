@@ -69,3 +69,15 @@ cmake.write_text(build_text)
 print('OSGA archive plugin disabled; default compiler flags preserved.')
 
 print('PLIB builds static libraries; remaining dependencies retain shared builds.')
+
+# ENet's upstream Windows shared build does not export its API by default.
+# Like PLIB, build a linkable static library instead of an exportless DLL.
+enet_block = """ExternalProject_Add(${ENET_PROJECT}
+      URL ${ENET_URL}
+      URL_HASH ${ENET_HASH}
+      CMAKE_ARGS ${EXTERNALS_CMAKE_ARGS}"""
+if build_text.count(enet_block) != 1:
+    raise RuntimeError('Could not identify ENet CMake arguments')
+build_text = build_text.replace(enet_block, enet_block + ' -DBUILD_SHARED_LIBS=OFF')
+cmake.write_text(build_text)
+print('ENet builds a static library to ensure Windows linker availability.')
