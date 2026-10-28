@@ -81,3 +81,11 @@ if build_text.count(enet_block) != 1:
 build_text = build_text.replace(enet_block, enet_block + ' -DBUILD_SHARED_LIBS=OFF')
 cmake.write_text(build_text)
 print('ENet builds a static library to ensure Windows linker availability.')
+
+# minizip also lacks a Windows import library in its default shared build.
+minizip_args = 'set(MINIZIP_ARGS ${EXTERNALS_CMAKE_ARGS}'
+if build_text.count(minizip_args) != 1:
+    raise RuntimeError('Could not identify minizip CMake arguments')
+build_text = build_text.replace(minizip_args, minizip_args + ' -DBUILD_SHARED_LIBS=OFF')
+cmake.write_text(build_text)
+print('minizip builds statically to provide its Windows link library.')

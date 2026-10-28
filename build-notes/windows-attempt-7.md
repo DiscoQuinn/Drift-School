@@ -1,0 +1,1 @@
+Run 40647917311 passed ENet discovery. Configuration now fails finding minizip. Full logs show installed headers and minizip.dll but no minizip.lib. Apply BUILD_SHARED_LIBS=OFF to MINIZIP_ARGS, retaining other dependencies. Exact argument anchor verified against upstream v2.4.2. Windows validation pending; changed preparation script selects fresh cache family.
