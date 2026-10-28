@@ -1,0 +1,1 @@
+Run 40662350332 failed copying icon because the source path was one data directory short. Verified git ls-tree at pinned data commit dd1cce133c0fd94f8535803fe5fd60ed338fe401: icon is data/data/icons/icon.ico within speed-dreams-data. Correct source path, retaining destination used by MSVC CMake and RC. Dependency cache unchanged; Windows validation pending.
