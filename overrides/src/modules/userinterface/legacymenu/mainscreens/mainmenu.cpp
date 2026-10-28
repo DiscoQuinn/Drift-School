@@ -107,6 +107,8 @@ static void drive(void*) {
 }
 void* MainMenuInit(bool) {
     if(MenuHandle)return MenuHandle;
+    // Track metadata needs an initialized loader before lesson discovery.
+    LmRaceEngine().reset();
     MenuHandle=GfuiScreenCreate(bg);
     RmRaceSelectMenuHandle=MenuHandle;
     label(MenuHandle,"DRIFT SCHOOL",40,420,GFUI_FONT_BIG_C);
