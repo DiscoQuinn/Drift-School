@@ -70,6 +70,11 @@ jobs:
           key: windows-2022-vs17-deps-${{ hashFiles('scripts/prepare_dependencies.py') }}-${{ github.run_id }}
       - name: Prepare Windows game compilation
         run: |
+          # Generated version resource already embeds the application icon.
+          $mainCmake = 'upstream/src/main/CMakeLists.txt'
+          $mainText = Get-Content $mainCmake -Raw
+          if (!$mainText.Contains(' main.rc resource.h')) { throw 'Legacy resource source anchor missing' }
+          Set-Content $mainCmake ($mainText.Replace(' main.rc resource.h', ' resource.h'))
           foreach ($target in @('moto', 'broad')) {
             $file = "upstream/freesolid/lib$target/CMakeLists.txt"
             $text = Get-Content $file -Raw

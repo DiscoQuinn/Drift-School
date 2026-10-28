@@ -1,0 +1,1 @@
+Run 40693606031: FreeSOLID linkage passed. Final game executable fails CVT1100 duplicate ICON resource and LNK1123. Pinned src/main CMake adds both legacy main.rc and generated speed-dreams-2.rc (unless SD_ASSUME_DATADIR); remove only main.rc from MSVC source list, retaining generated version metadata and icon. Guard exact source anchor. Windows validation pending.
