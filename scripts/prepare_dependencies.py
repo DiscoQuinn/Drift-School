@@ -59,5 +59,16 @@ if __import__('os').name == 'nt':
     if build_text.count(marker) != 1:
         raise RuntimeError('Could not identify OSG build arguments')
     build_text = build_text.replace(marker, marker + ' -DCMAKE_CXX_FLAGS=/MP4')
+# PLIB has no Windows symbol-export annotations. Its shared build creates DLLs
+# without import libraries; build this legacy dependency statically instead.
+plib_block = """ExternalProject_Add(${PLIB_PROJECT}
+      URL ${PLIB_URL}
+      URL_HASH  ${PLIB_HASH}
+      CMAKE_ARGS ${EXTERNALS_CMAKE_ARGS}"""
+if build_text.count(plib_block) != 1:
+    raise RuntimeError('Could not identify PLIB CMake arguments')
+build_text = build_text.replace(plib_block, plib_block + ' -DBUILD_SHARED_LIBS=OFF')
 cmake.write_text(build_text)
 print('OSGA archive plugin disabled; Windows OSG compilation uses /MP4.')
+
+print('PLIB builds static libraries; remaining dependencies retain shared builds.')
