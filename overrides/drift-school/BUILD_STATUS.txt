@@ -1,3 +1,5 @@
-Drift School version 7 diagnostic candidate
-Square 245mm tires, 80% wheel panel with W/R speeds, textured skidpad.
-Rear differential remains LIMITED SLIP. Steering behavior still under investigation.
+Drift School version 8 - leading tire alignment candidate
+New kinematic road-direction aid prioritizes leading loaded front tire.
+Response time ms, road gain, driver priority, separate in/out rates.
+Square 245mm tires, LSD, compact wheel speeds and textured skidpad retained.
+Runtime driving feel unverified.

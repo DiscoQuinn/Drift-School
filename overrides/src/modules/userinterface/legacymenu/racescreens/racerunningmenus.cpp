@@ -51,7 +51,7 @@ static const char* schoolAssistNames[] = {
 static int schoolAssistButtons[11], schoolValueLabels[6], schoolValueButtons[12];
 static int schoolModeButton, schoolPanelTitle, schoolTelemetryButton;
 static bool schoolPanelOpen=false;
-static const char* schoolSettingNames[6]={"Align strength", "Damping Nm s/rad", "Driver authority", "Steer IN deg/s", "Steer OUT deg/s", "Handbrake strength"};
+static const char* schoolSettingNames[6]={"Road follow gain", "Response time ms", "Driver priority 0..1", "Steer IN deg/s", "Steer OUT deg/s", "Handbrake strength"};
 static const double schoolSteps[6]={0.1,10,0.1,30,30,0.1};
 static void schoolRefreshAssists() {
     for(unsigned i=0;i<11;++i) {
@@ -69,7 +69,7 @@ static void schoolRefreshAssists() {
         GfuiVisibilitySet(schoolSettingsScreen,schoolValueLabels[i],schoolPanelOpen?GFUI_VISIBLE:GFUI_INVISIBLE);
         for(unsigned j=0;j<2;++j) GfuiVisibilitySet(schoolSettingsScreen,schoolValueButtons[2*i+j],schoolPanelOpen?GFUI_VISIBLE:GFUI_INVISIBLE);
     }
-    GfuiButtonSetText(schoolSettingsScreen,schoolModeButton,(GfSchoolAssistMask()&(1u<<11))?"Self-alignment: ON":"Self-alignment: OFF");
+    GfuiButtonSetText(schoolSettingsScreen,schoolModeButton,(GfSchoolAssistMask()&(1u<<11))?"Lead-tire alignment: ON":"Lead-tire alignment: OFF");
     GfuiVisibilitySet(schoolSettingsScreen,schoolModeButton,schoolPanelOpen?GFUI_VISIBLE:GFUI_INVISIBLE);
     GfuiVisibilitySet(schoolSettingsScreen,schoolPanelTitle,schoolPanelOpen?GFUI_VISIBLE:GFUI_INVISIBLE);
     GfuiButtonSetText(schoolSettingsScreen,schoolTelemetryButton,GfSchoolAssistDisabled(1u<<12)?"Motion panel: OFF":"Motion panel: ON");

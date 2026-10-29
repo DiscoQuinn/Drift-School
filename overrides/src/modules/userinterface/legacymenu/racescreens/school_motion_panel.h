@@ -88,10 +88,12 @@ static void schoolDrawMotionPanel(const tCarElt* car) {
         GfuiDrawString(diag,white,GFUI_FONT_SMALL_C,392,294);
         const double player=GfSchoolSteeringDiagnostic(5);
         if(std::fabs(player)>.02)
-            snprintf(diag,sizeof(diag),"Cmd %.1f / hand target %.1f deg",GfSchoolSteeringDiagnostic(3),GfSchoolSteeringDiagnostic(2));
+            snprintf(diag,sizeof(diag),"Cmd %.1f / mixed target %.1f deg",GfSchoolSteeringDiagnostic(3),GfSchoolSteeringDiagnostic(2));
         else snprintf(diag,sizeof(diag),"Cmd %.1f deg / HAND RELEASED",GfSchoolSteeringDiagnostic(3));
         GfuiDrawString(diag,white,GFUI_FONT_SMALL_C,392,279);
-        snprintf(diag,sizeof(diag),"Road %+.0f / hand %+.0f Nm",GfSchoolSteeringDiagnostic(0),GfSchoolSteeringDiagnostic(1));
+        if(GfSchoolSteeringDiagnostic(1)<0)
+            snprintf(diag,sizeof(diag),"Road: no loaded front contact");
+        else snprintf(diag,sizeof(diag),"Road %+.1f deg / FL share %.0f%%",GfSchoolSteeringDiagnostic(0),100*GfSchoolSteeringDiagnostic(1));
         GfuiDrawString(diag,muted,GFUI_FONT_SMALL_C,392,264);
     }
     glMatrixMode(GL_MODELVIEW);glPopMatrix();glPopAttrib();

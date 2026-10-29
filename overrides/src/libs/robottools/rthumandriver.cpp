@@ -52,7 +52,7 @@
 
 #include <tgfclient.h>
 #include <portability.h>
-#include "school_steering.h"
+#include "school_leading.h"
 #include "robottools.h"	//Rt*
 #include <robot.h>
 #include <playerpref.h>
@@ -1289,36 +1289,32 @@ static void common_drive(const int index, tCarElt* car, tSituation *s)
             HCtx[idx]->schoolSteering.handTarget=HCtx[idx]->schoolSteering.angle;
             HCtx[idx]->schoolSteering.handActive=false;
         }
-        // Tire forces are body-frame: rotate into each tire frame before
-        // applying positive mechanical trail. Positive slip -> negative Fy
-        // -> positive steering torque in Speed Dreams' left-positive frame.
-        double roadMoment=0;
+        school::LeadingInput steering;
+        steering.lock=lock;
+        const auto& fr=car->priv.wheel[0];const auto& fl=car->priv.wheel[1];
+        const double front=.5*(fr.relPos.x+fl.relPos.x);
+        const double rear=.5*(car->priv.wheel[2].relPos.x+car->priv.wheel[3].relPos.x);
+        steering.wheelbase=std::max(.1,front-rear);
+        steering.track=fr.relPos.y-fl.relPos.y; // Speed Dreams uses signed track
+        school::RoadContact* contacts[]={&steering.right,&steering.left};
         for(int i=0;i<2;++i) {
-            const auto& w=car->priv.wheel[i];
-            if(w.contactValid && std::isfinite(w.Fz)&&w.Fz>20 && std::isfinite(w.Fx)&&std::isfinite(w.Fy)) {
-                const double fy=-w.Fx*std::sin(w.relPos.az)+w.Fy*std::cos(w.relPos.az);
-                roadMoment-=0.04*fy;
-                if(std::isfinite(w.aligningMoment)) roadMoment+=w.aligningMoment;
-            }
+            const auto& w=car->priv.wheel[i];auto& contact=*contacts[i];
+            contact.vx=w.contactVelocityX;contact.vy=w.contactVelocityY;
+            contact.load=w.Fz;contact.valid=w.contactValid;
+            contact.toe=w.relPos.az-school::linkedWheel(schoolPreviousSteer*lock,i,steering.wheelbase,steering.track);
         }
-        // Use each loaded tire's pneumatic aligning moment; it already includes
-        // normal load and road friction. No chassis-yaw cancellation controller.
-        // Per-wheel contact gating above also suppresses unloaded pneumatic moments.
-        const double speed=std::sqrt(car->_speed_x*car->_speed_x+car->_speed_y*car->_speed_y);
-        const double fade=school::clamp((speed-0.5)/2.5,0,1);
-        school::SteeringInput steering;
         steering.input=rawInput(CMD_LEFTSTEER)-rawInput(CMD_RIGHTSTEER);
         steering.analog=cmd[CMD_LEFTSTEER].type==GFCTRL_TYPE_JOY_AXIS;
-        steering.roadTorque=school::clamp(roadMoment,-1000,1000)*fade;
-        steering.lock=lock;
-        steering.roadGain=GfSchoolSetting(0);steering.damping=GfSchoolSetting(1);
+        steering.gain=GfSchoolSetting(0);steering.responseMs=GfSchoolSetting(1);
         steering.authority=GfSchoolSetting(2);
         const double rad=3.14159265358979323846/180.0;
         steering.inRate=GfSchoolSetting(3)*rad;steering.outRate=GfSchoolSetting(4)*rad;
-        const auto diag=school::step(HCtx[idx]->schoolSteering,steering,s->deltaTime);
+        const auto diag=school::stepLeading(HCtx[idx]->schoolSteering,steering,s->deltaTime);
         car->_steerCmd=HCtx[idx]->schoolSteering.angle/lock;
-        GfSchoolSteeringRecord(diag.road,diag.hand,diag.target/rad,
-            HCtx[idx]->schoolSteering.angle/rad,diag.rate/rad,steering.input);
+        // V8 diagnostics: road target deg, effective LEFT share, mixed target deg,
+        // command deg, total rate deg/s, raw player input. No claimed torque.
+        GfSchoolSteeringRecord(diag.road/rad,diag.leftShare,diag.target/rad,
+            HCtx[idx]->schoolSteering.angle/rad,HCtx[idx]->schoolSteering.rate/rad,steering.input);
 
     }
     HCtx[idx]->schoolSteeringActive=virtualSteering;

@@ -1,0 +1,80 @@
+#include "../../overrides/src/libs/robottools/school_leading.h"
+#include <cassert>
+#include <cstdio>
+#include <limits>
+school::LeadingInput slide(double sign,double vx=20) {
+ school::LeadingInput in;in.right.vx=in.left.vx=vx;
+ in.right.vy=in.left.vy=sign*5;in.right.load=in.left.load=3500;
+ in.right.valid=in.left.valid=true;return in;
+}
+int main(){
+ for(double dt:{.001,.007,.02,.04}) {
+  school::SteeringState left,right;auto a=slide(1),b=slide(-1);
+  for(int k=0;k<int(4/dt);++k){
+   const double before=left.angle;auto d=school::stepLeading(left,a,dt);auto e=school::stepLeading(right,b,dt);
+   assert(std::fabs(left.angle+right.angle)<1e-7);
+   assert(left.angle>=before-1e-10 && left.angle<=d.road+1e-8);
+   assert(std::fabs(left.rate)<=a.inRate+1e-9);
+   assert(d.leftShare>.999 && e.leftShare<.001);
+  }
+  assert(std::fabs(school::linkedWheel(left.angle,1,a.wheelbase,a.track)-std::atan2(5.,20.))<1e-5);
+  // High slip retains direction following; no tire-aligning-moment falloff.
+  a=slide(1);a.right.vy=a.left.vy=12;left={};
+  for(int k=0;k<int(4/dt);++k)school::stepLeading(left,a,dt);
+  assert(left.angle>.5);
+  a.input=-1;a.analog=true;
+  for(int k=0;k<int(4/dt);++k)school::stepLeading(left,a,dt);
+  assert(left.angle<-.7); // driver priority wins while held
+  a.input=0;
+  for(int k=0;k<int(4/dt);++k)school::stepLeading(left,a,dt);
+  assert(left.angle>.5); // release resumes road following
+ }
+ school::SteeringState s;auto in=slide(1);
+ in.left.valid=false;auto d=school::stepLeading(s,in,.02);assert(d.leftShare==0&&s.angle>0);
+ s={};in=slide(1);in.left.load=0;in.right.load=0;school::stepLeading(s,in,.02);assert(s.angle==0);
+ s={};in=slide(1);in.left.vy=in.right.vy=0;in.left.vx=in.right.vx=0;school::stepLeading(s,in,.02);assert(s.angle==0);
+ // Invalid unavailable tire must not contaminate loaded fallback.
+ in=slide(-1);in.left.valid=false;in.left.vx=in.left.load=std::numeric_limits<double>::quiet_NaN();
+ d=school::stepLeading(s,in,.02);assert(std::isfinite(s.angle)&&s.angle<0);
+ // Reverse rolling line is well-defined and bounded, not physical caster proof.
+ s={};in=slide(1,-20);for(int i=0;i<400;++i)school::stepLeading(s,in,.01);assert(s.angle<0&&std::fabs(s.angle)<=in.lock);
+ // Leading preference passes smoothly through straight-ahead instead of switch.
+ s={};in=slide(1);in.left.vy=in.right.vy=.001;d=school::stepLeading(s,in,.02);assert(std::fabs(d.leftShare-.5)<.002);
+ // Measured load influences the blend near a transition, not assumed load.
+ s={};in=slide(1);in.left.vy=in.right.vy=0;in.left.load=7000;in.right.load=1000;
+ d=school::stepLeading(s,in,.02);assert(d.leftShare>.87&&d.leftShare<.88);
+ // Ackermann inverse includes each tire's linkage, for both signs/wheels.
+ for(int wheel=0;wheel<2;++wheel)for(double angle:{-.6,-.2,.2,.6})
+  assert(std::fabs(school::inverseWheel(school::linkedWheel(angle,wheel,in.wheelbase,in.track),wheel,in)-angle)<1e-8);
+ // Rapid lead changes/contact transitions remain bounded and finite.
+ s={};in=slide(1);for(int k=0;k<1000;++k){
+  in.left.vy=in.right.vy=5*std::sin(k*.03);in.left.valid=k%100<70;
+  double old=s.angle;school::stepLeading(s,in,.02);
+  assert(std::isfinite(s.angle)&&std::fabs(s.angle-old)<=in.outRate*.02+1e-9);
+ }
+ // Reproducible coupled four-contact planar surrogate, NOT Speed Dreams.
+ for(double dt:{.002,.01,.02,.04})for(double sign:{-1.,1.}){
+  double vx=20,vy=4*sign,r=.2*sign;school::SteeringState steering;
+  for(int k=0;k<int(6/dt);++k){
+   auto x=slide(sign);double y[4]={-.8,.8,-.8,.8},ax[4]={1.3,1.3,-1.3,-1.3};
+   x.right.vx=vx-r*y[0];x.left.vx=vx-r*y[1];x.right.vy=x.left.vy=vy+r*1.3;
+   school::stepLeading(steering,x,dt);
+   double fx=0,fy=0,mz=0;
+   for(int i=0;i<4;++i){
+    double heading=i<2?school::linkedWheel(steering.angle,i,x.wheelbase,x.track):0;
+    double wx=vx-r*y[i],wy=vy+r*ax[i];double slip=std::atan2(wy,wx)-heading;
+    double lateral=-3678.75*std::tanh(8*slip);
+    double bx=-lateral*std::sin(heading),by=lateral*std::cos(heading);
+    fx+=bx;fy+=by;mz+=ax[i]*by-y[i]*bx;
+   }
+   vx+=fx/1500*dt;vy+=fy/1500*dt;r+=mz/2500*dt;
+   double yaw=r*dt,c=std::cos(yaw),sn=std::sin(yaw),old=vx;
+   vx=c*old+sn*vy;vy=-sn*old+c*vy;
+   assert(std::isfinite(vx)&&std::isfinite(vy)&&std::isfinite(r));
+   assert(std::fabs(steering.angle)<=x.lock+1e-8);
+  }
+  printf("coupled dt %.3f sign %.0f end vx %.3f vy %.3f yaw %.3f steer %.3f\n",dt,sign,vx,vy,r,steering.angle);
+  assert(std::fabs(vy)<.1&&std::fabs(r)<.05);
+ }
+ puts("Leading-road checks passed (surrogate and math; no game playtest).");
+}
