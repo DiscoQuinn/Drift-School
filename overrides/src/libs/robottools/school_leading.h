@@ -29,8 +29,9 @@ inline LeadingDiagnostic stepLeading(SteeringState& s,const LeadingInput& in,dou
     for(int i=0;i<2;++i)if(!valid[i])c[i]=RoadContact{};
     double side=0,count=valid[0]+valid[1];
     if(count>0)side=(valid[0]*c[0].vy+valid[1]*c[1].vy)/count;
-    // Smooth lateral leading preference: .5 at straight travel, >99% at 1.5m/s.
-    const double prefLeft=.5+.5*std::tanh(side/.5);
+    // Smooth preference: .5 at straight travel, up to .95 for the leader.
+    // A .05 floor lets the loaded trailing tire take over before lift-off.
+    const double prefLeft=.5+.45*std::tanh(side/.5);
     double w[2]={valid[0]*(1-prefLeft)*c[0].load,valid[1]*prefLeft*c[1].load};
     if(w[0]+w[1]<1e-6){w[0]=valid[0]*c[0].load;w[1]=valid[1]*c[1].load;}
     double total=w[0]+w[1],road=s.angle,engagement=0;

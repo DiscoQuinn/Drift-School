@@ -15,9 +15,9 @@ int main(){
    assert(std::fabs(left.angle+right.angle)<1e-7);
    assert(left.angle>=before-1e-10 && left.angle<=d.road+1e-8);
    assert(std::fabs(left.rate)<=a.inRate+1e-9);
-   assert(d.leftShare>.999 && e.leftShare<.001);
+   assert(d.leftShare>.949 && e.leftShare<.051);
   }
-  assert(std::fabs(school::linkedWheel(left.angle,1,a.wheelbase,a.track)-std::atan2(5.,20.))<1e-5);
+  assert(std::fabs(school::linkedWheel(left.angle,1,a.wheelbase,a.track)-std::atan2(5.,20.))<.005);
   // High slip retains direction following; no tire-aligning-moment falloff.
   a=slide(1);a.right.vy=a.left.vy=12;left={};
   for(int k=0;k<int(4/dt);++k)school::stepLeading(left,a,dt);
@@ -43,6 +43,7 @@ int main(){
  // Measured load influences the blend near a transition, not assumed load.
  s={};in=slide(1);in.left.vy=in.right.vy=0;in.left.load=7000;in.right.load=1000;
  d=school::stepLeading(s,in,.02);assert(d.leftShare>.87&&d.leftShare<.88);
+ s={};in=slide(1);in.left.load=40;d=school::stepLeading(s,in,.02);assert(d.leftShare<.2); // loaded trailing tire takes over before lift-off
  // Ackermann inverse includes each tire's linkage, for both signs/wheels.
  for(int wheel=0;wheel<2;++wheel)for(double angle:{-.6,-.2,.2,.6})
   assert(std::fabs(school::inverseWheel(school::linkedWheel(angle,wheel,in.wheelbase,in.track),wheel,in)-angle)<1e-8);
