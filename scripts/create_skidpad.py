@@ -51,7 +51,7 @@ def generate(root):
             quad([point(800+r*math.cos(t),200+r*math.sin(t),.012) for r,t in [(radius-.15,a),(radius+.15,a),(radius+.15,b),(radius-.15,b)]],1)
     # Reuse upstream Jarama asphalt unchanged, with source attribution.
     source=Path(root)/'speed-dreams-data/data/tracks/circuit/jarama'
-    shutil.copy2(source/'ja-asphalt.png',dest/'road-asphalt.png')
+    shutil.copy2(source/'tr-road1.png',dest/'road-asphalt.png')
     shutil.copy2(source/'README.txt',dest/'ASPHALT-SOURCE.txt')
     lines=['AC3Db','MATERIAL "asphalt" rgb 1 1 1 amb 0.7 0.7 0.7 emis 0 0 0 spec 0 0 0 shi 0 trans 0','MATERIAL "paint" rgb 0.9 0.9 0.75 amb 0.5 0.5 0.5 emis 0 0 0 spec 0 0 0 shi 0 trans 0','OBJECT world','kids 2']
     for mat,name in [(0,'asphalt'),(1,'paint')]:
