@@ -222,6 +222,9 @@ void LegacyMenu::shutdown()
         shutdownGraphics(/*bUnloadModule=*/true);
     }
 
+    // Close recording and SDL horn before the interface DLL can be unloaded.
+    ::RmScreenShutdown();
+
     // Shutdown stuff that needs it.
     ::RmStopRaceMenuShutdown();
     ::RmStartRaceMenuShutdown();
