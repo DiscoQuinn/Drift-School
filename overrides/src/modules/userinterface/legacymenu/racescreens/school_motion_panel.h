@@ -1,6 +1,7 @@
 #pragma once
 #include <SDL_opengl.h>
 #include "school_motion.h"
+#include "school_balance_panel.h"
 
 // Body-plan view: nose up, vehicle left on screen left. Motion arrows point
 // where the contact location travels OVER the ground (not ground-relative flow).
@@ -16,6 +17,7 @@ static void schoolMotionArrow(float x,float y,double heading,float length,float*
 }
 static void schoolDrawMotionPanel(const tCarElt* car) {
     if(!car) return;
+    if(GfSchoolAssistMask()&(1u<<13)){schoolDrawBalancePanel(car);return;}
     float white[]={.94f,.95f,1,1},cyan[]={.1f,.85f,1,1},gold[]={1,.76f,.15f,1};
     float muted[]={.65f,.69f,.76f,1};
     glPushAttrib(GL_ENABLE_BIT|GL_CURRENT_BIT|GL_LINE_BIT|GL_COLOR_BUFFER_BIT);

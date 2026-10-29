@@ -1,5 +1,4 @@
-Drift School version 8 - leading tire alignment candidate
-New kinematic road-direction aid prioritizes leading loaded front tire.
-Response time ms, road gain, driver priority, separate in/out rates.
-Square 245mm tires, LSD, compact wheel speeds and textured skidpad retained.
-Runtime driving feel unverified.
+Drift School version 9 - G-ball / yaw comparison
+Orange felt-G dot, cyan planar yaw-center dot, connecting line; independent scales.
+Test Settings switches between G/Yaw and Tire/Travel. Off-scale markers flagged.
+Steering/physics unchanged from version 8; runtime visuals unverified.

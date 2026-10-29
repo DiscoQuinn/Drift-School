@@ -48,11 +48,11 @@ static const char* schoolAssistNames[] = {
  "Speed steering", "Analog curve", "Digital pedal ramp", "Shift throttle",
  "EXPERIMENT: steer rate", "EXPERIMENT: yaw cap", "EXPERIMENT: sticking"
 };
-static int schoolAssistButtons[11], schoolValueLabels[6], schoolValueButtons[12];
-static int schoolModeButton, schoolPanelTitle, schoolTelemetryButton;
+static int schoolAssistButtons[11], schoolValueLabels[7], schoolValueButtons[14];
+static int schoolModeButton, schoolPanelTitle, schoolTelemetryButton, schoolViewButton;
 static bool schoolPanelOpen=false;
-static const char* schoolSettingNames[6]={"Road follow gain", "Response time ms", "Driver priority 0..1", "Steer IN deg/s", "Steer OUT deg/s", "Handbrake strength"};
-static const double schoolSteps[6]={0.1,10,0.1,30,30,0.1};
+static const char* schoolSettingNames[7]={"Road follow gain", "Response time ms", "Driver priority 0..1", "Steer IN deg/s", "Steer OUT deg/s", "Handbrake strength", "Yaw plot range m"};
+static const double schoolSteps[7]={0.1,10,0.1,30,30,0.1,5};
 static void schoolRefreshAssists() {
     for(unsigned i=0;i<11;++i) {
         char text[96];
@@ -63,7 +63,7 @@ static void schoolRefreshAssists() {
         GfuiButtonSetText(schoolSettingsScreen,schoolAssistButtons[i],text);
         GfuiVisibilitySet(schoolSettingsScreen,schoolAssistButtons[i],schoolPanelOpen?GFUI_VISIBLE:GFUI_INVISIBLE);
     }
-    for(unsigned i=0;i<6;++i) {
+    for(unsigned i=0;i<7;++i) {
         char text[96]; snprintf(text,sizeof(text),"%s: %.1f",schoolSettingNames[i],GfSchoolSetting(i));
         GfuiLabelSetText(schoolSettingsScreen,schoolValueLabels[i],text);
         GfuiVisibilitySet(schoolSettingsScreen,schoolValueLabels[i],schoolPanelOpen?GFUI_VISIBLE:GFUI_INVISIBLE);
@@ -74,6 +74,8 @@ static void schoolRefreshAssists() {
     GfuiVisibilitySet(schoolSettingsScreen,schoolPanelTitle,schoolPanelOpen?GFUI_VISIBLE:GFUI_INVISIBLE);
     GfuiButtonSetText(schoolSettingsScreen,schoolTelemetryButton,GfSchoolAssistDisabled(1u<<12)?"Motion panel: OFF":"Motion panel: ON");
     GfuiVisibilitySet(schoolSettingsScreen,schoolTelemetryButton,schoolPanelOpen?GFUI_VISIBLE:GFUI_INVISIBLE);
+    GfuiButtonSetText(schoolSettingsScreen,schoolViewButton,(GfSchoolAssistMask()&(1u<<13))?"View: G-ball / Yaw":"View: Tire / Travel");
+    GfuiVisibilitySet(schoolSettingsScreen,schoolViewButton,schoolPanelOpen?GFUI_VISIBLE:GFUI_INVISIBLE);
 }
 static void schoolToggleAssist(void* value) {
     GfSchoolAssistToggle(1u<<static_cast<unsigned>(reinterpret_cast<size_t>(value)));
@@ -741,13 +743,14 @@ RmScreenInit()
     for(unsigned i=0;i<11;++i)
         schoolAssistButtons[i]=GfuiButtonCreate(schoolSettingsScreen,"",GFUI_FONT_SMALL_C,12,394-static_cast<int>(i)*25,255,GFUI_ALIGN_HL,GFUI_MOUSE_UP,reinterpret_cast<void*>(static_cast<size_t>(i)),schoolToggleAssist,nullptr,nullptr,nullptr);
     schoolModeButton=GfuiButtonCreate(schoolSettingsScreen,"",GFUI_FONT_SMALL_C,290,394,325,GFUI_ALIGN_HL,GFUI_MOUSE_UP,reinterpret_cast<void*>(static_cast<size_t>(11)),schoolToggleAssist,nullptr,nullptr,nullptr);
-    for(unsigned i=0;i<6;++i) {
+    for(unsigned i=0;i<7;++i) {
         const int y=350-static_cast<int>(i)*35;
         schoolValueLabels[i]=GfuiLabelCreate(schoolSettingsScreen,"",GFUI_FONT_SMALL_C,290,y,240,GFUI_ALIGN_HL,96);
         for(unsigned j=0;j<2;++j)
             schoolValueButtons[2*i+j]=GfuiButtonCreate(schoolSettingsScreen,j?"+":"-",GFUI_FONT_MEDIUM_C,540+static_cast<int>(j)*40,y-4,32,GFUI_ALIGN_HC,GFUI_MOUSE_UP,reinterpret_cast<void*>(static_cast<size_t>(2*i+j)),schoolAdjustValue,nullptr,nullptr,nullptr);
     }
     schoolTelemetryButton=GfuiButtonCreate(schoolSettingsScreen,"",GFUI_FONT_SMALL_C,290,115,325,GFUI_ALIGN_HL,GFUI_MOUSE_UP,reinterpret_cast<void*>(static_cast<size_t>(12)),schoolToggleAssist,nullptr,nullptr,nullptr);
+    schoolViewButton=GfuiButtonCreate(schoolSettingsScreen,"",GFUI_FONT_SMALL_C,290,80,325,GFUI_ALIGN_HL,GFUI_MOUSE_UP,reinterpret_cast<void*>(static_cast<size_t>(13)),schoolToggleAssist,nullptr,nullptr,nullptr);
     schoolRefreshAssists();
     GfuiButtonCreate(schoolSettingsScreen,"Apply / Return to driving",GFUI_FONT_MEDIUM_C,170,35,300,GFUI_ALIGN_HC,GFUI_MOUSE_UP,nullptr,schoolClosePanel,nullptr,nullptr,nullptr);
     GfuiAddKey(schoolSettingsScreen,GFUIK_ESCAPE,"Return to driving",nullptr,schoolClosePanel,nullptr);
