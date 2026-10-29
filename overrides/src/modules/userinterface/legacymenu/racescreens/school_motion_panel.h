@@ -73,9 +73,14 @@ static void schoolDrawMotionPanel(const tCarElt* car) {
     GfuiDrawString("Temp: cold / optimal / hot",muted,GFUI_FONT_SMALL_C,392,15);
     if(GfSchoolAssistMask()&(1u<<11)) {
         glDisable(GL_TEXTURE_2D);glColor4f(.025f,.035f,.055f,.98f);
-        glBegin(GL_QUADS);glVertex2f(382,258);glVertex2f(638,258);glVertex2f(638,294);glVertex2f(382,294);glEnd();
+        glBegin(GL_QUADS);glVertex2f(382,258);glVertex2f(638,258);glVertex2f(638,309);glVertex2f(382,309);glEnd();
         char diag[96];
-        snprintf(diag,sizeof(diag),"Steer %.1f  hand target %.1f deg",GfSchoolSteeringDiagnostic(3),GfSchoolSteeringDiagnostic(2));
+        snprintf(diag,sizeof(diag),"Rate %+.0f deg/s / input %+.2f",GfSchoolSteeringDiagnostic(4),GfSchoolSteeringDiagnostic(5));
+        GfuiDrawString(diag,white,GFUI_FONT_SMALL_C,392,294);
+        const double player=GfSchoolSteeringDiagnostic(5);
+        if(std::fabs(player)>.02)
+            snprintf(diag,sizeof(diag),"Cmd %.1f / hand target %.1f deg",GfSchoolSteeringDiagnostic(3),GfSchoolSteeringDiagnostic(2));
+        else snprintf(diag,sizeof(diag),"Cmd %.1f deg / HAND RELEASED",GfSchoolSteeringDiagnostic(3));
         GfuiDrawString(diag,white,GFUI_FONT_SMALL_C,392,279);
         snprintf(diag,sizeof(diag),"Road %+.0f / hand %+.0f Nm",GfSchoolSteeringDiagnostic(0),GfSchoolSteeringDiagnostic(1));
         GfuiDrawString(diag,muted,GFUI_FONT_SMALL_C,392,264);
