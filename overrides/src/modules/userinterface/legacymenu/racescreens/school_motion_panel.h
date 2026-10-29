@@ -34,8 +34,8 @@ static void schoolDrawMotionPanel(const tCarElt* car) {
         const auto& wheel=car->priv.wheel[i];
         const float x=(i%2)?442:577,y=(i<2)?187:82;
         const double heading=wheel.relPos.az;
-        const auto motion=SchoolWheelMotion(car->_speed_x,car->_speed_y,car->_yaw_rate,wheel.relPos.x,wheel.relPos.y,heading);
-        const bool loaded=std::isfinite(wheel.Fz)&&wheel.Fz>20;
+        const auto motion=SchoolWheelMotion(wheel.contactVelocityX,wheel.contactVelocityY,0,0,0,heading);
+        const bool loaded=wheel.contactValid && std::isfinite(wheel.Fz)&&wheel.Fz>20;
         const bool tempValid=std::isfinite(wheel.temp_mid)&&wheel.temp_mid>100;
         float tempColor[]={.5f,.5f,.5f,1};
         if(tempValid&&std::isfinite(wheel.temp_opt)&&wheel.temp_opt>100) {
@@ -62,7 +62,7 @@ static void schoolDrawMotionPanel(const tCarElt* car) {
     // Place the CoM marker by interpolating its actual axle distances.
     const double front=.5*(car->priv.wheel[0].relPos.x+car->priv.wheel[1].relPos.x);
     const double rear=.5*(car->priv.wheel[2].relPos.x+car->priv.wheel[3].relPos.x);
-    const float cy=std::fabs(front-rear)>.01 ? static_cast<float>(82+105*(-rear)/(front-rear)) : 134;
+    const float cy=std::fabs(front-rear)>.01 ? static_cast<float>(82+105*(car->_statGC_x-rear)/(front-rear)) : 134;
     const auto centre=SchoolWheelMotion(car->_speed_x,car->_speed_y,0,0,0,0);
     glDisable(GL_TEXTURE_2D);glColor4fv(gold);glBegin(GL_LINE_LOOP);
     for(int i=0;i<24;++i){double a=i*6.28318530718/24;glVertex2f(510+5*std::cos(a),cy+5*std::sin(a));}glEnd();

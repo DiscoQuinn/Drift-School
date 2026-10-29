@@ -1,0 +1,17 @@
+# Overnight checkpoint 4 — contact validity and coordinate correction
+First torque candidate f1d9478e1623c79d382bfd5be75c713af422a3f3 PASSED Windows run40846492772; test artifact12884504552. Not yet driving-validated; do not deliver as final before remaining checks.
+
+Further pinned-source review found two integration issues:
+1. car.cpp copies wheel relPos into public data BEFORE subtracting statGC.x/y from internal staticPos. Thus relPos.x/y retain model-origin axle locations despite the interface comment saying relative to GC. Our earlier telemetry derived contact velocities from those locations and was offset by omega cross CG-offset. New telemetry publishes actual internal bodyVel.x/y instead of recomputing from public relPos. CoM marker also interpolates actual statGC.x between axle locations.
+2. Public summed aligning torque cannot isolate an unloaded front wheel; Fz alone is not a reliable contact-validity predicate. SimuV5 now publishes per-wheel aligningMoment and contactValid from actual suspension/air flags plus positive normal load. Mechanical and pneumatic steering moments both require the corresponding valid contact, avoiding an airborne wheel adding residual moment. Torque signs remain -0.04*tireFrameFy + tireAligningMoment.
+3. Initial virtual steering used average actual wheel angles as the control angle, but SimSteerUpdate maps one command to unequal wheel angles. Capture the previous steer command before human ctrl reset and initialize command-coordinate state from that value instead.
+
+Verified Z35 wheel coordinates are right y=-.785, left y=+.785; signed internal wheeltrack is negative by the upstream expression, so do NOT assume the Ackermann denominator increases inside angle beyond lock based on a positive track-width assumption. No steering-geometry change made.
+
+The new wheel contact fields extend tWheelState: all game modules must be rebuilt together. Existing external binary modules/replays using old struct layouts are not binary-compatible. Current whole-build workflow rebuilds them all. Other physics modules leave new fields zero; this telemetry/contact-driven prototype specifically targets SimuV5. No tire model or suspension parameters altered.
+
+Timing review: raceman.h specifies physics tick.002s and driver callback.02s; racesituation passes elapsed callback time. Held tire feedback can have at least one physics-step phase mismatch (forces and updated velocities are not necessarily exact simultaneous samples). Need delayed-feedback/multirate tests, not merely <=1ms internal stepping with frozen torque.
+
+Validation this iteration: exact publication/consumption anchors checked, both SimuV5 copy paths updated, no aggregate torque consumption remains. Actual source-derived conventions reviewed. Full Windows rebuild pending. No claim of game playtesting. Coupled surrogate tests from checkpoint3 remain separate and do not validate frame/interface changes.
+
+NEXT: check Windows CI; then run multirate/high-grip/catch/transition tests using active helper and inspect real game validation feasibility. Consider linkage Jacobian only with evidence; do not casually retune geometry. Improve no-effect control labels where possible. Branding remains secondary and untouched. Defaults from checkpoint3 remain bits0..10 bypass and selfsteer ON, player ABS/TCS OFF, Pro. Research cutoff08:00;9am handoff task will fetch latest status/artifact.

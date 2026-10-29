@@ -951,6 +951,7 @@ static void common_drive(const int index, tCarElt* car, tSituation *s)
 
     GfScrGetSize(&scrw, &scrh, &dummy, &dummy);
 
+    const double schoolPreviousSteer=car->_steerCmd;
     int oldgear = car->_gearCmd;
     memset(&(car->ctrl), 0, sizeof(tCarCtrl));
     car->_gearCmd = oldgear;
@@ -1283,7 +1284,7 @@ static void common_drive(const int index, tCarElt* car, tSituation *s)
         };
         const double lock=std::max(0.01,static_cast<double>(car->_steerLock));
         if (!HCtx[idx]->schoolSteeringActive) {
-            HCtx[idx]->schoolSteering.angle=std::max(-lock,std::min(lock,0.5*(car->priv.wheel[0].relPos.az+car->priv.wheel[1].relPos.az)));
+            HCtx[idx]->schoolSteering.angle=school::clamp(schoolPreviousSteer,-1,1)*lock;
             HCtx[idx]->schoolSteering.rate=0;
             HCtx[idx]->schoolSteering.handTarget=HCtx[idx]->schoolSteering.angle;
             HCtx[idx]->schoolSteering.handActive=false;
@@ -1291,17 +1292,18 @@ static void common_drive(const int index, tCarElt* car, tSituation *s)
         // Tire forces are body-frame: rotate into each tire frame before
         // applying positive mechanical trail. Positive slip -> negative Fy
         // -> positive steering torque in Speed Dreams' left-positive frame.
-        double roadMoment=0,load=0;
+        double roadMoment=0;
         for(int i=0;i<2;++i) {
             const auto& w=car->priv.wheel[i];
-            if(std::isfinite(w.Fz)&&w.Fz>20 && std::isfinite(w.Fx)&&std::isfinite(w.Fy)) {
+            if(w.contactValid && std::isfinite(w.Fz)&&w.Fz>20 && std::isfinite(w.Fx)&&std::isfinite(w.Fy)) {
                 const double fy=-w.Fx*std::sin(w.relPos.az)+w.Fy*std::cos(w.relPos.az);
-                roadMoment-=0.04*fy; load+=w.Fz;
+                roadMoment-=0.04*fy;
+                if(std::isfinite(w.aligningMoment)) roadMoment+=w.aligningMoment;
             }
         }
-        // Use the simulator's pneumatic aligning moment; it already includes
+        // Use each loaded tire's pneumatic aligning moment; it already includes
         // normal load and road friction. No chassis-yaw cancellation controller.
-        if(load>20 && std::isfinite(car->_steerTqAlign)) roadMoment+=car->_steerTqAlign;
+        // Per-wheel contact gating above also suppresses unloaded pneumatic moments.
         const double speed=std::sqrt(car->_speed_x*car->_speed_x+car->_speed_y*car->_speed_y);
         const double fade=school::clamp((speed-0.5)/2.5,0,1);
         school::SteeringInput steering;
