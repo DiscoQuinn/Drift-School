@@ -68,7 +68,7 @@ static void schoolDrawMotionPanel(const tCarElt* car) {
     for(int i=0;i<24;++i){double a=i*6.28318530718/24;glVertex2f(510+5*std::cos(a),cy+5*std::sin(a));}glEnd();
     if(centre.valid)schoolMotionArrow(510,cy,centre.heading,32,gold);
     GfuiDrawString("CoM",gold,GFUI_FONT_SMALL_C,497,cy-17);
-    char speed[80];snprintf(speed,sizeof(speed),"Ground speed %.1f km/h",std::hypot(car->_speed_x,car->_speed_y)*3.6);
+    char speed[80];snprintf(speed,sizeof(speed),"Ground speed %.1f km/h",SchoolPlanSpeed(car->_speed_x,car->_speed_y)*3.6);
     GfuiDrawString(speed,white,GFUI_FONT_SMALL_C,392,30);
     GfuiDrawString("Temp: cold / optimal / hot",muted,GFUI_FONT_SMALL_C,392,15);
     glMatrixMode(GL_MODELVIEW);glPopMatrix();glPopAttrib();
