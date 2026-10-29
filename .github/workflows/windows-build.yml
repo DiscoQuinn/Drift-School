@@ -19,6 +19,14 @@ jobs:
       - uses: actions/checkout@v6
       - name: Install compatible CMake
         run: python -m pip install cmake==3.31.6
+      - name: Check steering and motion helpers
+        run: |
+          cmake -S drift-school/tests -B C:/sd-helper-tests -G 'Visual Studio 17 2022' -A x64
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cmake --build C:/sd-helper-tests --config Release --parallel 4
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ctest --test-dir C:/sd-helper-tests -C Release --output-on-failure
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Obtain pinned upstream source and assets
         run: |
           git clone --no-checkout https://forge.a-lec.org/speed-dreams/speed-dreams-code.git upstream
