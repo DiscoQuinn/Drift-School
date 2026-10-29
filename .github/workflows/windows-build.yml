@@ -31,6 +31,8 @@ jobs:
           # Legacy MSVC resource scripts expect this older data checkout path.
           New-Item -ItemType Directory -Force upstream/data/data/icons | Out-Null
           Copy-Item upstream/speed-dreams-data/data/data/icons/icon.ico upstream/data/data/icons/icon.ico
+          python scripts/prepare_school_ui.py upstream
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           if (!(Test-Path upstream/data/data/icons/icon.ico)) { throw 'Windows resource icon missing' }
           Invoke-WebRequest https://files.speed-dreams.net/public/029b3cbb2a215c7f468d93c5b6c8160e -OutFile z35.zip
           if ((Get-FileHash z35.zip -Algorithm SHA256).Hash.ToLower() -ne 'ec8ad8e19c91c0fc3bcb1dad167d855db066b9522bbeaeff3295453cdb6c68bc') { throw 'Z35 checksum mismatch' }

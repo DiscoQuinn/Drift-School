@@ -1059,3 +1059,18 @@ void GfSchoolSteeringRecord(double road,double hand,double target,double angle,d
     for(unsigned i=0;i<6;++i) schoolSteeringData[i].store(data[i]);
 }
 double GfSchoolSteeringDiagnostic(unsigned i) {return i<6?schoolSteeringData[i].load():0;}
+
+#include "school_trace.h"
+static SchoolTraceQueue schoolTraceQueue;
+void GfSchoolTraceConfigure(bool active,int car,double x,double y,double radius){schoolTraceQueue.configure(active,car,x,y,radius);}
+unsigned GfSchoolTraceDue(int car,double time,double* reference){return schoolTraceQueue.due(car,time,reference);}
+void GfSchoolTracePush(unsigned ticket,int car,double time,const char* row){schoolTraceQueue.push(ticket,car,time,row);}
+bool GfSchoolTracePop(double* time,char* row,unsigned capacity){return schoolTraceQueue.pop(time,row,capacity);}
+unsigned GfSchoolTraceMarker(double time){return schoolTraceQueue.marker(time);}
+unsigned GfSchoolTraceDropped(){return schoolTraceQueue.dropped();}
+
+#include <set>
+static std::mutex schoolControlMutex;
+static std::set<int> schoolReservedKeys,schoolReservedButtons;
+void GfSchoolReserveControls(const int* keys,unsigned keyCount,const int* buttons,unsigned buttonCount){std::lock_guard<std::mutex> lock(schoolControlMutex);schoolReservedKeys.clear();schoolReservedButtons.clear();for(unsigned i=0;i<keyCount;++i)schoolReservedKeys.insert(keys[i]);for(unsigned i=0;i<buttonCount;++i)schoolReservedButtons.insert(buttons[i]);}
+bool GfSchoolControlReserved(bool keyboard,int value){std::lock_guard<std::mutex> lock(schoolControlMutex);return keyboard?schoolReservedKeys.count(value)!=0:schoolReservedButtons.count(value)!=0;}

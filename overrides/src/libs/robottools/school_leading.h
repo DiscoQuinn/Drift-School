@@ -49,24 +49,32 @@ inline LeadingDiagnostic stepLeading(SteeringState& s,const LeadingInput& in,dou
         }
     }
     d.road=road;d.contact=engagement;
-    const double u=clamp(in.input,-1,1);const bool active=std::fabs(u)>.02;
-    if(active&&!s.handActive)s.handTarget=s.angle;
+    // Continuous dead-zone remap: crossing 2% never replaces a road target.
+    const double raw=clamp(in.input,-1,1);
+    const double u=std::fabs(raw)<=.02?0:std::copysign((std::fabs(raw)-.02)/.98,raw);
     const int n=std::max(1,static_cast<int>(std::ceil(dt/.001)));const double h=dt/n;
     for(int k=0;k<n;++k){
-        if(active){
-            if(in.analog)s.handTarget=u*in.lock;
-            else {
+        double influence=u;
+        if(!in.analog){
+            if(u!=0){
                 const double rate=s.handTarget*u<0?in.outRate:in.inRate;
-                double next=s.handTarget+u*rate*h;
-                if(next*s.handTarget<0)next=0;
-                s.handTarget=clamp(next,-in.lock,in.lock);
+                s.handTarget=clamp(s.handTarget+u*rate*h,-in.lock,in.lock);
+            }else{
+                double step=in.outRate*h;
+                s.handTarget=std::fabs(s.handTarget)<=step?0:s.handTarget-std::copysign(step,s.handTarget);
             }
-        } else s.handTarget=s.angle;
-        // Full default player intervention while held; neutral hands release.
-        const double player=active?clamp(in.authority,0,1):0;
-        const double roadStrength=engagement*std::max(0.0,in.gain)*(1-player);
-        double target=s.angle,strength=roadStrength+player;
-        if(strength>0)target=(road*roadStrength+s.handTarget*player)/strength;
+            influence=s.handTarget/in.lock;
+        }
+        const double authority=clamp(in.authority,0,1);
+        const double player=std::fabs(influence)*authority;
+        const double roadStrength=engagement*std::max(0.0,in.gain);
+        // Input biases the road direction progressively toward the selected lock.
+        // Full stick reaches lock; released hands retain the unmodified road target.
+        // No-contact driver input is absolute, not an integrator that runs to lock.
+        const double base=roadStrength>0?road:0;
+        double target=base*(1-player)+influence*authority*in.lock;
+        double strength=roadStrength*(1-player)+player;
+        if(strength<=0)target=s.angle;
         const double tau=std::max(.02,in.responseMs*.001);
         double move=(target-s.angle)*(1-std::exp(-h*strength/tau));
         // Split at center so separate inward/outward limits remain meaningful.
@@ -76,6 +84,6 @@ inline LeadingDiagnostic stepLeading(SteeringState& s,const LeadingInput& in,dou
         s.angle=clamp(s.angle+move,-in.lock,in.lock);s.rate=move/h;
         d.target=target;d.player=player;
     }
-    s.handActive=active;return d;
+    s.handActive=std::fabs(u)>0;return d;
 }
 }

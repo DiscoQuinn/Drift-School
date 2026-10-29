@@ -27,6 +27,7 @@
 #include <robottools.h>
 
 #include "sim.h"
+#include "school_capture.h"
 
 tCar   *SimCarTable = 0;
 
@@ -722,6 +723,7 @@ SimUpdate(tSituation *s, double deltaTime)
         carElt->_engineTempWater = car->engine.temp_water;
         carElt->priv.collision |= car->collision;
         carElt->_dammage = car->dammage;
+        schoolCapturePhysics(car,s->currentTime);
         carElt->_airtemp = Tair;
         GfLogDebug(" # SimuV4 air temperature = %.8f - Engine Temperature Water = %.8f\n", K2C(carElt->_airtemp), carElt->_engineTempWater);
         carElt->_airPressure = SimAirPressure;
@@ -860,9 +862,11 @@ SimUpdateSingleCar(int index, double deltaTime,tSituation *s)
     carElt->_fuel = car->fuel;
     carElt->priv.collision |= car->collision;
     carElt->_dammage = car->dammage;
+    schoolCapturePhysics(car,s->currentTime);
     carElt->_airtemp = Tair;
     carElt->_airPressure = SimAirPressure;
 
     carElt->_steerTqCenter = -car->ctrl->steer;
     carElt->_steerTqAlign = car->wheel[FRNT_RGT].torqueAlign + car->wheel[FRNT_LFT].torqueAlign;
 }
+

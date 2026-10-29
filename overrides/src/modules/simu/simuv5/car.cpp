@@ -20,6 +20,7 @@
 #include <cstdio>
 
 #include "sim.h"
+#include <cstring>
 
 const tdble aMax = 1.0f; /*  */
 static const char *SuspSect[4] = {SECT_FRNTRGTSUSP, SECT_FRNTLFTSUSP, SECT_REARRGTSUSP, SECT_REARLFTSUSP};
@@ -57,6 +58,19 @@ void
 SimCarConfig(tCar *car)
 {
     void	*hdle = car->params;
+    if(car->carElt->_driverType==RM_DRV_HUMAN &&
+       std::strcmp(car->carElt->_carName,"sc-kanagawa-z35gts")==0) {
+        const char* sections[]={SECT_FRNTRGTWHEEL,SECT_FRNTLFTWHEEL,SECT_REARRGTWHEEL,SECT_REARLFTWHEEL};
+        for(const char* section:sections){
+            GfParmSetNum(hdle,section,PRM_TIREWIDTH,"m",.245);
+            GfParmSetNum(hdle,section,PRM_TIRERATIO,nullptr,.46);
+            GfParmSetNum(hdle,section,PRM_RIMDIAM,"m",.4318);
+            GfParmSetNum(hdle,section,PRM_INERTIA,nullptr,1.22);
+            GfParmSetNum(hdle,section,PRM_CA,nullptr,15);
+        }
+        GfLogInfo("Drift School: final merged Z35 setup uses square245, aspect.46, I1.22, stiffness15\n");
+    }
+
     tdble	k;
     t3Dd	Irot;
     tdble	w;
@@ -1101,3 +1115,4 @@ SimCarUpdate2(tCar *car, tSituation * /* s */)
         || (car->ctrl->telemetryMode > 0))
         SimTelemetryOut(car);
 }
+

@@ -200,7 +200,8 @@ bool LegacyMenu::activate()
         bInteractive = false;
     }
 
-    return SplashScreen(fnSplashBackWork, fnOnSplashClosed, bInteractive);
+    if(fnSplashBackWork&&!fnSplashBackWork())return false;
+    return fnOnSplashClosed?fnOnSplashClosed():true;
 }
 
 void LegacyMenu::quit()
@@ -803,3 +804,4 @@ ISoundEngine* LegacyMenu::soundEngine()
 {
     return _piSoundEngine;
 }
+

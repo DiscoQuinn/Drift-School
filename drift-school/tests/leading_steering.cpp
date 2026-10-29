@@ -8,6 +8,19 @@ school::LeadingInput slide(double sign,double vx=20) {
  in.right.valid=in.left.valid=true;return in;
 }
 int main(){
+ // Logged regression: a tiny threshold crossing must not remove countersteer.
+ for(double slip:{-3.,-8.,8.}){
+  school::LeadingInput in=slide(1);in.analog=true;in.left.vy=in.right.vy=slip;
+  school::SteeringState a,b;a.angle=b.angle=-.3;in.input=.0199;
+  auto da=school::stepLeading(a,in,.02);in.input=.0201;auto db=school::stepLeading(b,in,.02);
+  assert(std::fabs(da.target-db.target)<.001);
+  assert(std::fabs(a.angle-b.angle)<.001);
+ }
+ // A fixed small analog input at standstill settles to an angle, not full lock.
+ {school::LeadingInput in;in.analog=true;in.input=.2;school::SteeringState a;
+  for(int i=0;i<2000;++i)school::stepLeading(a,in,.01);
+  assert(a.angle>.1&&a.angle<.2);}
+
  for(double dt:{.001,.007,.02,.04}) {
   school::SteeringState left,right;auto a=slide(1),b=slide(-1);
   for(int k=0;k<int(4/dt);++k){
@@ -79,3 +92,4 @@ int main(){
  }
  puts("Leading-road checks passed (surrogate and math; no game playtest).");
 }
+

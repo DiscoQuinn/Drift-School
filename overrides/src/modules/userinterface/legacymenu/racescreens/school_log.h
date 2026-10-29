@@ -26,7 +26,8 @@ public:
         if(gzwrite(file,header.data(),static_cast<unsigned>(header.size()))!=static_cast<int>(header.size())){stop();status="ERROR writing header";return false;}
         status="RECORDING";return true;
     }
-    bool due(double t) const {return active()&&std::isfinite(t)&&(last<-1e20||t-last>=.019999||t<last);}
+    void note(const std::string& text){if(file){std::string s=text+"\n";if(gzwrite(file,s.data(),static_cast<unsigned>(s.size()))!=static_cast<int>(s.size())){stop();status="ERROR writing event";}}}
+    bool due(double t) const {return active()&&std::isfinite(t)&&(last<-1e20||t-last>=.009999||t<last);}
     void sample(double t,const std::string& row){
         if(!due(t))return;
         if(rows&&t<last){stop();status="Saved: session time reset";return;}
@@ -38,12 +39,3 @@ public:
         if(rows%50==0&&gzflush(file,Z_SYNC_FLUSH)!=Z_OK){stop();status="ERROR flushing log";}
     }
 };
-struct SchoolOrbit {
-    double radius,bearing,travel,slip,orbitRate;
-};
-static SchoolOrbit schoolOrbit(double x,double y,double heading,double vx,double vy,double cx,double cy){
-    double dx=x-cx,dy=y-cy,r2=dx*dx+dy*dy;
-    double wx=vx*std::cos(heading)-vy*std::sin(heading);
-    double wy=vx*std::sin(heading)+vy*std::cos(heading);
-    return {std::sqrt(r2),std::atan2(dy,dx),heading+std::atan2(vy,vx),std::atan2(vy,vx),r2>1e-6?(dx*wy-dy*wx)/r2:0};
-}

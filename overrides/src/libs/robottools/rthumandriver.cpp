@@ -906,6 +906,7 @@ static int onKeyAction(int key, int modifier, int state)
 {
     // Update key state only if the key is assigned to a player command.
     const int nKeyInd = lookUpKeyMap(key);
+    if(GfSchoolControlReserved(true,key))state=0;
     if (nKeyInd >= 0)
         lastReadKeyState[lookUpKeyMap(key)] = state;
 
@@ -972,6 +973,8 @@ static void common_drive(const int index, tCarElt* car, tSituation *s)
         if (joyPresent)
         {
             GfctrlJoyGetCurrentStates(joyInfo);
+            for(int button=0;button<GFCTRL_JOY_MAX_BUTTONS*GFCTRL_JOY_NUMBER;++button)
+                if(GfSchoolControlReserved(false,button))joyInfo->levelup[button]=joyInfo->edgeup[button]=joyInfo->edgedn[button]=0;
         }
 
         GfctrlMouseGetCurrentState(mouseInfo);

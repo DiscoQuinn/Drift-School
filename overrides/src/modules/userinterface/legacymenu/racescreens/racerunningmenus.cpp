@@ -52,6 +52,7 @@ static int schoolAssistButtons[11], schoolValueLabels[7], schoolValueButtons[14]
 static int schoolModeButton, schoolPanelTitle, schoolTelemetryButton, schoolViewButton;
 static bool schoolPanelOpen=false;
 #include "school_log_panel.h"
+#include "school_actions.h"
 static const char* schoolSettingNames[7]={"Road follow gain", "Response time ms", "Driver priority 0..1", "Steer IN deg/s", "Steer OUT deg/s", "Handbrake strength", "Yaw plot range m"};
 static const double schoolSteps[7]={0.1,10,0.1,30,30,0.1,5};
 static void schoolRefreshAssists() {
@@ -88,6 +89,7 @@ static void schoolAdjustValue(void* value) {
     GfLogInfo("School setting %u changed to %.3f\n",code/2,GfSchoolSetting(code/2));
 }
 static void schoolTogglePanel(void*) {
+    schoolHornHeld=false;
     schoolPanelOpen=true;
     LmRaceEngine().stop();
     if(LegacyMenu::self().soundEngine()) LegacyMenu::self().soundEngine()->mute(true);
@@ -401,6 +403,7 @@ rmRedisplay()
         const bool slow=player && SchoolHelpVisible(player->_speed_x,player->_speed_y,player->_speed_z);
         GfuiVisibilitySet(rmScreenHandle, schoolHelpId, slow ? GFUI_VISIBLE : GFUI_INVISIBLE);
     }
+    if(!schoolPanelOpen)schoolActionsTick();
     if(const auto* c=schoolLogPlayer()) schoolLogCapture(c,LmRaceEngine().outData()->s->currentTime);
     // Synchronize the menu with the race messages if any changed.
 	rmUpdateRaceMessages();
@@ -410,6 +413,7 @@ rmRedisplay()
 	if (bUpdateGraphics || rmbMenuChanged)
 		GfuiRedraw();
 
+    if(SDL_GetTicks()<schoolActionNoticeUntil){float white[]={1,1,1,1};GfuiDrawString(schoolActionNotice.c_str(),white,GFUI_FONT_SMALL_C,12,402);}
     if(schoolLog.active()) {float red[]={1,.3f,.2f,1};GfuiDrawString("REC - Record / Logs to stop",red,GFUI_FONT_SMALL_C,12,422);}
     if ((bUpdateGraphics || rmbMenuChanged) && !schoolPanelOpen && !GfSchoolAssistDisabled(1u<<12)) {
         const auto* situation=LmRaceEngine().outData()->s;
@@ -734,7 +738,8 @@ RmScreenInit()
     RmScreenShutdown();
 
     // Create screen, load menu XML descriptor and create static controls.
-    rmScreenHandle = GfuiScreenCreate(black, 0, rmScreenActivate, 0, 0, 0);
+    rmScreenHandle = GfuiScreenCreate(black, 0, rmScreenActivate, 0, [](void*){schoolHornHeld=false;}, 0);
+    schoolActionsInit();
     schoolHelpId = GfuiLabelCreate(rmScreenHandle, "F1 - Controls & Help", GFUI_FONT_MEDIUM_C, 12, 450, 360, GFUI_ALIGN_HL, 80);
     GfuiVisibilitySet(rmScreenHandle, schoolHelpId, GFUI_INVISIBLE);
     schoolPanelOpen=false;
@@ -742,8 +747,19 @@ RmScreenInit()
     GfuiButtonCreate(rmScreenHandle,"Record / Logs",GFUI_FONT_SMALL_C,440,422,185,GFUI_ALIGN_HC,GFUI_MOUSE_UP,nullptr,schoolLogOpen,nullptr,nullptr,nullptr);
     static float schoolBackground[]={.035f,.05f,.07f,1};
     schoolSettingsScreen=GfuiScreenCreate(schoolBackground);
-    schoolLog.stop();
+    schoolLogStop();
     schoolLogScreen=GfuiScreenCreate(schoolBackground);
+    schoolBindingsScreen=GfuiScreenCreate(schoolBackground);
+    GfuiLabelCreate(schoolBindingsScreen,"SCHOOL BUTTON BINDINGS",GFUI_FONT_MEDIUM_C,20,430,600,GFUI_ALIGN_HL,100);
+    for(int a=0;a<3;++a){int y=355-a*75;
+        schoolBindingLabels[a]=GfuiLabelCreate(schoolBindingsScreen,"",GFUI_FONT_SMALL_C,20,y+25,590,GFUI_ALIGN_HL,150);
+        for(int c=0;c<2;++c)GfuiButtonCreate(schoolBindingsScreen,c?"Set controller":"Set keyboard",GFUI_FONT_SMALL_C,20+c*300,y-10,280,GFUI_ALIGN_HL,GFUI_MOUSE_UP,reinterpret_cast<void*>(static_cast<size_t>(a*2+c)),schoolBindingBegin,nullptr,nullptr,nullptr);
+    }
+    schoolBindingStatus=GfuiLabelCreate(schoolBindingsScreen,"L3 horn / RB record / R3 marker. H / F12 / Insert on keyboard.",GFUI_FONT_SMALL_C,20,110,600,GFUI_ALIGN_HL,180);
+    GfuiLabelCreate(schoolBindingsScreen,"School bindings take priority over matching driver assignments.",GFUI_FONT_SMALL_C,20,85,600,GFUI_ALIGN_HL,140);
+    GfuiButtonCreate(schoolBindingsScreen,"Return",GFUI_FONT_MEDIUM_C,170,30,300,GFUI_ALIGN_HC,GFUI_MOUSE_UP,nullptr,schoolBindingsReturn,nullptr,nullptr,nullptr);
+    GfuiAddKey(schoolBindingsScreen,GFUIK_ESCAPE,"Cancel / return",nullptr,schoolBindingsReturn,nullptr);
+
     GfuiLabelCreate(schoolLogScreen,"DRIFT RECORDING - simulation paused",GFUI_FONT_MEDIUM_C,20,430,600,GFUI_ALIGN_HL,100);
     schoolLogStatus=GfuiLabelCreate(schoolLogScreen,"Ready",GFUI_FONT_SMALL_C,20,390,600,GFUI_ALIGN_HL,200);
     schoolLogReference=GfuiLabelCreate(schoolLogScreen,"",GFUI_FONT_SMALL_C,20,355,600,GFUI_ALIGN_HL,200);
@@ -752,9 +768,11 @@ RmScreenInit()
     GfuiButtonCreate(schoolLogScreen,"Set center at parked car",GFUI_FONT_SMALL_C,320,255,290,GFUI_ALIGN_HL,GFUI_MOUSE_UP,nullptr,schoolLogCenter,nullptr,nullptr,nullptr);
     GfuiButtonCreate(schoolLogScreen,"Cycle target radius",GFUI_FONT_SMALL_C,20,210,280,GFUI_ALIGN_HL,GFUI_MOUSE_UP,nullptr,schoolLogRadius,nullptr,nullptr,nullptr);
     GfuiButtonCreate(schoolLogScreen,"Open logs folder",GFUI_FONT_SMALL_C,320,210,290,GFUI_ALIGN_HL,GFUI_MOUSE_UP,nullptr,schoolLogOpenFolder,nullptr,nullptr,nullptr);
+    schoolLogTires=GfuiLabelCreate(schoolLogScreen,"",GFUI_FONT_SMALL_C,20,185,600,GFUI_ALIGN_HL,160);
     GfuiLabelCreate(schoolLogScreen,"Stop before changing center/radius. Maximum 5 simulation minutes.",GFUI_FONT_SMALL_C,20,165,600,GFUI_ALIGN_HL,120);
     GfuiLabelCreate(schoolLogScreen,"Compressed CSV saved in your user settings folder / telemetry.",GFUI_FONT_SMALL_C,20,140,600,GFUI_ALIGN_HL,120);
     GfuiLabelCreate(schoolLogScreen,"Attach the .csv.gz file to chat and describe the lap.",GFUI_FONT_SMALL_C,20,115,600,GFUI_ALIGN_HL,120);
+    GfuiButtonCreate(schoolLogScreen,"Button bindings",GFUI_FONT_SMALL_C,20,75,280,GFUI_ALIGN_HL,GFUI_MOUSE_UP,nullptr,schoolBindingsOpen,nullptr,nullptr,nullptr);
     GfuiButtonCreate(schoolLogScreen,"Return to driving",GFUI_FONT_MEDIUM_C,170,40,300,GFUI_ALIGN_HC,GFUI_MOUSE_UP,nullptr,schoolLogReturn,nullptr,nullptr,nullptr);
     GfuiAddKey(schoolLogScreen,GFUIK_ESCAPE,"Return to driving",nullptr,schoolLogReturn,nullptr);
 
@@ -807,7 +825,9 @@ RmScreenInit()
 void
 RmScreenShutdown()
 {
-    schoolLog.stop();
+    schoolLogStop();
+    schoolActionsStop();
+    if(schoolBindingsScreen){GfuiScreenRelease(schoolBindingsScreen);schoolBindingsScreen=nullptr;}
     if(schoolLogScreen){GfuiScreenRelease(schoolLogScreen);schoolLogScreen=nullptr;}
     if(schoolSettingsScreen) {GfuiScreenRelease(schoolSettingsScreen);schoolSettingsScreen=nullptr;}
 

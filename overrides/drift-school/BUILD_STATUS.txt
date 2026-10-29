@@ -1,5 +1,7 @@
-Drift School test v10 - recording and combined telemetry
-Record / Logs: select circle/reference, Start, Return, drive, Stop and save.
-Open logs folder and attach drift-v10-*.csv.gz to chat with driving feedback.
-Handling unchanged from v9. Public snapshot logger up to 50Hz simulation time.
-Not a physics replay; runtime behavior/visuals require user testing.
+Drift School test v11
+Continuous road-relative steering influence; requested square245 Z35 enforced after setup merges.
+L3/H horn; RB/F12 start-stop recording; R3/Insert event marker. Remap in Record / Logs > Button bindings.
+Physics recording at100Hz; includes brake/drive torques, spin inertia, clutch, grip/wear and actual wheel dimensions.
+Plain menus; no opening splash; original icon. Legal attribution retained.
+Temperature grip, handbrake physics, engine, suspension, diff and steering geometry unchanged from v10.
+Compilation and helper checks do not establish realistic handling. Runtime/controls/playtest still required.

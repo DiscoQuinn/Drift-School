@@ -37,3 +37,6 @@ Build success is not physics validation. Quinn has driven the Windows test packa
 
 Current recording candidate: see [v10 recording instructions and limits](build-notes/v10-recording.md).
 
+
+
+Next candidate v11: continuous steering influence, runtime square245 enforcement,100Hz physics logs, L3 horn/RB recording/R3 event markers, remappable school buttons and neutral menus. See build-notes/v11-candidate.md for validation and limits.

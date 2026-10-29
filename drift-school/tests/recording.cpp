@@ -1,5 +1,6 @@
 #include "../../overrides/src/modules/userinterface/legacymenu/racescreens/school_log.h"
 #include <cassert>
+#include "../../overrides/src/interfaces/school_orbit.h"
 #include <fstream>
 static bool near(double a,double b){return std::fabs(a-b)<1e-7;}
 int main(){
@@ -11,7 +12,7 @@ int main(){
  auto center=schoolOrbit(800,200,0,0,0,800,200);assert(near(center.orbitRate,0));
  SchoolLog log;assert(!log.start("/nonexistent/drift-test/a.gz","# meta","sim_s,value"));
  assert(log.start("school-recording-test.csv.gz","# test","sim_s,value"));
- assert(log.due(0));log.sample(0,"0,42");assert(!log.due(0)&&!log.due(.01));
+ assert(log.due(0));log.sample(0,"0,42");assert(!log.due(0)&&!log.due(.005));
  assert(log.due(.02));log.sample(.02,".02,43");
  // A skipped frame is not interpolated or backfilled.
  log.sample(.1,".1,44");assert(!log.due(.1));log.stop();assert(!log.active());

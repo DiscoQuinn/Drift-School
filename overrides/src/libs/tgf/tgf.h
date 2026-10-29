@@ -1037,4 +1037,13 @@ TGF_API double GfSchoolSteeringDiagnostic(unsigned index);
 TGF_API unsigned GfSchoolAssistMask();
 TGF_API void GfSchoolAssistToggle(unsigned bit);
 TGF_API bool GfSchoolAssistDisabled(unsigned bit);
+TGF_API void GfSchoolTraceConfigure(bool active,int car,double x,double y,double radius);
+TGF_API unsigned GfSchoolTraceDue(int car,double time,double* reference);
+TGF_API void GfSchoolTracePush(unsigned ticket,int car,double time,const char* row);
+TGF_API bool GfSchoolTracePop(double* time,char* row,unsigned capacity);
+TGF_API unsigned GfSchoolTraceMarker(double time);
+TGF_API unsigned GfSchoolTraceDropped();
+TGF_API void GfSchoolReserveControls(const int* keys,unsigned keyCount,const int* buttons,unsigned buttonCount);
+TGF_API bool GfSchoolControlReserved(bool keyboard,int value);
 #endif /* __TGF__H__ */
+
