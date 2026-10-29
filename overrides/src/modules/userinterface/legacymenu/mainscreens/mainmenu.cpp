@@ -135,6 +135,9 @@ void* MainMenuInit(bool) {
     }
     if(lessons.empty())for(auto t:GfTracks::self()->getTracksInCategory())
         lessons.push_back({"practice-"+t->getId(),"Free Practice - "+t->getName(),t->getId(),t->getCategoryId(),"free-practice"});
+    // Always offer the diagnostic pad, including on existing lesson profiles.
+    if(auto pad=GfTracks::self()->getTrack("school-skidpad"))
+        lessons.insert(lessons.begin(),{"school-skidpad","Large Flat Skidpad - 400m wide","school-skidpad",pad->getCategoryId(),"free-practice"});
     for(const auto& l:lessons)GfuiComboboxAddText(MenuHandle,lessonCombo,l.title.c_str());
     button(MenuHandle,"DRIVE",40,115,260,nullptr,drive);
     button(MenuHandle,"Settings",340,115,260,nullptr,settings);

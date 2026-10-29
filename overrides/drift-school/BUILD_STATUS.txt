@@ -1,20 +1,3 @@
-DRIFT SCHOOL FORK - INITIAL SOURCE IMPLEMENTATION
-Base: official Speed Dreams v2.4.2, commit 664cbcb196cbacbdf96dbc38d9ce2029e47587aa.
-
-Implemented:
-- In-game main menu: Z35 GT-S car selector, lesson selector, Drive, Settings, Quit.
-- Settings opens graphics/sound/options and player/controller settings.
-- Free Practice scenarios on installed tracks; optional independent XML lesson definitions.
-- Initial lesson loader accepts free-practice scenarios only; other scenarios are not implemented.
-- Direct solo practice configuration with one human driver; no roster setup required.
-- F1 help prompt top-left while velocity magnitude is below 5 km/h; F1 binding remains unchanged.
-- Sans-serif console font family used by the new main menu.
-- Z35 GT-S stock car/tire data unchanged. GT-R not selected.
-
-Verified: all three modified C++ files pass syntax checks against release headers; compiled speed-prompt boundary tests passed; CMake configured and the complete legacymenu target compiled and linked successfully on Linux (legacymenu.so). This is not a complete game build or a Windows build.
-Not yet verified: interactive game startup, main menu appearance, lesson launch, Windows linking/execution.
-Initial telemetry G-meter not implemented yet. Existing settings/pause/help screens retain original layouts. First player is selected automatically; a missing player profile is reported with an instruction to use Settings > Controls. No new player-profile authoring system.
-
-Lesson sample: copy config/lessons.xml to <separate-user-settings>/config/driftschool/lessons.xml. Without it the menu creates Free Practice choices from installed tracks. A lesson has id, title, track and scenario. Cone layouts, boundaries, scoring, replay and geometry tools are future work.
-
-Use a separate local settings folder for this fork. It changes the selected player's car to the Z35 and updates the practice template in that profile. Compatible Speed Dreams base data, FreeSOLID and licensed Z35 assets are required. The source tree's existing INSTALL.txt documents upstream build dependencies; this checkpoint does not contain a Windows game executable.
+Drift School version 6 diagnostic candidate
+Large Flat Skidpad and paused Test Settings screen.
+Steering model unchanged from version 5; darting and speed-associated understeer remain under investigation.

@@ -9,3 +9,5 @@ for item in source.rglob('*'):
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(item, dest)
 print('Applied Drift School source changes to pinned upstream.')
+from create_skidpad import generate
+generate(target)
