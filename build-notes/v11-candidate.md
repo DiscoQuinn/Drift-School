@@ -107,3 +107,14 @@ Windows first candidate d4d6eaa / run40956011646 failed in school_actions.h: the
 Source integration check also found legacy control.cpp disables joystick events. Binding capture now explicitly calls SDL_JoystickUpdate while simulation is paused, matching the existing joystick configuration polling approach.
 
 Shutdown review: normal race finish closes school controls via RmScreenShutdown, but closing the application calls LegacyMenu::shutdown directly before unloading its DLL. Explicitly call RmScreenShutdown in that path as well, after graphics shutdown, to drain/close recording and close the SDL horn device before its callback code is unloaded. Cleanup is idempotent.
+
+## Windows delivery verification
+
+Code commit afe7dc286cfd6f72a6e2dd9c907e32286b02ac63 passed Windows run40958561379.
+All eight CTest suites passed, full game compiled/installed, original icon generated.
+Game artifact12935093049 uploaded successfully:125280183 bytes, SHA256
+b2b50443cbb0a5d376d97780edca658b677a3c94b21bc1d5833045b819de5f22.
+Download: https://github.com/DiscoQuinn/Drift-School/actions/runs/40958561379/artifacts/12935093049
+No Windows launch/controller/audio/menu/driving test was performed by the agent.
+User should extract into a new folder, verify runtime F245/R245, test L3/RB/R3
+and provide a short marked recording. Temperature-grip behavior remains unchanged.
