@@ -6,7 +6,7 @@ struct LeadingInput {
     RoadContact right,left;
     double wheelbase=2.6,track=-1.6,lock=.7853981634;
     double input=0,inRate=3.141592654,outRate=6.283185307;
-    double gain=1,responseMs=180,authority=1;
+    double gain=1,responseMs=60,authority=1;
     bool analog=false;
 };
 struct LeadingDiagnostic {double road=0,target=0,leftShare=.5,contact=0,player=0;int leader=-1;};
@@ -34,20 +34,29 @@ inline LeadingDiagnostic stepLeading(SteeringState& s,const LeadingInput& in,dou
     const double prefLeft=.5+.45*std::tanh(side/.5);
     double w[2]={valid[0]*(1-prefLeft)*c[0].load,valid[1]*prefLeft*c[1].load};
     if(w[0]+w[1]<1e-6){w[0]=valid[0]*c[0].load;w[1]=valid[1]*c[1].load;}
-    double total=w[0]+w[1],road=s.angle,engagement=0;
+    double total=w[0]+w[1],road=0,engagement=0,center=0;
     if(total>0){
         d.leftShare=w[1]/total;d.leader=std::fabs(side)<.25?-1:(side>0?1:0);
         road=0;
         for(int i=0;i<2;++i)if(w[i]>0){
-            // Fold reverse travel to the same rolling LINE (no 180-degree jump).
-            double direction=std::atan2(c[i].vy,c[i].vx);
-            if(direction>1.5707963268)direction-=3.1415926536;
-            if(direction<-1.5707963268)direction+=3.1415926536;
-            road+=(w[i]/total)*inverseWheel(direction-c[i].toe,i,in);
             const double speed=std::sqrt(c[i].vx*c[i].vx+c[i].vy*c[i].vy);
-            engagement+=(w[i]/total)*clamp((speed-.5)/2.5,0,1)*c[i].load/(c[i].load+1000);
+            const double moving=clamp((speed-.5)/2.5,0,1);
+            // Forward-facing direction stays continuous through sideways travel.
+            // Beyond sideways, fade to neutral instead of choosing the opposite
+            // rolling-line branch. Reverse caster is deliberately NOT simulated.
+            const double longitudinal=speed>.01?c[i].vx/speed:1;
+            double forward=clamp(1+longitudinal/.35,0,1);
+            forward=forward*forward*(3-2*forward);
+            const double direction=std::atan2(c[i].vy,c[i].vx);
+            const double share=w[i]/total;
+            const double gripLoad=c[i].load/(c[i].load+1000);
+            const double follow=moving*forward*gripLoad;
+            road+=share*follow*inverseWheel(direction-c[i].toe,i,in);
+            engagement+=share*follow;
+            center+=share*((1-moving)+moving*(1-forward));
         }
     }
+    if(engagement>0)road/=engagement;
     d.road=road;d.contact=engagement;
     // Continuous dead-zone remap: crossing 2% never replaces a road target.
     const double raw=clamp(in.input,-1,1);
@@ -68,19 +77,21 @@ inline LeadingDiagnostic stepLeading(SteeringState& s,const LeadingInput& in,dou
         const double authority=clamp(in.authority,0,1);
         const double player=std::fabs(influence)*authority;
         const double roadStrength=engagement*std::max(0.0,in.gain);
-        // Input biases the road direction progressively toward the selected lock.
-        // Full stick reaches lock; released hands retain the unmodified road target.
-        // No-contact driver input is absolute, not an integrator that runs to lock.
-        const double base=roadStrength>0?road:0;
-        double target=base*(1-player)+influence*authority*in.lock;
-        double strength=roadStrength*(1-player)+player;
-        if(strength<=0)target=s.angle;
+        // Separate driver rates from alignment. Both act on ONE bounded angle.
+        // Driver IN/OUT applies only to the driver's contribution, not road catch.
+        const double driverTarget=influence*authority*in.lock;
+        const double driverLimit=(s.angle*(driverTarget-s.angle)<0?in.outRate:in.inRate)*h;
+        const double driverMove=clamp(driverTarget-s.angle,-driverLimit,driverLimit);
         const double tau=std::max(.02,in.responseMs*.001);
-        double move=(target-s.angle)*(1-std::exp(-h*strength/tau));
-        // Split at center so separate inward/outward limits remain meaningful.
-        if(s.angle*(s.angle+move)<0)move=-s.angle;
-        double limit=(s.angle*move<0?in.outRate:in.inRate)*h;
-        move=clamp(move,-limit,limit);
+        const double centering=center+engagement*clamp(1-in.gain,0,1);
+        const double autoStrength=roadStrength+centering;
+        const double autoTarget=autoStrength>0?(road*roadStrength+centering*driverTarget)/autoStrength:s.angle;
+        double autoMove=(autoTarget-s.angle)*(1-std::exp(-h*autoStrength/tau));
+        // Explicit alignment safety ceiling; independent of driver IN/OUT.
+        const double autoLimit=12.5663706144*h; // 720 road-wheel degrees/s
+        autoMove=clamp(autoMove,-autoLimit,autoLimit);
+        double move=(1-player)*autoMove+player*driverMove;
+        double target=(1-player)*autoTarget+player*driverTarget;
         s.angle=clamp(s.angle+move,-in.lock,in.lock);s.rate=move/h;
         d.target=target;d.player=player;
     }

@@ -1,7 +1,8 @@
-Drift School test v11
-Continuous road-relative steering influence; requested square245 Z35 enforced after setup merges.
-L3/H horn; RB/F12 start-stop recording; R3/Insert event marker. Remap in Record / Logs > Button bindings.
-Physics recording at100Hz; includes brake/drive torques, spin inertia, clutch, grip/wear and actual wheel dimensions.
-Plain menus; no opening splash; original icon. Legal attribution retained.
-Temperature grip, handbrake physics, engine, suspension, diff and steering geometry unchanged from v10.
-Compilation and helper checks do not establish realistic handling. Runtime/controls/playtest still required.
+Drift School test v12 - steering-only candidate
+Loaded low-speed release returns toward center; no retained-angle circle by design.
+Continuous sideways handling; backwards automatic alignment fades to neutral (manual steering remains).
+Independent player IN/OUT rates; alignment response default 60ms, adjustable in Test Settings.
+Alignment movement capped at 720 road-wheel degrees/s, independent of player rates.
+All prior bypass defaults, Pro, square245 tires, controls, recorder and telemetry retained.
+Tire temperature/grip, handbrake, engine, suspension, differential and steering geometry unchanged.
+Math, fixed-contact replay and surrogate checks are not driving playtests or proof of realistic caster.

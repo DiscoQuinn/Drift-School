@@ -53,7 +53,7 @@ static int schoolModeButton, schoolPanelTitle, schoolTelemetryButton, schoolView
 static bool schoolPanelOpen=false;
 #include "school_log_panel.h"
 #include "school_actions.h"
-static const char* schoolSettingNames[7]={"Road follow gain", "Response time ms", "Driver priority 0..1", "Steer IN deg/s", "Steer OUT deg/s", "Handbrake strength", "Yaw plot range m"};
+static const char* schoolSettingNames[7]={"Road follow gain", "Align response ms", "Driver priority 0..1", "Player IN deg/s", "Player OUT deg/s", "Handbrake strength", "Yaw plot range m"};
 static const double schoolSteps[7]={0.1,10,0.1,30,30,0.1,5};
 static void schoolRefreshAssists() {
     for(unsigned i=0;i<11;++i) {

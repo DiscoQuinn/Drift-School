@@ -99,10 +99,7 @@ static void schoolDrawMotionPanel(const tCarElt* car) {
         char diag[96];
         snprintf(diag,sizeof(diag),"Rate %+.0f deg/s / input %+.2f",GfSchoolSteeringDiagnostic(4),GfSchoolSteeringDiagnostic(5));
         GfuiDrawString(diag,white,GFUI_FONT_SMALL_C,392,294);
-        const double player=GfSchoolSteeringDiagnostic(5);
-        if(std::fabs(player)>.02)
-            snprintf(diag,sizeof(diag),"Cmd %.1f / mixed target %.1f deg",GfSchoolSteeringDiagnostic(3),GfSchoolSteeringDiagnostic(2));
-        else snprintf(diag,sizeof(diag),"Cmd %.1f deg / HAND RELEASED",GfSchoolSteeringDiagnostic(3));
+        snprintf(diag,sizeof(diag),"Cmd %+.1f / aim %+.1f deg",GfSchoolSteeringDiagnostic(3),GfSchoolSteeringDiagnostic(2));
         GfuiDrawString(diag,white,GFUI_FONT_SMALL_C,392,279);
         if(GfSchoolSteeringDiagnostic(1)<0)
             snprintf(diag,sizeof(diag),"Road: no loaded front contact");
