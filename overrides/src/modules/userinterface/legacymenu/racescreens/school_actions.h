@@ -83,7 +83,7 @@ static void schoolBindingsRefresh(){
 static void schoolBindingBegin(void* code){schoolBindingCapture=static_cast<int>(reinterpret_cast<size_t>(code));schoolBindingArmed=false;GfuiLabelSetText(schoolBindingsScreen,schoolBindingStatus,schoolBindingCapture%2?"Release buttons, then press the desired controller button":"Release keys, then press the desired keyboard key");}
 static void schoolBindingsReturn(void*){schoolBindingCapture=-1;schoolHornHeld=false;for(int a=0;a<3;++a)schoolActionPrevious[a]=schoolActionDown(a);GfuiScreenActivate(schoolLogScreen);}
 static void schoolBindingsDraw(){GfuiRedraw();GfuiSwapBuffers();}
-static void schoolBindingsIdle(void*){
+static void schoolBindingsIdle(unsigned,void*){
     schoolPadsUpdate();int key=-1,button=-1,count=0;const Uint8* keys=SDL_GetKeyboardState(&count);
     if(schoolBindingCapture>=0){for(int k=1;k<count;++k)if(keys[k]){key=k;break;}for(const auto& p:schoolPads)for(int b=0;b<SDL_JoystickNumButtons(p.joystick);++b)if(SDL_JoystickGetButton(p.joystick,b)){button=b;break;}
         bool pressed=schoolBindingCapture%2?button>=0:key>=0;
