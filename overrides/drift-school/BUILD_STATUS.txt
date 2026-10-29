@@ -1,3 +1,3 @@
-Drift School version 6 diagnostic candidate
-Large Flat Skidpad and paused Test Settings screen.
-Steering model unchanged from version 5; darting and speed-associated understeer remain under investigation.
+Drift School version 7 diagnostic candidate
+Square 245mm tires, 80% wheel panel with W/R speeds, textured skidpad.
+Rear differential remains LIMITED SLIP. Steering behavior still under investigation.

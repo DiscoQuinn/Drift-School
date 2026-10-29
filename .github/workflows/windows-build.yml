@@ -43,6 +43,8 @@ jobs:
           Invoke-WebRequest https://files.speed-dreams.net/public/029b3cbb2a215c7f468d93c5b6c8160e -OutFile z35.zip
           if ((Get-FileHash z35.zip -Algorithm SHA256).Hash.ToLower() -ne 'ec8ad8e19c91c0fc3bcb1dad167d855db066b9522bbeaeff3295453cdb6c68bc') { throw 'Z35 checksum mismatch' }
           Expand-Archive z35.zip upstream/speed-dreams-data/data/cars/models -Force
+          python scripts/prepare_school_car.py upstream/speed-dreams-data/data/cars/models/sc-kanagawa-z35gts/sc-kanagawa-z35gts.xml
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Prepare pinned dependency sources
         run: python scripts/prepare_dependencies.py
       - name: Restore dependency progress

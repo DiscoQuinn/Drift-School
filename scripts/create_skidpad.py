@@ -1,6 +1,7 @@
 """Generate original flat diagnostic track assets; no car/physics tuning."""
 from pathlib import Path
 import math
+import shutil
 import xml.etree.ElementTree as ET
 
 def generate(root):
@@ -48,14 +49,27 @@ def generate(root):
         for i in range(360):
             a=i*math.tau/360;b=(i+1)*math.tau/360
             quad([point(800+r*math.cos(t),200+r*math.sin(t),.012) for r,t in [(radius-.15,a),(radius+.15,a),(radius+.15,b),(radius-.15,b)]],1)
-    lines=['AC3Db','MATERIAL "asphalt" rgb 0.24 0.25 0.27 amb 0.3 0.3 0.3 emis 0 0 0 spec 0 0 0 shi 0 trans 0','MATERIAL "paint" rgb 0.9 0.9 0.75 amb 0.5 0.5 0.5 emis 0 0 0 spec 0 0 0 shi 0 trans 0','OBJECT world','kids 1','OBJECT poly','name "skidpad"',f'numvert {len(vertices)}']
-    lines += ['%.6f %.6f %.6f'%v for v in vertices]
-    lines += [f'numsurf {len(faces)}']
-    for mat,refs in faces:
-        lines += ['SURF 0x20',f'mat {mat}','refs 4']+[f'{v} 0 0' for v in refs]
-    lines+=['kids 0']
+    # Reuse upstream Jarama asphalt unchanged, with source attribution.
+    source=Path(root)/'speed-dreams-data/data/tracks/circuit/jarama'
+    shutil.copy2(source/'ja-asphalt.png',dest/'road-asphalt.png')
+    shutil.copy2(source/'README.txt',dest/'ASPHALT-SOURCE.txt')
+    lines=['AC3Db','MATERIAL "asphalt" rgb 1 1 1 amb 0.7 0.7 0.7 emis 0 0 0 spec 0 0 0 shi 0 trans 0','MATERIAL "paint" rgb 0.9 0.9 0.75 amb 0.5 0.5 0.5 emis 0 0 0 spec 0 0 0 shi 0 trans 0','OBJECT world','kids 2']
+    for mat,name in [(0,'asphalt'),(1,'paint')]:
+        selected=[refs for material,refs in faces if material==mat]
+        used=[v for refs in selected for v in refs]
+        mapped={v:i for i,v in enumerate(used)}
+        lines+=['OBJECT poly',f'name "{name}"']
+        if mat==0:lines+=['texture "road-asphalt.png"']
+        lines+=[f'numvert {len(used)}']+['%.6f %.6f %.6f'%vertices[v] for v in used]
+        lines+=[f'numsurf {len(selected)}']
+        for refs in selected:
+            lines+=['SURF 0x20',f'mat {mat}','refs 4']
+            # Four-meter world-space repetition gives visible aggregate motion;
+            # the continuous UV frame prevents stretching over the huge plane.
+            lines += [f'{mapped[v]} {vertices[v][0]/4:.6f} {-vertices[v][2]/4:.6f}' for v in refs]
+        lines+=['kids 0']
     (dest/'school-skidpad.ac').write_text('\n'.join(lines)+'\n')
-    (dest/'CMakeLists.txt').write_text('install(FILES school-skidpad.xml school-skidpad.ac DESTINATION ${datadir}/tracks/circuit/school-skidpad)\n')
+    (dest/'CMakeLists.txt').write_text('install(FILES school-skidpad.xml school-skidpad.ac road-asphalt.png ASPHALT-SOURCE.txt DESTINATION ${datadir}/tracks/circuit/school-skidpad)\n')
     parent=dest.parent/'CMakeLists.txt'
     old=parent.read_text()
     if 'add_subdirectory(school-skidpad)' not in old:parent.write_text(old+'\nadd_subdirectory(school-skidpad)\n')
