@@ -80,3 +80,10 @@ must be checked in Actions. No game launch, mouse click, visual or driving test
 was performed here. Earlier steering surrogate checks do not establish drift
 realism. Windows helper checks moved after dependency installation because the
 new gzip test uses the existing pinned zlib; game already links zlib.
+
+Windows verification: run 40944479027 succeeded for commit
+90420308b70985a0a2b5902f3d49fb3f7951fc0a. All seven CTest suites passed.
+Game artifact 12928308582 uploaded successfully (125262483 bytes), SHA256
+0df0b22f5a5cbc185849532efc4b9c5bbc4883b74e0f9dd60552561bd03ec372.
+Download: https://github.com/DiscoQuinn/Drift-School/actions/runs/40944479027/artifacts/12928308582
+This confirms compilation/test/package upload, not game runtime or UI validation.
