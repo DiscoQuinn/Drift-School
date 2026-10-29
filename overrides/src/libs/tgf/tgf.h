@@ -1030,6 +1030,8 @@ TGF_API void GfFormFreeCommandNew(void *cmd);
 #define GF_MAX_KEYCODE	0x1FF
 
 // Drift School live diagnostic bypasses. Bits are session-local, human-only.
+TGF_API double GfSchoolSetting(unsigned index);
+TGF_API void GfSchoolSettingAdjust(unsigned index, double delta);
 TGF_API unsigned GfSchoolAssistMask();
 TGF_API void GfSchoolAssistToggle(unsigned bit);
 TGF_API bool GfSchoolAssistDisabled(unsigned bit);

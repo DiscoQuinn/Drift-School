@@ -75,7 +75,7 @@ SimSteerUpdate(tCar *car)
 	steer *= car->steer.steerLock;
 	stdelta = steer - car->steer.steer;
 
-	if ((car->carElt->_driverType != RM_DRV_HUMAN || !GfSchoolAssistDisabled(1u<<8)) && (fabs(stdelta) / SimDeltaTime) > car->steer.maxSpeed) {
+	if ((car->carElt->_driverType != RM_DRV_HUMAN || (!(GfSchoolAssistMask() & (1u<<11)) && !GfSchoolAssistDisabled(1u<<8))) && (fabs(stdelta) / SimDeltaTime) > car->steer.maxSpeed) {
 		steer = (float)(SIGN(stdelta) * car->steer.maxSpeed * SimDeltaTime + car->steer.steer);
 	}
 

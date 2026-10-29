@@ -77,6 +77,10 @@ SimBrakeUpdate(tCar *car, tWheel *wheel, tBrake *brake)
     }
     // ... Option TCL
 
+    if (car->carElt->_driverType == RM_DRV_HUMAN && car->ctrl->ebrakeCmd &&
+        (wheel == &car->wheel[REAR_RGT] || wheel == &car->wheel[REAR_LFT]))
+        brake->Tq = MAX(brake->Tq, 20000.0 * GfSchoolSetting(5));
+
     brake->temp -= (tdble) (fabs(car->DynGC.vel.x) * 0.0001 + 0.0002);
     if (brake->temp < 0 ) brake->temp = 0;
     brake->temp += (tdble) (brake->pressure * brake->radius * fabs(wheel->spinVel) * 0.00000000005);
@@ -209,7 +213,7 @@ SimBrakeSystemUpdate(tCar *car)
         car->wheel[REAR_RGT].brake.pressure = car->wheel[REAR_LFT].brake.pressure = ctrl * (1 - brkSyst->rep);
     }
 
-    if ( (car->ctrl->ebrakeCmd > 0) && (car->wheel[REAR_RGT].brake.pressure < brkSyst->ebrake_pressure) ) {
+    if (car->carElt->_driverType != RM_DRV_HUMAN && (car->ctrl->ebrakeCmd > 0) && (car->wheel[REAR_RGT].brake.pressure < brkSyst->ebrake_pressure) ) {
         car->wheel[REAR_RGT].brake.pressure = car->wheel[REAR_LFT].brake.pressure = brkSyst->ebrake_pressure;
     }
 }

@@ -45,19 +45,37 @@ static const char* schoolAssistNames[] = {
  "Speed steering", "Analog curve", "Digital pedal ramp", "Shift throttle",
  "EXPERIMENT: steer rate", "EXPERIMENT: yaw cap", "EXPERIMENT: sticking"
 };
-static int schoolAssistButtons[11];
+static int schoolAssistButtons[11], schoolValueLabels[6], schoolValueButtons[12];
+static int schoolModeButton, schoolPanelTitle;
+static bool schoolPanelOpen=false;
+static const char* schoolSettingNames[6]={"Align strength", "Align damping", "Driver authority", "Steer IN deg/s", "Steer OUT deg/s", "Handbrake strength"};
+static const double schoolSteps[6]={0.5,0.5,0.1,30,30,0.1};
 static void schoolRefreshAssists() {
-    for (unsigned i=0; i<11; ++i) {
-        char caption[96];
-        snprintf(caption, sizeof(caption), "%s: %s", schoolAssistNames[i],
-                 GfSchoolAssistDisabled(1u<<i) ? "BYPASS" : "CAR/INPUT");
-        GfuiButtonSetText(rmScreenHandle, schoolAssistButtons[i], caption);
+    for(unsigned i=0;i<11;++i) {
+        char text[96];
+        snprintf(text,sizeof(text),"%s: %s",schoolAssistNames[i],GfSchoolAssistDisabled(1u<<i)?"BYPASS":"CAR/INPUT");
+        GfuiButtonSetText(rmScreenHandle,schoolAssistButtons[i],text);
+        GfuiVisibilitySet(rmScreenHandle,schoolAssistButtons[i],schoolPanelOpen?GFUI_VISIBLE:GFUI_INVISIBLE);
     }
+    for(unsigned i=0;i<6;++i) {
+        char text[96]; snprintf(text,sizeof(text),"%s: %.1f",schoolSettingNames[i],GfSchoolSetting(i));
+        GfuiLabelSetText(rmScreenHandle,schoolValueLabels[i],text);
+        GfuiVisibilitySet(rmScreenHandle,schoolValueLabels[i],schoolPanelOpen?GFUI_VISIBLE:GFUI_INVISIBLE);
+        for(unsigned j=0;j<2;++j) GfuiVisibilitySet(rmScreenHandle,schoolValueButtons[2*i+j],schoolPanelOpen?GFUI_VISIBLE:GFUI_INVISIBLE);
+    }
+    GfuiButtonSetText(rmScreenHandle,schoolModeButton,(GfSchoolAssistMask()&(1u<<11))?"Self-alignment: ON":"Self-alignment: OFF");
+    GfuiVisibilitySet(rmScreenHandle,schoolModeButton,schoolPanelOpen?GFUI_VISIBLE:GFUI_INVISIBLE);
+    GfuiVisibilitySet(rmScreenHandle,schoolPanelTitle,schoolPanelOpen?GFUI_VISIBLE:GFUI_INVISIBLE);
 }
 static void schoolToggleAssist(void* value) {
-    GfSchoolAssistToggle(1u << static_cast<unsigned>(reinterpret_cast<size_t>(value)));
+    GfSchoolAssistToggle(1u<<static_cast<unsigned>(reinterpret_cast<size_t>(value)));
     schoolRefreshAssists();
 }
+static void schoolAdjustValue(void* value) {
+    unsigned code=static_cast<unsigned>(reinterpret_cast<size_t>(value));
+    GfSchoolSettingAdjust(code/2,schoolSteps[code/2]*(code%2?1:-1)); schoolRefreshAssists();
+}
+static void schoolTogglePanel(void*) {schoolPanelOpen=!schoolPanelOpen;schoolRefreshAssists();}
 
 static int schoolHelpId = -1;
 static int	rmPauseId;
@@ -686,12 +704,18 @@ RmScreenInit()
     rmScreenHandle = GfuiScreenCreate(black, 0, rmScreenActivate, 0, 0, 0);
     schoolHelpId = GfuiLabelCreate(rmScreenHandle, "F1 - Controls & Help", GFUI_FONT_MEDIUM_C, 12, 450, 360, GFUI_ALIGN_HL, 80);
     GfuiVisibilitySet(rmScreenHandle, schoolHelpId, GFUI_INVISIBLE);
-    GfuiLabelCreate(rmScreenHandle, "PRO | Live tests (click to bypass)", GFUI_FONT_SMALL_C, 12, 426, 320, GFUI_ALIGN_HL, 96);
-    for (unsigned i=0; i<11; ++i)
-        schoolAssistButtons[i] = GfuiButtonCreate(rmScreenHandle, "", GFUI_FONT_SMALL_C,
-            12, 400-static_cast<int>(i)*23, 240, GFUI_ALIGN_HL, GFUI_MOUSE_UP,
-            reinterpret_cast<void*>(static_cast<size_t>(i)), schoolToggleAssist,
-            nullptr, nullptr, nullptr);
+    schoolPanelOpen=false;
+    GfuiButtonCreate(rmScreenHandle,"Test Settings",GFUI_FONT_MEDIUM_C,440,450,185,GFUI_ALIGN_HC,GFUI_MOUSE_UP,nullptr,schoolTogglePanel,nullptr,nullptr,nullptr);
+    schoolPanelTitle=GfuiLabelCreate(rmScreenHandle,"PRO | Session test settings",GFUI_FONT_MEDIUM_C,12,424,600,GFUI_ALIGN_HL,96);
+    for(unsigned i=0;i<11;++i)
+        schoolAssistButtons[i]=GfuiButtonCreate(rmScreenHandle,"",GFUI_FONT_SMALL_C,12,394-static_cast<int>(i)*25,255,GFUI_ALIGN_HL,GFUI_MOUSE_UP,reinterpret_cast<void*>(static_cast<size_t>(i)),schoolToggleAssist,nullptr,nullptr,nullptr);
+    schoolModeButton=GfuiButtonCreate(rmScreenHandle,"",GFUI_FONT_SMALL_C,290,394,325,GFUI_ALIGN_HL,GFUI_MOUSE_UP,reinterpret_cast<void*>(static_cast<size_t>(11)),schoolToggleAssist,nullptr,nullptr,nullptr);
+    for(unsigned i=0;i<6;++i) {
+        const int y=350-static_cast<int>(i)*35;
+        schoolValueLabels[i]=GfuiLabelCreate(rmScreenHandle,"",GFUI_FONT_SMALL_C,290,y,240,GFUI_ALIGN_HL,96);
+        for(unsigned j=0;j<2;++j)
+            schoolValueButtons[2*i+j]=GfuiButtonCreate(rmScreenHandle,j?"+":"-",GFUI_FONT_MEDIUM_C,540+static_cast<int>(j)*40,y-4,32,GFUI_ALIGN_HC,GFUI_MOUSE_UP,reinterpret_cast<void*>(static_cast<size_t>(2*i+j)),schoolAdjustValue,nullptr,nullptr,nullptr);
+    }
     schoolRefreshAssists();
     void *menuXMLDescHdle = GfuiMenuLoad("raceglscreen.xml");
     GfuiMenuCreateStaticControls(rmScreenHandle, menuXMLDescHdle);

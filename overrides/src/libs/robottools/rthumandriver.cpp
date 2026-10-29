@@ -52,6 +52,7 @@
 
 #include <tgfclient.h>
 #include <portability.h>
+#include "school_steering.h"
 #include "robottools.h"	//Rt*
 #include <robot.h>
 #include <playerpref.h>
@@ -95,6 +96,8 @@ typedef struct HumanContext
     float		antiLock;
     float		antiSlip;
     int			lap;
+    SchoolSteeringState schoolSteering;
+    bool schoolSteeringActive;
     float		prevLeftSteer;
     float		prevRightSteer;
     float		paccel;
@@ -585,6 +588,8 @@ void HumanDriver::init_track(int index,
  */
 void HumanDriver::new_race(int index, tCarElt* car, tSituation *s)
 {
+    HCtx[index-1]->schoolSteering = SchoolSteeringState{};
+    HCtx[index-1]->schoolSteeringActive = false;
     const int idx = index - 1;
 
     // Have to read engine curve
@@ -1263,6 +1268,36 @@ static void common_drive(const int index, tCarElt* car, tSituation *s)
     }
 
     car->_steerCmd = leftSteer + rightSteer;
+    const bool virtualSteering = (GfSchoolAssistMask() & (1u<<11)) != 0;
+    if (virtualSteering) {
+        auto rawInput = [&](int which) -> double {
+            const auto& c=cmd[which];
+            if(c.type==GFCTRL_TYPE_KEYBOARD) return keyInfo[lookUpKeyMap(c.val)].state;
+            if(c.type==GFCTRL_TYPE_JOY_BUT) return joyInfo->levelup[c.val];
+            if(c.type==GFCTRL_TYPE_MOUSE_BUT) return mouseInfo->button[c.val];
+            if(c.type!=GFCTRL_TYPE_JOY_AXIS || c.max<=c.min) return 0;
+            double a=(joyInfo->ax[c.val]-c.min)/(c.max-c.min);
+            a=std::max(0.0,std::min(1.0,a));
+            if(c.pow<0) a=1-a;
+            return std::max(0.0,std::min(1.0,(a-c.deadZone)/std::max(0.001,1.0-c.deadZone)));
+        };
+        const double lock=std::max(0.01,static_cast<double>(car->_steerLock));
+        if (!HCtx[idx]->schoolSteeringActive) {
+            HCtx[idx]->schoolSteering.angle=std::max(-lock,std::min(lock,0.5*(car->priv.wheel[0].relPos.az+car->priv.wheel[1].relPos.az)));
+            HCtx[idx]->schoolSteering.velocity=0;
+        }
+        const double frontX=0.5*(car->priv.wheel[0].relPos.x+car->priv.wheel[1].relPos.x);
+        const double frontY=car->_speed_y+car->_yaw_rate*frontX;
+        const double fade=std::max(0.0,std::min(1.0,(car->_speed_x-1.0)/4.0));
+        const double target=std::max(-lock,std::min(lock,std::atan2(frontY,std::max(0.1,static_cast<double>(car->_speed_x)))));
+        const double rad=3.14159265358979323846/180.0;
+        car->_steerCmd=SchoolSteeringStep(HCtx[idx]->schoolSteering,
+            rawInput(CMD_LEFTSTEER)-rawInput(CMD_RIGHTSTEER),target,fade,lock,
+            GfSchoolSetting(0),GfSchoolSetting(1),GfSchoolSetting(2),
+            GfSchoolSetting(3)*rad,GfSchoolSetting(4)*rad,s->deltaTime)/lock;
+    }
+    HCtx[idx]->schoolSteeringActive=virtualSteering;
+
 
     //send force feedback effect to the wheel
     //dont' even try to do it if steer command is on a keyboard because it somehow manage to crash (unable to identify the joystic to send FF to?)

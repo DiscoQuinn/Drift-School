@@ -1041,3 +1041,14 @@ static std::atomic<unsigned> schoolAssistMask{0};
 unsigned GfSchoolAssistMask() { return schoolAssistMask.load(); }
 void GfSchoolAssistToggle(unsigned bit) { schoolAssistMask.fetch_xor(bit); }
 bool GfSchoolAssistDisabled(unsigned bit) { return (GfSchoolAssistMask() & bit) != 0; }
+
+static std::atomic<double> schoolSettings[6] = {{4.0}, {8.0}, {1.0}, {180.0}, {360.0}, {1.0}};
+static const double schoolMin[6] = {0,0,0,10,10,0};
+static const double schoolMax[6] = {40,40,4,1440,1440,1};
+double GfSchoolSetting(unsigned i) { return i<6 ? schoolSettings[i].load() : 0; }
+void GfSchoolSettingAdjust(unsigned i, double delta) {
+    if(i>=6 || !std::isfinite(delta)) return;
+    double old=schoolSettings[i].load(), next;
+    do { next=std::fmax(schoolMin[i],std::fmin(schoolMax[i],old+delta)); }
+    while(!schoolSettings[i].compare_exchange_weak(old,next));
+}
