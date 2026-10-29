@@ -1284,17 +1284,40 @@ static void common_drive(const int index, tCarElt* car, tSituation *s)
         const double lock=std::max(0.01,static_cast<double>(car->_steerLock));
         if (!HCtx[idx]->schoolSteeringActive) {
             HCtx[idx]->schoolSteering.angle=std::max(-lock,std::min(lock,0.5*(car->priv.wheel[0].relPos.az+car->priv.wheel[1].relPos.az)));
-            HCtx[idx]->schoolSteering.velocity=0;
+            HCtx[idx]->schoolSteering.rate=0;
+            HCtx[idx]->schoolSteering.handTarget=HCtx[idx]->schoolSteering.angle;
+            HCtx[idx]->schoolSteering.handActive=false;
         }
-        const double frontX=0.5*(car->priv.wheel[0].relPos.x+car->priv.wheel[1].relPos.x);
-        const double frontY=car->_speed_y+car->_yaw_rate*frontX;
-        const double fade=std::max(0.0,std::min(1.0,(car->_speed_x-1.0)/4.0));
-        const double target=std::max(-lock,std::min(lock,std::atan2(frontY,std::max(0.1,static_cast<double>(car->_speed_x)))));
+        // Tire forces are body-frame: rotate into each tire frame before
+        // applying positive mechanical trail. Positive slip -> negative Fy
+        // -> positive steering torque in Speed Dreams' left-positive frame.
+        double roadMoment=0,load=0;
+        for(int i=0;i<2;++i) {
+            const auto& w=car->priv.wheel[i];
+            if(std::isfinite(w.Fz)&&w.Fz>20 && std::isfinite(w.Fx)&&std::isfinite(w.Fy)) {
+                const double fy=-w.Fx*std::sin(w.relPos.az)+w.Fy*std::cos(w.relPos.az);
+                roadMoment-=0.04*fy; load+=w.Fz;
+            }
+        }
+        // Use the simulator's pneumatic aligning moment; it already includes
+        // normal load and road friction. No chassis-yaw cancellation controller.
+        if(load>20 && std::isfinite(car->_steerTqAlign)) roadMoment+=car->_steerTqAlign;
+        const double speed=std::sqrt(car->_speed_x*car->_speed_x+car->_speed_y*car->_speed_y);
+        const double fade=school::clamp((speed-0.5)/2.5,0,1);
+        school::SteeringInput steering;
+        steering.input=rawInput(CMD_LEFTSTEER)-rawInput(CMD_RIGHTSTEER);
+        steering.analog=cmd[CMD_LEFTSTEER].type==GFCTRL_TYPE_JOY_AXIS;
+        steering.roadTorque=school::clamp(roadMoment,-1000,1000)*fade;
+        steering.lock=lock;
+        steering.roadGain=GfSchoolSetting(0);steering.damping=GfSchoolSetting(1);
+        steering.authority=GfSchoolSetting(2);
         const double rad=3.14159265358979323846/180.0;
-        car->_steerCmd=SchoolSteeringStep(HCtx[idx]->schoolSteering,
-            rawInput(CMD_LEFTSTEER)-rawInput(CMD_RIGHTSTEER),target,fade,lock,
-            GfSchoolSetting(0),GfSchoolSetting(1),GfSchoolSetting(2),
-            GfSchoolSetting(3)*rad,GfSchoolSetting(4)*rad,s->deltaTime)/lock;
+        steering.inRate=GfSchoolSetting(3)*rad;steering.outRate=GfSchoolSetting(4)*rad;
+        const auto diag=school::step(HCtx[idx]->schoolSteering,steering,s->deltaTime);
+        car->_steerCmd=HCtx[idx]->schoolSteering.angle/lock;
+        GfSchoolSteeringRecord(diag.road,diag.hand,diag.target/rad,
+            HCtx[idx]->schoolSteering.angle/rad,diag.rate/rad,steering.input);
+
     }
     HCtx[idx]->schoolSteeringActive=virtualSteering;
 
@@ -2429,11 +2452,14 @@ void HumanDriver::human_prefs(const int robot_index, int player_index)
     /* Parameters Settings */
     //ABS on/off
     prm = GfParmGetStr(PrefHdle, sstring, HM_ATT_ABS, Yn[HCtx[idx]->paramAbs].c_str());
-    HCtx[idx]->paramAbs = (prm == Yn[0]);
+    HCtx[idx]->paramAbs = false;
+    GfParmSetStr(PrefHdle,sstring,HM_ATT_ABS,"no");
 
     //ASR on/off
     prm = GfParmGetStr(PrefHdle, sstring, HM_ATT_ASR, Yn[HCtx[idx]->paramAsr].c_str());
-    HCtx[idx]->paramAsr = (prm == Yn[0]);
+    HCtx[idx]->paramAsr = false;
+    GfParmSetStr(PrefHdle,sstring,HM_ATT_ASR,"no");
+    GfParmWriteFile(NULL,PrefHdle,"Human");
 
     //Controls
     prm = GfParmGetStr(PrefHdle, HM_SECT_PREF, HM_ATT_CONTROL, controlList[2].parmName);

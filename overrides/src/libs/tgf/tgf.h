@@ -1032,6 +1032,8 @@ TGF_API void GfFormFreeCommandNew(void *cmd);
 // Drift School live diagnostic bypasses. Bits are session-local, human-only.
 TGF_API double GfSchoolSetting(unsigned index);
 TGF_API void GfSchoolSettingAdjust(unsigned index, double delta);
+TGF_API void GfSchoolSteeringRecord(double road,double hand,double target,double angle,double rate,double input);
+TGF_API double GfSchoolSteeringDiagnostic(unsigned index);
 TGF_API unsigned GfSchoolAssistMask();
 TGF_API void GfSchoolAssistToggle(unsigned bit);
 TGF_API bool GfSchoolAssistDisabled(unsigned bit);

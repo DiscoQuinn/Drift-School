@@ -1037,14 +1037,14 @@ GfSleep(double seconds)
 }
 
 #include <atomic>
-static std::atomic<unsigned> schoolAssistMask{0};
+static std::atomic<unsigned> schoolAssistMask{4095};
 unsigned GfSchoolAssistMask() { return schoolAssistMask.load(); }
 void GfSchoolAssistToggle(unsigned bit) { schoolAssistMask.fetch_xor(bit); }
 bool GfSchoolAssistDisabled(unsigned bit) { return (GfSchoolAssistMask() & bit) != 0; }
 
-static std::atomic<double> schoolSettings[6] = {{4.0}, {8.0}, {1.0}, {180.0}, {360.0}, {1.0}};
+static std::atomic<double> schoolSettings[6] = {{1.0}, {180.0}, {1.0}, {180.0}, {360.0}, {1.0}};
 static const double schoolMin[6] = {0,0,0,10,10,0};
-static const double schoolMax[6] = {40,40,4,1440,1440,1};
+static const double schoolMax[6] = {4,500,4,1440,1440,1};
 double GfSchoolSetting(unsigned i) { return i<6 ? schoolSettings[i].load() : 0; }
 void GfSchoolSettingAdjust(unsigned i, double delta) {
     if(i>=6 || !std::isfinite(delta)) return;
@@ -1052,3 +1052,10 @@ void GfSchoolSettingAdjust(unsigned i, double delta) {
     do { next=std::fmax(schoolMin[i],std::fmin(schoolMax[i],old+delta)); }
     while(!schoolSettings[i].compare_exchange_weak(old,next));
 }
+
+static std::atomic<double> schoolSteeringData[6] = {};
+void GfSchoolSteeringRecord(double road,double hand,double target,double angle,double rate,double input) {
+    const double data[]={road,hand,target,angle,rate,input};
+    for(unsigned i=0;i<6;++i) schoolSteeringData[i].store(data[i]);
+}
+double GfSchoolSteeringDiagnostic(unsigned i) {return i<6?schoolSteeringData[i].load():0;}

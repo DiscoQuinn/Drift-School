@@ -71,5 +71,14 @@ static void schoolDrawMotionPanel(const tCarElt* car) {
     char speed[80];snprintf(speed,sizeof(speed),"Ground speed %.1f km/h",SchoolPlanSpeed(car->_speed_x,car->_speed_y)*3.6);
     GfuiDrawString(speed,white,GFUI_FONT_SMALL_C,392,30);
     GfuiDrawString("Temp: cold / optimal / hot",muted,GFUI_FONT_SMALL_C,392,15);
+    if(GfSchoolAssistMask()&(1u<<11)) {
+        glDisable(GL_TEXTURE_2D);glColor4f(.025f,.035f,.055f,.98f);
+        glBegin(GL_QUADS);glVertex2f(382,258);glVertex2f(638,258);glVertex2f(638,294);glVertex2f(382,294);glEnd();
+        char diag[96];
+        snprintf(diag,sizeof(diag),"Steer %.1f  hand target %.1f deg",GfSchoolSteeringDiagnostic(3),GfSchoolSteeringDiagnostic(2));
+        GfuiDrawString(diag,white,GFUI_FONT_SMALL_C,392,279);
+        snprintf(diag,sizeof(diag),"Road %+.0f / hand %+.0f Nm",GfSchoolSteeringDiagnostic(0),GfSchoolSteeringDiagnostic(1));
+        GfuiDrawString(diag,muted,GFUI_FONT_SMALL_C,392,264);
+    }
     glMatrixMode(GL_MODELVIEW);glPopMatrix();glPopAttrib();
 }

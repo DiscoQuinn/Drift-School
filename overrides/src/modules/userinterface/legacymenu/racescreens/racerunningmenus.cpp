@@ -49,12 +49,15 @@ static const char* schoolAssistNames[] = {
 static int schoolAssistButtons[11], schoolValueLabels[6], schoolValueButtons[12];
 static int schoolModeButton, schoolPanelTitle, schoolTelemetryButton;
 static bool schoolPanelOpen=false;
-static const char* schoolSettingNames[6]={"Align strength", "Align damping", "Driver authority", "Steer IN deg/s", "Steer OUT deg/s", "Handbrake strength"};
-static const double schoolSteps[6]={0.5,0.5,0.1,30,30,0.1};
+static const char* schoolSettingNames[6]={"Align strength", "Damping Nm s/rad", "Driver authority", "Steer IN deg/s", "Steer OUT deg/s", "Handbrake strength"};
+static const double schoolSteps[6]={0.1,10,0.1,30,30,0.1};
 static void schoolRefreshAssists() {
     for(unsigned i=0;i<11;++i) {
         char text[96];
-        snprintf(text,sizeof(text),"%s: %s",schoolAssistNames[i],GfSchoolAssistDisabled(1u<<i)?"BYPASS":"CAR/INPUT");
+        const bool virtualMode=(GfSchoolAssistMask()&(1u<<11))!=0;
+        const char* state=GfSchoolAssistDisabled(1u<<i)?"BYPASS":"CAR/INPUT";
+        if(virtualMode && (i==4 || i==5 || i==8)) state="VIRTUAL MODE";
+        snprintf(text,sizeof(text),"%s: %s",schoolAssistNames[i],state);
         GfuiButtonSetText(rmScreenHandle,schoolAssistButtons[i],text);
         GfuiVisibilitySet(rmScreenHandle,schoolAssistButtons[i],schoolPanelOpen?GFUI_VISIBLE:GFUI_INVISIBLE);
     }
