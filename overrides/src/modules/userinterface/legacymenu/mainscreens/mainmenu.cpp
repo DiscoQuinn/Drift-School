@@ -79,6 +79,7 @@ static void drive(void*) {
     if(!hp) {status("Player configuration could not be loaded.");return;}
     std::string driverPath="Robots/index/"+std::to_string(player->getInterfaceIndex());
     GfParmSetStr(hp,driverPath.c_str(),"car name","sc-kanagawa-z35gts");
+    GfParmSetStr(hp,driverPath.c_str(),"skill level","pro");
     GfParmWriteFileLocal("drivers/human/human.xml",hp,"human");GfParmReleaseHandle(hp);
     auto manager=GfRaceManagers::self()->getRaceManager("practice");
     if(!manager) {status("Practice template is missing from the game data.");return;}

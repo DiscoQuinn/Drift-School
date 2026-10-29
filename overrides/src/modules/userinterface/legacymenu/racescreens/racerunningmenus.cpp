@@ -40,6 +40,25 @@
 
 
 static void	*rmScreenHandle = 0;
+static const char* schoolAssistNames[] = {
+ "Physics ESP", "Physics TCS", "Physics ABS", "Driver ESP",
+ "Speed steering", "Analog curve", "Digital pedal ramp", "Shift throttle",
+ "EXPERIMENT: steer rate", "EXPERIMENT: yaw cap", "EXPERIMENT: sticking"
+};
+static int schoolAssistButtons[11];
+static void schoolRefreshAssists() {
+    for (unsigned i=0; i<11; ++i) {
+        char caption[96];
+        snprintf(caption, sizeof(caption), "%s: %s", schoolAssistNames[i],
+                 GfSchoolAssistDisabled(1u<<i) ? "BYPASS" : "CAR/INPUT");
+        GfuiButtonSetText(rmScreenHandle, schoolAssistButtons[i], caption);
+    }
+}
+static void schoolToggleAssist(void* value) {
+    GfSchoolAssistToggle(1u << static_cast<unsigned>(reinterpret_cast<size_t>(value)));
+    schoolRefreshAssists();
+}
+
 static int schoolHelpId = -1;
 static int	rmPauseId;
 static int	rmMsgId;
@@ -667,6 +686,13 @@ RmScreenInit()
     rmScreenHandle = GfuiScreenCreate(black, 0, rmScreenActivate, 0, 0, 0);
     schoolHelpId = GfuiLabelCreate(rmScreenHandle, "F1 - Controls & Help", GFUI_FONT_MEDIUM_C, 12, 450, 360, GFUI_ALIGN_HL, 80);
     GfuiVisibilitySet(rmScreenHandle, schoolHelpId, GFUI_INVISIBLE);
+    GfuiLabelCreate(rmScreenHandle, "PRO | Live tests (click to bypass)", GFUI_FONT_SMALL_C, 12, 426, 320, GFUI_ALIGN_HL, 96);
+    for (unsigned i=0; i<11; ++i)
+        schoolAssistButtons[i] = GfuiButtonCreate(rmScreenHandle, "", GFUI_FONT_SMALL_C,
+            12, 400-static_cast<int>(i)*23, 240, GFUI_ALIGN_HL, GFUI_MOUSE_UP,
+            reinterpret_cast<void*>(static_cast<size_t>(i)), schoolToggleAssist,
+            nullptr, nullptr, nullptr);
+    schoolRefreshAssists();
     void *menuXMLDescHdle = GfuiMenuLoad("raceglscreen.xml");
     GfuiMenuCreateStaticControls(rmScreenHandle, menuXMLDescHdle);
 
