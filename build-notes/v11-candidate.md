@@ -103,3 +103,5 @@ v10, accounting for corrected tire configuration. This candidate is not a claim
 that the underlying tire model or drift balance is calibrated.
 
 Windows first candidate d4d6eaa / run40956011646 failed in school_actions.h: the binding-screen idle callback used void(void*) but GfEventLoop requires void(unsigned,void*). All eight Windows CTest suites passed. Correct callback signature; no physics or binding semantics changed. Full job logs inspected; this was the sole compiler error.
+
+Source integration check also found legacy control.cpp disables joystick events. Binding capture now explicitly calls SDL_JoystickUpdate while simulation is paused, matching the existing joystick configuration polling approach.
