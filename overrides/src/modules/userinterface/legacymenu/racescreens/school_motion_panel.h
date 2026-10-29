@@ -1,0 +1,75 @@
+#pragma once
+#include <SDL_opengl.h>
+#include "school_motion.h"
+
+// Body-plan view: nose up, vehicle left on screen left. Motion arrows point
+// where the contact location travels OVER the ground (not ground-relative flow).
+static void schoolMotionArrow(float x,float y,double heading,float length,float* color) {
+    const float dx=-std::sin(heading),dy=std::cos(heading);
+    const float ex=x+length*dx,ey=y+length*dy;
+    glDisable(GL_TEXTURE_2D);glColor4fv(color);glLineWidth(2);
+    glBegin(GL_LINES);
+    glVertex2f(x,y);glVertex2f(ex,ey);
+    glVertex2f(ex,ey);glVertex2f(ex-6*dx+3*dy,ey-6*dy-3*dx);
+    glVertex2f(ex,ey);glVertex2f(ex-6*dx-3*dy,ey-6*dy+3*dx);
+    glEnd();
+}
+static void schoolDrawMotionPanel(const tCarElt* car) {
+    if(!car) return;
+    float white[]={.94f,.95f,1,1},cyan[]={.1f,.85f,1,1},gold[]={1,.76f,.15f,1};
+    float muted[]={.65f,.69f,.76f,1};
+    glPushAttrib(GL_ENABLE_BIT|GL_CURRENT_BIT|GL_LINE_BIT|GL_COLOR_BUFFER_BIT);
+    glMatrixMode(GL_MODELVIEW);glPushMatrix();glLoadIdentity();
+    glDisable(GL_TEXTURE_2D);glDisable(GL_DEPTH_TEST);glDisable(GL_LIGHTING);
+    glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
+    glColor4f(.025f,.035f,.055f,.98f);
+    glBegin(GL_QUADS);glVertex2f(382,8);glVertex2f(638,8);glVertex2f(638,258);glVertex2f(382,258);glEnd();
+    GfuiDrawString("TIRE / TRAVEL (plan view)",white,GFUI_FONT_SMALL_C,392,243);
+    GfuiDrawString("White: tire",white,GFUI_FONT_SMALL_C,392,228);
+    GfuiDrawString("Cyan: travel",cyan,GFUI_FONT_SMALL_C,495,228);
+    glDisable(GL_TEXTURE_2D);glColor4f(.3f,.34f,.4f,1);
+    glBegin(GL_LINE_LOOP);glVertex2f(480,65);glVertex2f(540,65);glVertex2f(540,207);glVertex2f(480,207);glEnd();
+    const char* names[]={"FR","FL","RR","RL"};
+    for(int i=0;i<4;++i) {
+        const auto& wheel=car->priv.wheel[i];
+        const float x=(i%2)?442:577,y=(i<2)?187:82;
+        const double heading=wheel.relPos.az;
+        const auto motion=SchoolWheelMotion(car->_speed_x,car->_speed_y,car->_yaw_rate,wheel.relPos.x,wheel.relPos.y,heading);
+        const bool loaded=std::isfinite(wheel.Fz)&&wheel.Fz>20;
+        const bool tempValid=std::isfinite(wheel.temp_mid)&&wheel.temp_mid>100;
+        float tempColor[]={.5f,.5f,.5f,1};
+        if(tempValid&&std::isfinite(wheel.temp_opt)&&wheel.temp_opt>100) {
+            double d=(wheel.temp_mid-wheel.temp_opt)/20.0;
+            double cold=std::fmin(1.0,std::fmax(0.0,-d)),hot=std::fmin(1.0,std::fmax(0.0,d));
+            tempColor[0]=static_cast<float>(.1+.9*hot);
+            tempColor[1]=static_cast<float>(.9-.6*std::fmax(cold,hot));
+            tempColor[2]=static_cast<float>(.15+.85*cold);
+        }
+        glMatrixMode(GL_MODELVIEW);glPushMatrix();glTranslatef(x,y,0);glRotatef(static_cast<float>(heading*180/3.141592653589793),0,0,1);
+        glDisable(GL_TEXTURE_2D);glColor4fv(tempColor);
+        glBegin(GL_QUADS);glVertex2f(-7,-15);glVertex2f(7,-15);glVertex2f(7,15);glVertex2f(-7,15);glEnd();glPopMatrix();
+        schoolMotionArrow(x,y,heading,22,white);
+        if(motion.valid&&loaded)schoolMotionArrow(x,y-8,motion.heading,36,cyan);
+        char text[80];
+        if(tempValid)snprintf(text,sizeof(text),"%s %.0f C",names[i],wheel.temp_mid-273.15);
+        else snprintf(text,sizeof(text),"%s -- C",names[i]);
+        GfuiDrawString(text,white,GFUI_FONT_SMALL_C,x-30,y-33);
+        if(!loaded)snprintf(text,sizeof(text),"NO LOAD");
+        else if(!motion.valid)snprintf(text,sizeof(text),"slip --");
+        else snprintf(text,sizeof(text),"slip %+.0f deg",motion.slip*180/3.141592653589793);
+        GfuiDrawString(text,muted,GFUI_FONT_SMALL_C,x-38,y-46);
+    }
+    // Place the CoM marker by interpolating its actual axle distances.
+    const double front=.5*(car->priv.wheel[0].relPos.x+car->priv.wheel[1].relPos.x);
+    const double rear=.5*(car->priv.wheel[2].relPos.x+car->priv.wheel[3].relPos.x);
+    const float cy=std::fabs(front-rear)>.01 ? static_cast<float>(82+105*(-rear)/(front-rear)) : 134;
+    const auto centre=SchoolWheelMotion(car->_speed_x,car->_speed_y,0,0,0,0);
+    glDisable(GL_TEXTURE_2D);glColor4fv(gold);glBegin(GL_LINE_LOOP);
+    for(int i=0;i<24;++i){double a=i*6.28318530718/24;glVertex2f(510+5*std::cos(a),cy+5*std::sin(a));}glEnd();
+    if(centre.valid)schoolMotionArrow(510,cy,centre.heading,32,gold);
+    GfuiDrawString("CoM",gold,GFUI_FONT_SMALL_C,497,cy-17);
+    char speed[80];snprintf(speed,sizeof(speed),"Ground speed %.1f km/h",std::hypot(car->_speed_x,car->_speed_y)*3.6);
+    GfuiDrawString(speed,white,GFUI_FONT_SMALL_C,392,30);
+    GfuiDrawString("Temp: cold / optimal / hot",muted,GFUI_FONT_SMALL_C,392,15);
+    glMatrixMode(GL_MODELVIEW);glPopMatrix();glPopAttrib();
+}

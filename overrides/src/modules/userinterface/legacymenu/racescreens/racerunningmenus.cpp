@@ -37,6 +37,7 @@
 
 #include "legacymenu.h"
 #include "racescreens.h"
+#include "school_motion_panel.h"
 
 
 static void	*rmScreenHandle = 0;
@@ -46,7 +47,7 @@ static const char* schoolAssistNames[] = {
  "EXPERIMENT: steer rate", "EXPERIMENT: yaw cap", "EXPERIMENT: sticking"
 };
 static int schoolAssistButtons[11], schoolValueLabels[6], schoolValueButtons[12];
-static int schoolModeButton, schoolPanelTitle;
+static int schoolModeButton, schoolPanelTitle, schoolTelemetryButton;
 static bool schoolPanelOpen=false;
 static const char* schoolSettingNames[6]={"Align strength", "Align damping", "Driver authority", "Steer IN deg/s", "Steer OUT deg/s", "Handbrake strength"};
 static const double schoolSteps[6]={0.5,0.5,0.1,30,30,0.1};
@@ -66,6 +67,8 @@ static void schoolRefreshAssists() {
     GfuiButtonSetText(rmScreenHandle,schoolModeButton,(GfSchoolAssistMask()&(1u<<11))?"Self-alignment: ON":"Self-alignment: OFF");
     GfuiVisibilitySet(rmScreenHandle,schoolModeButton,schoolPanelOpen?GFUI_VISIBLE:GFUI_INVISIBLE);
     GfuiVisibilitySet(rmScreenHandle,schoolPanelTitle,schoolPanelOpen?GFUI_VISIBLE:GFUI_INVISIBLE);
+    GfuiButtonSetText(rmScreenHandle,schoolTelemetryButton,GfSchoolAssistDisabled(1u<<12)?"Motion panel: OFF":"Motion panel: ON");
+    GfuiVisibilitySet(rmScreenHandle,schoolTelemetryButton,schoolPanelOpen?GFUI_VISIBLE:GFUI_INVISIBLE);
 }
 static void schoolToggleAssist(void* value) {
     GfSchoolAssistToggle(1u<<static_cast<unsigned>(reinterpret_cast<size_t>(value)));
@@ -390,6 +393,13 @@ rmRedisplay()
 	if (bUpdateGraphics || rmbMenuChanged)
 		GfuiRedraw();
 
+    if ((bUpdateGraphics || rmbMenuChanged) && !schoolPanelOpen && !GfSchoolAssistDisabled(1u<<12)) {
+        const auto* situation=LmRaceEngine().outData()->s;
+        const tCarElt* player=nullptr;
+        if(situation) for(int i=0;i<situation->_ncars;++i)
+            if(situation->cars[i]->_driverType==RM_DRV_HUMAN){player=situation->cars[i];break;}
+        schoolDrawMotionPanel(player);
+    }
 	// Really do the display work.
 	if (bUpdateGraphics || rmbMenuChanged)
 		GfuiSwapBuffers();
@@ -716,6 +726,7 @@ RmScreenInit()
         for(unsigned j=0;j<2;++j)
             schoolValueButtons[2*i+j]=GfuiButtonCreate(rmScreenHandle,j?"+":"-",GFUI_FONT_MEDIUM_C,540+static_cast<int>(j)*40,y-4,32,GFUI_ALIGN_HC,GFUI_MOUSE_UP,reinterpret_cast<void*>(static_cast<size_t>(2*i+j)),schoolAdjustValue,nullptr,nullptr,nullptr);
     }
+    schoolTelemetryButton=GfuiButtonCreate(rmScreenHandle,"",GFUI_FONT_SMALL_C,290,115,325,GFUI_ALIGN_HL,GFUI_MOUSE_UP,reinterpret_cast<void*>(static_cast<size_t>(12)),schoolToggleAssist,nullptr,nullptr,nullptr);
     schoolRefreshAssists();
     void *menuXMLDescHdle = GfuiMenuLoad("raceglscreen.xml");
     GfuiMenuCreateStaticControls(rmScreenHandle, menuXMLDescHdle);
