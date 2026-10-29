@@ -15,7 +15,7 @@ A Windows build with a simple Car / Lesson / Drive menu and a Settings button, l
 - [x] Speed-dependent help prompt and boundary tests
 - [x] Complete Linux compilation
 - [ ] Visual/menu-to-driving test
-- [ ] Successful Windows compilation and packaging
+- [x] Successful Windows compilation and packaging (v9)
 - [ ] Windows playtest
 
 ## Later
@@ -33,4 +33,7 @@ A Windows build with a simple Car / Lesson / Drive menu and a Settings button, l
 
 Chrono is parked; Drift Academy was rejected after driving evaluation. NIRA remains a separate investigation.
 
-Build success is not physics validation. No playable Windows release exists yet.
+Build success is not physics validation. Quinn has driven the Windows test packages.
+
+Current recording candidate: see [v10 recording instructions and limits](build-notes/v10-recording.md).
+

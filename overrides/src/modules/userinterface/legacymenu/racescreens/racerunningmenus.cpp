@@ -51,6 +51,7 @@ static const char* schoolAssistNames[] = {
 static int schoolAssistButtons[11], schoolValueLabels[7], schoolValueButtons[14];
 static int schoolModeButton, schoolPanelTitle, schoolTelemetryButton, schoolViewButton;
 static bool schoolPanelOpen=false;
+#include "school_log_panel.h"
 static const char* schoolSettingNames[7]={"Road follow gain", "Response time ms", "Driver priority 0..1", "Steer IN deg/s", "Steer OUT deg/s", "Handbrake strength", "Yaw plot range m"};
 static const double schoolSteps[7]={0.1,10,0.1,30,30,0.1,5};
 static void schoolRefreshAssists() {
@@ -74,7 +75,7 @@ static void schoolRefreshAssists() {
     GfuiVisibilitySet(schoolSettingsScreen,schoolPanelTitle,schoolPanelOpen?GFUI_VISIBLE:GFUI_INVISIBLE);
     GfuiButtonSetText(schoolSettingsScreen,schoolTelemetryButton,GfSchoolAssistDisabled(1u<<12)?"Motion panel: OFF":"Motion panel: ON");
     GfuiVisibilitySet(schoolSettingsScreen,schoolTelemetryButton,schoolPanelOpen?GFUI_VISIBLE:GFUI_INVISIBLE);
-    GfuiButtonSetText(schoolSettingsScreen,schoolViewButton,(GfSchoolAssistMask()&(1u<<13))?"View: G-ball / Yaw":"View: Tire / Travel");
+    GfuiButtonSetText(schoolSettingsScreen,schoolViewButton,(GfSchoolAssistMask()&(1u<<13))?"G / Yaw overlay: ON":"G / Yaw overlay: OFF");
     GfuiVisibilitySet(schoolSettingsScreen,schoolViewButton,schoolPanelOpen?GFUI_VISIBLE:GFUI_INVISIBLE);
 }
 static void schoolToggleAssist(void* value) {
@@ -400,6 +401,7 @@ rmRedisplay()
         const bool slow=player && SchoolHelpVisible(player->_speed_x,player->_speed_y,player->_speed_z);
         GfuiVisibilitySet(rmScreenHandle, schoolHelpId, slow ? GFUI_VISIBLE : GFUI_INVISIBLE);
     }
+    if(const auto* c=schoolLogPlayer()) schoolLogCapture(c,LmRaceEngine().outData()->s->currentTime);
     // Synchronize the menu with the race messages if any changed.
 	rmUpdateRaceMessages();
 
@@ -408,6 +410,7 @@ rmRedisplay()
 	if (bUpdateGraphics || rmbMenuChanged)
 		GfuiRedraw();
 
+    if(schoolLog.active()) {float red[]={1,.3f,.2f,1};GfuiDrawString("REC - Record / Logs to stop",red,GFUI_FONT_SMALL_C,12,422);}
     if ((bUpdateGraphics || rmbMenuChanged) && !schoolPanelOpen && !GfSchoolAssistDisabled(1u<<12)) {
         const auto* situation=LmRaceEngine().outData()->s;
         const tCarElt* player=nullptr;
@@ -736,8 +739,25 @@ RmScreenInit()
     GfuiVisibilitySet(rmScreenHandle, schoolHelpId, GFUI_INVISIBLE);
     schoolPanelOpen=false;
     GfuiButtonCreate(rmScreenHandle,"Test Settings",GFUI_FONT_MEDIUM_C,440,450,185,GFUI_ALIGN_HC,GFUI_MOUSE_UP,nullptr,schoolTogglePanel,nullptr,nullptr,nullptr);
+    GfuiButtonCreate(rmScreenHandle,"Record / Logs",GFUI_FONT_SMALL_C,440,422,185,GFUI_ALIGN_HC,GFUI_MOUSE_UP,nullptr,schoolLogOpen,nullptr,nullptr,nullptr);
     static float schoolBackground[]={.035f,.05f,.07f,1};
     schoolSettingsScreen=GfuiScreenCreate(schoolBackground);
+    schoolLog.stop();
+    schoolLogScreen=GfuiScreenCreate(schoolBackground);
+    GfuiLabelCreate(schoolLogScreen,"DRIFT RECORDING - simulation paused",GFUI_FONT_MEDIUM_C,20,430,600,GFUI_ALIGN_HL,100);
+    schoolLogStatus=GfuiLabelCreate(schoolLogScreen,"Ready",GFUI_FONT_SMALL_C,20,390,600,GFUI_ALIGN_HL,200);
+    schoolLogReference=GfuiLabelCreate(schoolLogScreen,"",GFUI_FONT_SMALL_C,20,355,600,GFUI_ALIGN_HL,200);
+    schoolLogButton=GfuiButtonCreate(schoolLogScreen,"Start recording",GFUI_FONT_MEDIUM_C,20,305,280,GFUI_ALIGN_HL,GFUI_MOUSE_UP,nullptr,schoolLogToggle,nullptr,nullptr,nullptr);
+    GfuiButtonCreate(schoolLogScreen,"Use skidpad circle center",GFUI_FONT_SMALL_C,20,255,280,GFUI_ALIGN_HL,GFUI_MOUSE_UP,reinterpret_cast<void*>(1),schoolLogCenter,nullptr,nullptr,nullptr);
+    GfuiButtonCreate(schoolLogScreen,"Set center at parked car",GFUI_FONT_SMALL_C,320,255,290,GFUI_ALIGN_HL,GFUI_MOUSE_UP,nullptr,schoolLogCenter,nullptr,nullptr,nullptr);
+    GfuiButtonCreate(schoolLogScreen,"Cycle target radius",GFUI_FONT_SMALL_C,20,210,280,GFUI_ALIGN_HL,GFUI_MOUSE_UP,nullptr,schoolLogRadius,nullptr,nullptr,nullptr);
+    GfuiButtonCreate(schoolLogScreen,"Open logs folder",GFUI_FONT_SMALL_C,320,210,290,GFUI_ALIGN_HL,GFUI_MOUSE_UP,nullptr,schoolLogOpenFolder,nullptr,nullptr,nullptr);
+    GfuiLabelCreate(schoolLogScreen,"Stop before changing center/radius. Maximum 5 simulation minutes.",GFUI_FONT_SMALL_C,20,165,600,GFUI_ALIGN_HL,120);
+    GfuiLabelCreate(schoolLogScreen,"Compressed CSV saved in your user settings folder / telemetry.",GFUI_FONT_SMALL_C,20,140,600,GFUI_ALIGN_HL,120);
+    GfuiLabelCreate(schoolLogScreen,"Attach the .csv.gz file to chat and describe the lap.",GFUI_FONT_SMALL_C,20,115,600,GFUI_ALIGN_HL,120);
+    GfuiButtonCreate(schoolLogScreen,"Return to driving",GFUI_FONT_MEDIUM_C,170,40,300,GFUI_ALIGN_HC,GFUI_MOUSE_UP,nullptr,schoolLogReturn,nullptr,nullptr,nullptr);
+    GfuiAddKey(schoolLogScreen,GFUIK_ESCAPE,"Return to driving",nullptr,schoolLogReturn,nullptr);
+
     schoolPanelOpen=true;
     schoolPanelTitle=GfuiLabelCreate(schoolSettingsScreen,"TEST SETTINGS - simulation paused",GFUI_FONT_MEDIUM_C,12,424,600,GFUI_ALIGN_HL,96);
     for(unsigned i=0;i<11;++i)
@@ -787,6 +807,8 @@ RmScreenInit()
 void
 RmScreenShutdown()
 {
+    schoolLog.stop();
+    if(schoolLogScreen){GfuiScreenRelease(schoolLogScreen);schoolLogScreen=nullptr;}
     if(schoolSettingsScreen) {GfuiScreenRelease(schoolSettingsScreen);schoolSettingsScreen=nullptr;}
 
     if (rmScreenHandle) {

@@ -17,7 +17,6 @@ static void schoolMotionArrow(float x,float y,double heading,float length,float*
 }
 static void schoolDrawMotionPanel(const tCarElt* car) {
     if(!car) return;
-    if(GfSchoolAssistMask()&(1u<<13)){schoolDrawBalancePanel(car);return;}
     float white[]={.94f,.95f,1,1},cyan[]={.1f,.85f,1,1},gold[]={1,.76f,.15f,1};
     float muted[]={.65f,.69f,.76f,1};
     glPushAttrib(GL_ENABLE_BIT|GL_CURRENT_BIT|GL_LINE_BIT|GL_COLOR_BUFFER_BIT);
@@ -28,9 +27,21 @@ static void schoolDrawMotionPanel(const tCarElt* car) {
     glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
     glColor4f(.025f,.035f,.055f,.98f);
     glBegin(GL_QUADS);glVertex2f(382,8);glVertex2f(638,8);glVertex2f(638,258);glVertex2f(382,258);glEnd();
-    GfuiDrawString("TIRE / TRAVEL (plan view)",white,GFUI_FONT_SMALL_C,392,243);
+    if(GfSchoolAssistMask()&(1u<<13)) {
+        const auto b=SchoolBalanceMeasure(car->_speed_x,car->_speed_y,car->_yaw_rate,car->_accel_x,car->_accel_y);
+        auto g=SchoolBalancePlot(b.gForward,b.gLeft,2), y=SchoolBalancePlot(b.yawForward,b.yawLeft,GfSchoolSetting(6));
+        float grid[]={.3f,.36f,.44f,.3f},orange[]={1,.65f,.15f,.85f},yc[]={.1f,.85f,1,.75f};
+        for(int i=1;i<=4;++i)schoolBalanceCircle(510,145,80*i/4,grid);
+        float gx=510-80*g.left,gy=145+80*g.forward,yx=510-80*y.left,yy=145+80*y.forward;
+        if(b.gValid&&b.yawValid){glDisable(GL_TEXTURE_2D);glColor4f(1,1,1,.35f);glBegin(GL_LINES);glVertex2f(gx,gy);glVertex2f(yx,yy);glEnd();}
+        if(b.gValid)schoolBalanceCircle(gx,gy,5,orange,!g.clipped);
+        if(b.yawValid)schoolBalanceCircle(yx,yy,7,yc);
+    }
+    char title[90];snprintf(title,sizeof(title),"TIRES + G2g / Y%.0fm",GfSchoolSetting(6));
+    GfuiDrawString(title,white,GFUI_FONT_SMALL_C,392,243);
     GfuiDrawString("White: tire",white,GFUI_FONT_SMALL_C,392,228);
     GfuiDrawString("Cyan: travel",cyan,GFUI_FONT_SMALL_C,495,228);
+    schoolMotionArrow(510,205,0,18,white); // body points straight up in this frame
     glDisable(GL_TEXTURE_2D);glColor4f(.3f,.34f,.4f,1);
     glBegin(GL_LINE_LOOP);glVertex2f(480,65);glVertex2f(540,65);glVertex2f(540,207);glVertex2f(480,207);glEnd();
     const char* names[]={"FR","FL","RR","RL"};

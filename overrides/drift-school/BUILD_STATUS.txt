@@ -1,4 +1,5 @@
-Drift School version 9 - G-ball / yaw comparison
-Orange felt-G dot, cyan planar yaw-center dot, connecting line; independent scales.
-Test Settings switches between G/Yaw and Tire/Travel. Off-scale markers flagged.
-Steering/physics unchanged from version 8; runtime visuals unverified.
+Drift School test v10 - recording and combined telemetry
+Record / Logs: select circle/reference, Start, Return, drive, Stop and save.
+Open logs folder and attach drift-v10-*.csv.gz to chat with driving feedback.
+Handling unchanged from v9. Public snapshot logger up to 50Hz simulation time.
+Not a physics replay; runtime behavior/visuals require user testing.
