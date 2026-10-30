@@ -1,0 +1,58 @@
+[
+  {
+    "file": "drift-v12-1793315366-1.csv.gz",
+    "samples": 20,
+    "front_brake_max_Nm": 0.0,
+    "rear_brake_max_Nm": 20000.0,
+    "rear_max_abs_tread": 0.0
+  },
+  {
+    "file": "drift-v13-1793321177-1.csv.gz",
+    "samples": 22,
+    "front_brake_max_Nm": 0.0,
+    "rear_brake_max_Nm": 20000.0,
+    "rear_max_abs_tread": 0.0
+  },
+  {
+    "file": "drift-v14-1793326028-1.csv.gz",
+    "samples": 6,
+    "front_brake_max_Nm": 0.0,
+    "rear_brake_max_Nm": 20000.0,
+    "rear_max_abs_tread": 0.0
+  },
+  {
+    "file": "drift-v14-1793326268-3.csv.gz",
+    "samples": 11,
+    "front_brake_max_Nm": 0.0,
+    "rear_brake_max_Nm": 20000.0,
+    "rear_max_abs_tread": 0.0
+  },
+  {
+    "file": "drift-v14-1793326412-4.csv.gz",
+    "samples": 43,
+    "front_brake_max_Nm": 0.0,
+    "rear_brake_max_Nm": 20000.0,
+    "rear_max_abs_tread": 0.0
+  },
+  {
+    "file": "drift-v14-1793328883-1.csv.gz",
+    "samples": 10,
+    "front_brake_max_Nm": 0.0,
+    "rear_brake_max_Nm": 20000.0,
+    "rear_max_abs_tread": 0.0
+  },
+  {
+    "file": "drift-v14-1793330897-2.csv.gz",
+    "samples": 20,
+    "front_brake_max_Nm": 0.0,
+    "rear_brake_max_Nm": 20000.0,
+    "rear_max_abs_tread": 0.0
+  },
+  {
+    "file": "drift-v14-1793331102-4.csv.gz",
+    "samples": 6,
+    "front_brake_max_Nm": 0.0,
+    "rear_brake_max_Nm": 20000.0,
+    "rear_max_abs_tread": 0.0
+  }
+]
