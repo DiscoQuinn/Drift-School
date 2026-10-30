@@ -14,6 +14,8 @@ static std::string schoolLogColumns(){
     for(int i=0;i<4;++i)for(const char* f:{"angle_rad","vx_m_s","vy_m_s","contact","tread_m_s","road_along_m_s","slip_norm","slip_side","slip_accel","Fx_N","Fy_N","Fz_N","temp_K","aligning_Nm"})h+=","+std::string(n[i])+"_"+f;
     h+=",air_C,clutch_transfer,yaw_inertia_kgm2,physics_temp_enabled,rear_diff_input_Nm,engine_torque_Nm";
     for(int i=0;i<4;++i)for(const char* f:{"width_m","radius_m","wheel_I_kgm2","effective_spin_I_kgm2","brake_torque_Nm","axis_net_torque_Nm","tire_spin_torque_Nm","grip_factor","wear","graining","surface_mu"})h+=","+std::string(n[i])+"_"+f;
+    h+=",temp_grip_mode,fixed_grip_temp_C,throttle_raw_axis,throttle_calibrated,throttle_mapped,throttle_sensitivity,throttle_gain,throttle_axis_valid";
+    for(int i=0;i<4;++i)h+=","+std::string(n[i])+"_grip_temp_K,"+std::string(n[i])+"_thermal_grip_factor";
     return h;
 }
 
@@ -28,3 +30,4 @@ static std::string schoolLogPublicRow(const tCarElt* c,double t,double dt,const 
     }
     return out.str();
 }
+

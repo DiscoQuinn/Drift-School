@@ -90,7 +90,9 @@ static void schoolDrawMotionPanel(const tCarElt* car) {
     for(int i=0;i<24;++i){double a=i*6.28318530718/24;glVertex2f(510+5*std::cos(a),cy+5*std::sin(a));}glEnd();
     if(centre.valid)schoolMotionArrow(510,cy,centre.heading,32,gold);
     GfuiDrawString("CoM",gold,GFUI_FONT_SMALL_C,497,cy-17);
-    char speed[80];snprintf(speed,sizeof(speed),"Ground speed %.1f km/h",SchoolPlanSpeed(car->_speed_x,car->_speed_y)*3.6);
+    char speed[80];const int thermalMode=static_cast<int>(GfSchoolSetting(7));
+    if(thermalMode==1)snprintf(speed,sizeof(speed),"%.1f km/h | Grip @ %.0f C",SchoolPlanSpeed(car->_speed_x,car->_speed_y)*3.6,GfSchoolSetting(8));
+    else snprintf(speed,sizeof(speed),"%.1f km/h | Temp %s",SchoolPlanSpeed(car->_speed_x,car->_speed_y)*3.6,thermalMode==2?"BYPASS":"NORMAL");
     GfuiDrawString(speed,white,GFUI_FONT_SMALL_C,392,30);
     GfuiDrawString("W: tread / R: along tire (km/h)",muted,GFUI_FONT_SMALL_C,392,15);
     if(GfSchoolAssistMask()&(1u<<11)) {
@@ -108,3 +110,4 @@ static void schoolDrawMotionPanel(const tCarElt* car) {
     }
     glMatrixMode(GL_MODELVIEW);glPopMatrix();glPopAttrib();
 }
+

@@ -11,7 +11,11 @@ static void schoolCapturePhysics(tCar* car,double time){
     for(int i=0;i<4;++i){const auto& w=car->wheel[i];double effective=w.I+car->axle[i/2].I/2;
         if((i>=2&&car->transmission.type==TRANS_RWD)||(i<2&&car->transmission.type==TRANS_FWD))effective=w.in.I;
         else if(car->transmission.type==TRANS_4WD)effective=w.in.I;
-        out<<','<<GfParmGetNum(car->params,sections[i],PRM_TIREWIDTH,"m",0)<<','<<w.radius<<','<<w.I<<','<<effective<<','<<w.brake.Tq<<','<<w.in.Tq<<','<<w.spinTq<<','<<w.currentGripFactor<<','<<w.currentWear<<','<<w.currentGraining<<','<<(w.trkPos.seg?w.trkPos.seg->surface->kFriction:0);
+        out<<','<<GfParmGetNum(car->params,sections[i],PRM_TIREWIDTH,"m",0)<<','<<w.radius<<','<<w.I<<','<<effective<<','<<w.brake.Tq<<','<<w.in.Tq<<','<<w.spinTq<<','<<car->carElt->priv.wheel[i].schoolAppliedGrip<<','<<w.currentWear<<','<<w.currentGraining<<','<<(w.trkPos.seg?w.trkPos.seg->surface->kFriction:0);
     }
+    const auto& p=car->carElt->priv;
+    out<<','<<GfSchoolSetting(7)<<','<<GfSchoolSetting(8)<<','<<p.schoolThrottleRawAxis<<','<<p.schoolThrottleCalibrated<<','<<p.schoolThrottleMapped<<','<<p.schoolThrottleSensitivity<<','<<p.schoolThrottleGain<<','<<p.schoolThrottleAxisValid;
+    for(int i=0;i<4;++i)out<<','<<p.wheel[i].schoolGripTempK<<','<<p.wheel[i].schoolThermalGrip;
     GfSchoolTracePush(ticket,index,time,out.str().c_str());
 }
+

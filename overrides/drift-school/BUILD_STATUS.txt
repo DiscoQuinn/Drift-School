@@ -1,9 +1,9 @@
-Drift School test v13 - reduced Ackermann comparison
-Human Z35: nominal 45deg leading / 40.5deg trailing at full lock (4.5deg difference).
-Existing toe retained: expected measured angles about45.1/40.4deg, difference4.7deg.
-Shared linkage calculation used by physics, helper inverse and toe extraction.
-Difference decreases smoothly toward0 at center; other cars and AI retain stock linkage.
-V12 alignment response60ms, player IN180/OUT360deg/s and bypass defaults unchanged.
-Tire temperature/grip, handbrake, engine, suspension, differential and wheel dimensions unchanged.
-RB/F12 record; R3/Insert highlight; L3/H horn. Filenames now drift-v13.
-Compilation and helper/surrogate tests are not a Windows driving playtest.
+Drift School test v14 - temperature grip experiment + throttle instrumentation
+Test Settings: Temp grip NORMAL / FIXED TEMP / BYPASS. Defaults BYPASS; fixed selector80C, adjustable0..160C by10C.
+Actual temperatures keep simulating/displaying. Fixed temperature affects thermal grip only; wear/graining remain.
+BYPASS removes direct thermal multiplier and heat-triggered puncture, not wear punctures. Restart lesson for fresh comparisons.
+Motion panel indicates active temperature mode. Tire colors still show ACTUAL temperature.
+CSV schema3 adds controller raw/calibrated/mapped throttle, curve settings, mode and per-wheel grip evaluation temperature/multiplier.
+Existing throttle column is final command; engine/rear-diff/net-axis/tire torques remain available. Throttle mapping unchanged.
+V13 steering geometry/response, tires, diff, suspension, engine curves and sharp handbrake retained.
+No agent Windows driving playtest; compilation/checks do not validate realistic balance.

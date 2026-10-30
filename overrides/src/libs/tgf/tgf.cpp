@@ -1042,12 +1042,12 @@ unsigned GfSchoolAssistMask() { return schoolAssistMask.load(); }
 void GfSchoolAssistToggle(unsigned bit) { schoolAssistMask.fetch_xor(bit); }
 bool GfSchoolAssistDisabled(unsigned bit) { return (GfSchoolAssistMask() & bit) != 0; }
 
-static std::atomic<double> schoolSettings[7] = {{1.0}, {60.0}, {1.0}, {180.0}, {360.0}, {1.0}, {25.0}};
-static const double schoolMin[7] = {0,20,0,10,10,0,5};
-static const double schoolMax[7] = {4,500,1,1440,1440,1,100};
-double GfSchoolSetting(unsigned i) { return i<7 ? schoolSettings[i].load() : 0; }
+static std::atomic<double> schoolSettings[9] = {{1.0}, {60.0}, {1.0}, {180.0}, {360.0}, {1.0}, {25.0}, {2.0}, {80.0}};
+static const double schoolMin[9] = {0,20,0,10,10,0,5,0,0};
+static const double schoolMax[9] = {4,500,1,1440,1440,1,100,2,160};
+double GfSchoolSetting(unsigned i) { return i<9 ? schoolSettings[i].load() : 0; }
 void GfSchoolSettingAdjust(unsigned i, double delta) {
-    if(i>=7 || !std::isfinite(delta)) return;
+    if(i>=9 || !std::isfinite(delta)) return;
     double old=schoolSettings[i].load(), next;
     do { next=std::fmax(schoolMin[i],std::fmin(schoolMax[i],old+delta)); }
     while(!schoolSettings[i].compare_exchange_weak(old,next));
@@ -1074,3 +1074,4 @@ static std::mutex schoolControlMutex;
 static std::set<int> schoolReservedKeys,schoolReservedButtons;
 void GfSchoolReserveControls(const int* keys,unsigned keyCount,const int* buttons,unsigned buttonCount){std::lock_guard<std::mutex> lock(schoolControlMutex);schoolReservedKeys.clear();schoolReservedButtons.clear();for(unsigned i=0;i<keyCount;++i)schoolReservedKeys.insert(keys[i]);for(unsigned i=0;i<buttonCount;++i)schoolReservedButtons.insert(buttons[i]);}
 bool GfSchoolControlReserved(bool keyboard,int value){std::lock_guard<std::mutex> lock(schoolControlMutex);return keyboard?schoolReservedKeys.count(value)!=0:schoolReservedButtons.count(value)!=0;}
+

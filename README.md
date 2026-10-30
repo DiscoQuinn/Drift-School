@@ -39,4 +39,4 @@ Current recording candidate: see [v10 recording instructions and limits](build-n
 
 
 
-Current steering comparison candidate: **v13**, reduced Z35 Ackermann (4.5deg nominal difference at full lock), retaining v12's alignment response. See [candidate notes](build-notes/v13-ackermann-candidate.md) for scope, checks and runtime limitations.
+Current diagnostic candidate: **v14**, selectable normal/fixed/bypassed thermal grip and controller throttle-path logging, retaining v13 steering. See [candidate notes](build-notes/v14-temperature-throttle.md).

@@ -1614,10 +1614,17 @@ static void common_drive(const int index, tCarElt* car, tSituation *s)
         car->_ebrakeCmd = 0;
     }
 
+    car->priv.schoolThrottleAxisValid=0;
+    car->priv.schoolThrottleRawAxis=car->priv.schoolThrottleCalibrated=0;
+    car->priv.schoolThrottleSensitivity=car->priv.schoolThrottleGain=0;
     switch (cmd[CMD_THROTTLE].type)
     {
     case GFCTRL_TYPE_JOY_AXIS:
         throttle = joyInfo->ax[cmd[CMD_THROTTLE].val];
+        car->priv.schoolThrottleRawAxis=throttle;
+        car->priv.schoolThrottleSensitivity=cmd[CMD_THROTTLE].sens;
+        car->priv.schoolThrottleGain=cmd[CMD_THROTTLE].pow;
+        car->priv.schoolThrottleAxisValid=cmd[CMD_THROTTLE].max>cmd[CMD_THROTTLE].min && cmd[CMD_THROTTLE].sens>0;
 
         if (throttle > cmd[CMD_THROTTLE].max)
         {
@@ -1628,6 +1635,8 @@ static void common_drive(const int index, tCarElt* car, tSituation *s)
             throttle = cmd[CMD_THROTTLE].min;
         }
 
+        if(car->priv.schoolThrottleAxisValid)
+            car->priv.schoolThrottleCalibrated=fabs((throttle-cmd[CMD_THROTTLE].minVal)/(cmd[CMD_THROTTLE].max-cmd[CMD_THROTTLE].min));
         car->_accelCmd = fabs(cmd[CMD_THROTTLE].pow *
                 pow(fabs((throttle - cmd[CMD_THROTTLE].minVal) /
                         (cmd[CMD_THROTTLE].max - cmd[CMD_THROTTLE].min)),
@@ -1667,6 +1676,8 @@ static void common_drive(const int index, tCarElt* car, tSituation *s)
         car->_accelCmd = 0;
         break;
     }
+    car->priv.schoolThrottleMapped=car->_accelCmd;
+
 
     // thanks Christos for the following: gradual accel/brake changes for on/off controls.
     if (cmd[CMD_BRAKE].type == GFCTRL_TYPE_JOY_BUT
@@ -2617,4 +2628,5 @@ void HumanDriver::read_prefs(int index)
 {
     human_prefs(index, index);
 }
+
 

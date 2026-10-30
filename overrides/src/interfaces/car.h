@@ -325,6 +325,7 @@ typedef struct {
     tPosd	      relPos;			                /**< position relative to GC */
     // SimuV5 contact snapshot: body-frame velocity and per-tire aligning moment.
     tdble contactVelocityX, contactVelocityY, aligningMoment;
+    double schoolGripTempK, schoolThermalGrip, schoolAppliedGrip;
     bool contactValid;
     tdble	      spinVel;		                /**< spin velocity rad/s */
     tdble	      brakeTemp;		                /**< brake temperature from 0 (cool) to 1.0 (hot) */
@@ -483,6 +484,9 @@ typedef struct
     tDashboardItem dashboardRequest[NR_DI_REQUEST];
     int		dashboardRequestNb;	     /**< number and list of items requested to change during next pit stop */
     int		dashboardActiveItem;	 /**< active item in dashboard, 0 .. dashboardInstantNb+dashboardRequestNb-1 */
+    double schoolThrottleRawAxis, schoolThrottleCalibrated, schoolThrottleMapped;
+    double schoolThrottleSensitivity, schoolThrottleGain;
+    int schoolThrottleAxisValid;
 } tPrivCar;
 /* structure access */
 #define _fuelTotal      priv.fuel_consumption_total
@@ -1103,3 +1107,4 @@ typedef enum
 #define FEAT_COMPOUNDS              0x400       //Tire compounds
 
 #endif /* __CARV1_H__ */
+

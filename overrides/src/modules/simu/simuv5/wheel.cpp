@@ -18,6 +18,7 @@
 
 #include <tgf.h>
 #include "sim.h"
+#include <school_temperature.h>
 
 static const char *WheelSect[4] = {SECT_FRNTRGTWHEEL, SECT_FRNTLFTWHEEL, SECT_REARRGTWHEEL, SECT_REARLFTWHEEL};
 static const char *SuspSect[4] = {SECT_FRNTRGTSUSP, SECT_FRNTLFTSUSP, SECT_REARRGTSUSP, SECT_REARLFTSUSP};
@@ -735,17 +736,21 @@ void SimWheelUpdateForce(tCar *car, int index)
     // load sensitivity
     mu = wheel->mu * (wheel->lfMin + (wheel->lfMax - wheel->lfMin) * exp(wheel->lfK * wheel->forces.z / wheel->opLoad));
 
-    //temperature and degradation
-    if (tyredeg_enabled(car))
-	{
-		tireCond = wheel->currentGripFactor;
-		mu *= tireCond;
-	}
-	/*else
-	{
-		tireCond = 1;
-		mu *= tireCond;
-	}*/
+    // Temperature comparison overrides only the thermal multiplier.
+    const bool schoolHuman=car->carElt->_driverType==RM_DRV_HUMAN;
+    const int tempMode=schoolHuman?static_cast<int>(GfSchoolSetting(7)):0;
+    const double gripTemp=tempMode==1?GfSchoolSetting(8)+273.15:wheel->Ttire;
+    double appliedThermal=1;
+    if(tyredeg_enabled(car)) {
+        const double normalThermal=school::thermalGrip(wheel->Ttire,Tair,wheel->Topt);
+        appliedThermal=tempMode==2?1:school::thermalGrip(gripTemp,Tair,wheel->Topt);
+        tireCond=wheel->currentGripFactor;
+        if(tempMode!=0)tireCond=school::temperatureGripAdjustment(tireCond,normalThermal,appliedThermal,wheel->currentWear>=1);
+        mu*=tireCond;
+    }
+    car->carElt->priv.wheel[index].schoolGripTempK=tyredeg_enabled(car)&&tempMode!=2?gripTemp:0;
+    car->carElt->priv.wheel[index].schoolThermalGrip=appliedThermal;
+    car->carElt->priv.wheel[index].schoolAppliedGrip=tireCond;
 
 	// wet weather mu modifier
 	// using SimRain is incorrect for surface wetness, so this should be changed
@@ -1173,7 +1178,8 @@ void SimWheelUpdateTire(tCar *car, int index)
 	// Simulate tire punctures. Drop the grip to a low %
 	// because metal-on-ground (ie. rim on road) contact
 	// still generates some traction, just not a lot.
-	if (wheel->currentWear >= 1.0 || (wheel->Ttire >= 473.14))
+	if (wheel->currentWear >= 1.0 || (wheel->Ttire >= 473.14 &&
+        (car->carElt->_driverType!=RM_DRV_HUMAN || static_cast<int>(GfSchoolSetting(7))==0)))
 	{
 		if (isPunctured == false)
 		{
@@ -1199,3 +1205,4 @@ void SimWheelUpdateTire(tCar *car, int index)
     GfLogDebug("SimuV4 wheel tyre updated Grip = %.2f - Temperature = %.3f - Graining = %.5f - Wear = %.5f - Optimal = %3.2f\n",
                   wheel->currentGripFactor, wheel->Ttire, wheel->currentGraining, wheel->currentWear, car->carElt->_tyreT_opt(index));
 }
+
