@@ -1,0 +1,101 @@
+[
+  {
+    "file": "drift-v14-1793326028-1.csv.gz",
+    "seconds": 154.54000000000002,
+    "intervened_seconds": 1.5299999999996956,
+    "clamped_point1_seconds": 1.5299999999996956,
+    "clamp_clutch_zero_seconds": 1.3899999999997235,
+    "clamp_during_slide_seconds": 0.0,
+    "sensitivity_min": 1.0,
+    "sensitivity_max": 1.0,
+    "mapped_calibrated_max_difference": 0.0
+  },
+  {
+    "file": "drift-v14-1793326268-3.csv.gz",
+    "seconds": 61.73,
+    "intervened_seconds": 0.1799999999999642,
+    "clamped_point1_seconds": 0.1799999999999642,
+    "clamp_clutch_zero_seconds": 0.1799999999999642,
+    "clamp_during_slide_seconds": 0.0,
+    "sensitivity_min": 1.0,
+    "sensitivity_max": 1.0,
+    "mapped_calibrated_max_difference": 0.0
+  },
+  {
+    "file": "drift-v14-1793326412-4.csv.gz",
+    "seconds": 93.54,
+    "intervened_seconds": 0.12999999999999723,
+    "clamped_point1_seconds": 0.12999999999999723,
+    "clamp_clutch_zero_seconds": 0.10999999999999766,
+    "clamp_during_slide_seconds": 0.0,
+    "sensitivity_min": 1.0,
+    "sensitivity_max": 1.0,
+    "mapped_calibrated_max_difference": 0.0
+  },
+  {
+    "file": "drift-v14-1793328883-1.csv.gz",
+    "seconds": 262.6,
+    "intervened_seconds": 0.5399999999998926,
+    "clamped_point1_seconds": 0.5399999999998926,
+    "clamp_clutch_zero_seconds": 0.4999999999999005,
+    "clamp_during_slide_seconds": 0.0,
+    "sensitivity_min": 1.0,
+    "sensitivity_max": 1.0,
+    "mapped_calibrated_max_difference": 0.0
+  },
+  {
+    "file": "drift-v14-1793330897-2.csv.gz",
+    "seconds": 111.06,
+    "intervened_seconds": 0.6300000000000985,
+    "clamped_point1_seconds": 0.6300000000000985,
+    "clamp_clutch_zero_seconds": 0.5700000000000891,
+    "clamp_during_slide_seconds": 0.0,
+    "sensitivity_min": 1.0,
+    "sensitivity_max": 1.0,
+    "mapped_calibrated_max_difference": 0.0
+  },
+  {
+    "file": "drift-v14-1793331017-3.csv.gz",
+    "seconds": 82.67000000000002,
+    "intervened_seconds": 0.9799999999991087,
+    "clamped_point1_seconds": 0.9799999999991087,
+    "clamp_clutch_zero_seconds": 0.9799999999991087,
+    "clamp_during_slide_seconds": 0.0,
+    "sensitivity_min": 1.0,
+    "sensitivity_max": 1.0,
+    "mapped_calibrated_max_difference": 0.0
+  },
+  {
+    "file": "drift-v14-1793331102-4.csv.gz",
+    "seconds": 74.79000000000002,
+    "intervened_seconds": 0.9199999999991633,
+    "clamped_point1_seconds": 0.9199999999991633,
+    "clamp_clutch_zero_seconds": 0.9199999999991633,
+    "clamp_during_slide_seconds": 0.1799999999998363,
+    "sensitivity_min": 1.0,
+    "sensitivity_max": 1.0,
+    "mapped_calibrated_max_difference": 0.0
+  },
+  {
+    "file": "drift-v15-1793333735-1.csv.gz",
+    "seconds": 70.09,
+    "intervened_seconds": 0.2899999999999423,
+    "clamped_point1_seconds": 0.2899999999999423,
+    "clamp_clutch_zero_seconds": 0.23999999999995225,
+    "clamp_during_slide_seconds": 0.0,
+    "sensitivity_min": 1.0,
+    "sensitivity_max": 1.0,
+    "mapped_calibrated_max_difference": 0.0
+  },
+  {
+    "file": "drift-v15-1793333822-2.csv.gz",
+    "seconds": 43.480000000000004,
+    "intervened_seconds": 0.0,
+    "clamped_point1_seconds": 0.0,
+    "clamp_clutch_zero_seconds": 0.0,
+    "clamp_during_slide_seconds": 0.0,
+    "sensitivity_min": 1.0,
+    "sensitivity_max": 1.0,
+    "mapped_calibrated_max_difference": 0.0
+  }
+]
