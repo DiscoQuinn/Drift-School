@@ -1,0 +1,18 @@
+# Checkpoint04: front slip collapse and thermal state architecture
+
+Fresh main, README/checkpoint03 and current wheel.cpp override read. No game changes/builds.
+
+Constant-throttle event front tire-frame forces reconstructed by rotating recorded body Fx/Fy through actual wheel heading. FR contact slip -4.145 ->-1.576 ->-.584deg at53.3/53.5/53.7s; tire-lateral force4717 ->2217 ->848N; Fz4714 ->4378 ->4257N. Thus dominant loaded-front force loss accompanies slip collapsing toward zero, not comparable collapse in vertical load. FL slip-8.453 ->-5.472 ->-2.960deg, lateral force2107 ->2332 ->1890N; Fz1221 ->1567 ->1794N. Fx/Fy and Fz may be phase-offset; force/Fz ratios are NOT direct friction coefficients under combined slip/relaxation. Both axle balance and per-tire evidence point to the kinematic helper removing front lateral-force-producing slip. This does not prove its target should simply add a fixed angle: stable drift needs front/rear equilibrium and real aligning dynamics.
+
+THERMAL SOURCE AUDIT (overrides/src/modules/simu/simuv5/wheel.cpp, SimWheelUpdateTire):
+- Single Ttire state drives thermal grip and currentPressure=Ttire/Tinit*pressure. No independently integrated surface/bulk/inner-liner temperatures appear in this routine. It is a lumped effective state, not a validated measured core temperature. Avoid claiming it literally simulates core temperature.
+- energyGain=normalForce*abs(treadSpeed)*dt*hysteresis; hysteresis=(.05*sqrt(1-.25wear)*elasticity + slip)*hysteresisFactor, slip clipped<=1. Uses combined slip norm, not friction-work dot product directly.
+- Extra heat terms proportional abs(bodyFy)*(.5Fz)*latHeatFactor*dt*.0004 and abs(bodyFx)*(.5Fz)*longHeatFactor*dt*.0004. Empirical coefficient supplies unestablished dimensions; body axes may matter for steered fronts. Requires rotational-invariance test if lat/long factors unequal.
+- convectionLoss=(5.9+3.7*abs(treadSpeed))*(Ttire-Tair)*surfaceArea*dt*(1+1.5*tireSpeedCoolFactor+4*rainCooling). Air convection uses tread speed, not vehicle-relative airflow; spinning/locked-wheel cases can differ substantially. Not automatically wrong as an empirical proxy, but must test/calibrate.
+- heatCapacity=cpRubber(T)*[treadMass*(1-wear)+baseMass]+cvNitrogen*gasMass; all heat goes into same state. cpRubber=2009-1.962*T_C+.03077*T_C^2; cvNitrogen=744.2J/kg/K.
+- extra cooling subtracts coolingFactor*abs(Ttire-Tair)*dt. Above ambient it is exponential cooling (coefficient units must effectively be1/s despite config default comment[-]); BELOW ambient it also subtracts, driving colder rather than toward ambient. Reachability below ambient and configured factors must be checked before calling this an active gameplay bug.
+- temperature capped200C, condition modifies grip/wear/graining and pressure. Fixed80/BYPASS override direct thermal grip, not this entire chain.
+
+These findings establish architectural limits without assuming measured time constants. The surface/bulk separation supported by TRT primary research is absent from this routine. A faster single global temperature would change gas pressure and whole-tire thermal behavior together, so it is not a sound substitute for adding calibrated states. Keep diagnostic fixed80 while investigating force balance.
+
+Next: reproduce per-tire calculation in durable script/table (current numbers from direct pandas evaluation); inspect car compound XML for configured heat/cooling terms and effective skill/temp feature; obtain upstream integration/transmission source and complete manifest recovery IDs. Test force relaxation/axes and front force equilibrium. Thermal research needs actual experimental transients, not just abstracts.
