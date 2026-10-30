@@ -16,6 +16,8 @@ static void schoolCapturePhysics(tCar* car,double time){
     const auto& p=car->carElt->priv;
     out<<','<<GfSchoolSetting(7)<<','<<GfSchoolSetting(8)<<','<<p.schoolThrottleRawAxis<<','<<p.schoolThrottleCalibrated<<','<<p.schoolThrottleMapped<<','<<p.schoolThrottleSensitivity<<','<<p.schoolThrottleGain<<','<<p.schoolThrottleAxisValid;
     for(int i=0;i<4;++i)out<<','<<p.wheel[i].schoolGripTempK<<','<<p.wheel[i].schoolThermalGrip;
+    out<<','<<GfSchoolSteeringDiagnostic(6)<<','<<GfSchoolSteeringDiagnostic(7);
     GfSchoolTracePush(ticket,index,time,out.str().c_str());
 }
+
 

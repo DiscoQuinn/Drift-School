@@ -53,8 +53,8 @@ static int schoolModeButton, schoolPanelTitle, schoolTelemetryButton, schoolView
 static bool schoolPanelOpen=false;
 #include "school_log_panel.h"
 #include "school_actions.h"
-static const char* schoolSettingNames[9]={"Road follow gain", "Align response ms", "Driver priority 0..1", "Player IN deg/s", "Player OUT deg/s", "Handbrake strength", "Yaw plot range m", "Temperature grip", "Fixed grip temp C"};
-static const double schoolSteps[9]={0.1,10,0.1,30,30,0.1,5,1,10};
+static const char* schoolSettingNames[9]={"Road follow gain", "Align response ms", "Slide trim +/- deg", "Player IN deg/s", "Player OUT deg/s", "Handbrake strength", "Yaw plot range m", "Temperature grip", "Fixed grip temp C"};
+static const double schoolSteps[9]={0.1,10,1,30,30,0.1,5,1,10};
 static void schoolRefreshAssists() {
     for(unsigned i=0;i<11;++i) {
         char text[96];
@@ -73,6 +73,8 @@ static void schoolRefreshAssists() {
         }
         if(i==8 && static_cast<int>(GfSchoolSetting(7))!=1)
             snprintf(text,sizeof(text),"Fixed C: %.0f (inactive)",GfSchoolSetting(8));
+        if(i<5 && !(GfSchoolAssistMask()&(1u<<11)))
+            snprintf(text,sizeof(text),"%s: inactive",schoolSettingNames[i]);
         GfuiLabelSetText(schoolSettingsScreen,schoolValueLabels[i],text);
         GfuiVisibilitySet(schoolSettingsScreen,schoolValueLabels[i],schoolPanelOpen?GFUI_VISIBLE:GFUI_INVISIBLE);
         for(unsigned j=0;j<2;++j) GfuiVisibilitySet(schoolSettingsScreen,schoolValueButtons[2*i+j],schoolPanelOpen?GFUI_VISIBLE:GFUI_INVISIBLE);
@@ -1274,4 +1276,5 @@ RmResScreenRemoveText(int row)
 //
 //    GfuiApp().eventLoop().postRedisplay();
 //}
+
 

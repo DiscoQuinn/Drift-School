@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.15)
 project(DriftSchoolHelperChecks LANGUAGES CXX)
 enable_testing()
-foreach(name virtual_steering motion multirate_steering steering_edges leading_steering balance linkage temperature)
+foreach(name virtual_steering motion multirate_steering steering_edges leading_steering balance linkage temperature drift_trim)
   add_executable(${name} ${name}.cpp)
   set_target_properties(${name} PROPERTIES CXX_STANDARD 11 CXX_STANDARD_REQUIRED YES)
   if(MSVC)
@@ -33,5 +33,6 @@ else()
  target_compile_options(trace_queue PRIVATE -UNDEBUG)
 endif()
 add_test(NAME trace_queue COMMAND trace_queue)
+
 
 

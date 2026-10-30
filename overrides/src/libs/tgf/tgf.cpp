@@ -1042,9 +1042,9 @@ unsigned GfSchoolAssistMask() { return schoolAssistMask.load(); }
 void GfSchoolAssistToggle(unsigned bit) { schoolAssistMask.fetch_xor(bit); }
 bool GfSchoolAssistDisabled(unsigned bit) { return (GfSchoolAssistMask() & bit) != 0; }
 
-static std::atomic<double> schoolSettings[9] = {{1.0}, {60.0}, {1.0}, {180.0}, {360.0}, {1.0}, {25.0}, {1.0}, {80.0}};
+static std::atomic<double> schoolSettings[9] = {{1.0}, {60.0}, {5.0}, {180.0}, {360.0}, {1.0}, {25.0}, {1.0}, {80.0}};
 static const double schoolMin[9] = {0,20,0,10,10,0,5,0,0};
-static const double schoolMax[9] = {4,500,1,1440,1440,1,100,2,160};
+static const double schoolMax[9] = {4,500,15,1440,1440,1,100,2,160};
 double GfSchoolSetting(unsigned i) { return i<9 ? schoolSettings[i].load() : 0; }
 void GfSchoolSettingAdjust(unsigned i, double delta) {
     if(i>=9 || !std::isfinite(delta)) return;
@@ -1053,12 +1053,12 @@ void GfSchoolSettingAdjust(unsigned i, double delta) {
     while(!schoolSettings[i].compare_exchange_weak(old,next));
 }
 
-static std::atomic<double> schoolSteeringData[6] = {};
-void GfSchoolSteeringRecord(double road,double hand,double target,double angle,double rate,double input) {
-    const double data[]={road,hand,target,angle,rate,input};
-    for(unsigned i=0;i<6;++i) schoolSteeringData[i].store(data[i]);
+static std::atomic<double> schoolSteeringData[8] = {};
+void GfSchoolSteeringRecord(double road,double hand,double target,double angle,double rate,double input,double blend,double trim) {
+    const double data[]={road,hand,target,angle,rate,input,blend,trim};
+    for(unsigned i=0;i<8;++i) schoolSteeringData[i].store(data[i]);
 }
-double GfSchoolSteeringDiagnostic(unsigned i) {return i<6?schoolSteeringData[i].load():0;}
+double GfSchoolSteeringDiagnostic(unsigned i) {return i<8?schoolSteeringData[i].load():0;}
 
 #include "school_trace.h"
 static SchoolTraceQueue schoolTraceQueue;
@@ -1074,4 +1074,5 @@ static std::mutex schoolControlMutex;
 static std::set<int> schoolReservedKeys,schoolReservedButtons;
 void GfSchoolReserveControls(const int* keys,unsigned keyCount,const int* buttons,unsigned buttonCount){std::lock_guard<std::mutex> lock(schoolControlMutex);schoolReservedKeys.clear();schoolReservedButtons.clear();for(unsigned i=0;i<keyCount;++i)schoolReservedKeys.insert(keys[i]);for(unsigned i=0;i<buttonCount;++i)schoolReservedButtons.insert(buttons[i]);}
 bool GfSchoolControlReserved(bool keyboard,int value){std::lock_guard<std::mutex> lock(schoolControlMutex);return keyboard?schoolReservedKeys.count(value)!=0:schoolReservedButtons.count(value)!=0;}
+
 

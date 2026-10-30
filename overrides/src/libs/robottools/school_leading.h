@@ -9,9 +9,10 @@ struct LeadingInput {
     double ackermannGap=-1; // original linkage unless explicitly configured
     double input=0,inRate=3.141592654,outRate=6.283185307;
     double gain=1,responseMs=60,authority=1;
+    double bodySlip=0,forwardSpeed=0,trimDegrees=5; // radians, m/s, degrees
     bool analog=false;
 };
-struct LeadingDiagnostic {double road=0,target=0,leftShare=.5,contact=0,player=0;int leader=-1;};
+struct LeadingDiagnostic {double road=0,target=0,leftShare=.5,contact=0,player=0,blend=0,trim=0;int leader=-1;};
 inline double inverseWheel(double heading,int wheel,const LeadingInput& in) {
     double lo=-in.lock,hi=in.lock;
     for(int k=0;k<32;++k){double mid=.5*(lo+hi);if(linkedWheel(mid,wheel,in.wheelbase,in.track,in.lock,in.ackermannGap)<heading)lo=mid;else hi=mid;}
@@ -59,6 +60,14 @@ inline LeadingDiagnostic stepLeading(SteeringState& s,const LeadingInput& in,dou
     // Continuous dead-zone remap: crossing 2% never replaces a road target.
     const double raw=clamp(in.input,-1,1);
     const double u=std::fabs(raw)<=.02?0:std::copysign((std::fabs(raw)-.02)/.98,raw);
+    // Experimental continuous-donut control, NOT a physical caster model.
+    // Body slip only selects the control mode; local contacts still set road aim.
+    const double rad=3.14159265358979323846/180;
+    double slipBlend=clamp((std::fabs(in.bodySlip)/rad-8)/12,0,1);
+    slipBlend=slipBlend*slipBlend*(3-2*slipBlend);
+    double speedBlend=clamp((in.forwardSpeed-3)/3,0,1);
+    speedBlend=speedBlend*speedBlend*(3-2*speedBlend);
+    const double desiredBlend=engagement>0&&in.gain>0?slipBlend*speedBlend:0;
     const int n=std::max(1,static_cast<int>(std::ceil(dt/.001)));const double h=dt/n;
     for(int k=0;k<n;++k){
         double influence=u;
@@ -90,10 +99,21 @@ inline LeadingDiagnostic stepLeading(SteeringState& s,const LeadingInput& in,dou
         autoMove=clamp(autoMove,-autoLimit,autoLimit);
         double move=(1-player)*autoMove+player*driverMove;
         double target=(1-player)*autoTarget+player*driverTarget;
+        // Separate rate-limited player offset; never mix in an absolute lock
+        // target once fully engaged. Full stick means at most +/- trimDegrees.
+        const double desiredTrim=u*authority*clamp(in.trimDegrees,0,15)*rad;
+        const double trimLimit=(s.trim*(desiredTrim-s.trim)<0?in.outRate:in.inRate)*h;
+        s.trim+=clamp(desiredTrim-s.trim,-trimLimit,trimLimit);
+        s.driftBlend+=(desiredBlend-s.driftBlend)*(1-std::exp(-h/.12));
+        const double trimTarget=clamp((autoStrength>0?road*roadStrength/autoStrength:s.angle)+s.trim,-in.lock,in.lock);
+        const double trimMove=clamp((trimTarget-s.angle)*(1-std::exp(-h*autoStrength/tau)),-autoLimit,autoLimit);
+        move=(1-s.driftBlend)*move+s.driftBlend*trimMove;
+        target=(1-s.driftBlend)*target+s.driftBlend*trimTarget;
         s.angle=clamp(s.angle+move,-in.lock,in.lock);s.rate=move/h;
-        d.target=target;d.player=player;
+        d.target=target;d.player=player;d.blend=s.driftBlend;d.trim=s.trim;
     }
     s.handActive=std::fabs(u)>0;return d;
 }
 }
+
 

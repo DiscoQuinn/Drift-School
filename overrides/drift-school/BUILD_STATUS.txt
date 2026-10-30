@@ -1,9 +1,3 @@
-Drift School test v14 - temperature grip experiment + throttle instrumentation
-Test Settings: Temp grip NORMAL / FIXED TEMP / BYPASS. Defaults BYPASS; fixed selector80C, adjustable0..160C by10C.
-Actual temperatures keep simulating/displaying. Fixed temperature affects thermal grip only; wear/graining remain.
-BYPASS removes direct thermal multiplier and heat-triggered puncture, not wear punctures. Restart lesson for fresh comparisons.
-Motion panel indicates active temperature mode. Tire colors still show ACTUAL temperature.
-CSV schema3 adds controller raw/calibrated/mapped throttle, curve settings, mode and per-wheel grip evaluation temperature/multiplier.
-Existing throttle column is final command; engine/rear-diff/net-axis/tire torques remain available. Throttle mapping unchanged.
-V13 steering geometry/response, tires, diff, suspension, engine curves and sharp handbrake retained.
-No agent Windows driving playtest; compilation/checks do not validate realistic balance.
+Drift School v15 - experimental bounded slide trim
+Default: +/-5 degrees player trim, progressive 8-20 degree body-slip engagement, fixed 80 C grip.
+Not a physical caster model or a proven sustainable-drift boundary.

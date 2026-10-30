@@ -1289,6 +1289,7 @@ static void common_drive(const int index, tCarElt* car, tSituation *s)
         if (!HCtx[idx]->schoolSteeringActive) {
             HCtx[idx]->schoolSteering.angle=school::clamp(schoolPreviousSteer,-1,1)*lock;
             HCtx[idx]->schoolSteering.rate=0;
+            HCtx[idx]->schoolSteering.driftBlend=0;HCtx[idx]->schoolSteering.trim=0;
             HCtx[idx]->schoolSteering.handTarget=HCtx[idx]->schoolSteering.angle;
             HCtx[idx]->schoolSteering.handActive=false;
         }
@@ -1310,7 +1311,9 @@ static void common_drive(const int index, tCarElt* car, tSituation *s)
         steering.input=rawInput(CMD_LEFTSTEER)-rawInput(CMD_RIGHTSTEER);
         steering.analog=cmd[CMD_LEFTSTEER].type==GFCTRL_TYPE_JOY_AXIS;
         steering.gain=GfSchoolSetting(0);steering.responseMs=GfSchoolSetting(1);
-        steering.authority=GfSchoolSetting(2);
+        steering.trimDegrees=GfSchoolSetting(2);
+        steering.forwardSpeed=car->_speed_x;
+        steering.bodySlip=std::atan2(car->_speed_y,car->_speed_x);
         const double rad=3.14159265358979323846/180.0;
         steering.inRate=GfSchoolSetting(3)*rad;steering.outRate=GfSchoolSetting(4)*rad;
         const auto diag=school::stepLeading(HCtx[idx]->schoolSteering,steering,s->deltaTime);
@@ -1318,7 +1321,7 @@ static void common_drive(const int index, tCarElt* car, tSituation *s)
         // V8 diagnostics: road target deg, effective LEFT share, mixed target deg,
         // command deg, total rate deg/s, raw player input. No claimed torque.
         GfSchoolSteeringRecord(diag.road/rad,diag.leftShare,diag.target/rad,
-            HCtx[idx]->schoolSteering.angle/rad,HCtx[idx]->schoolSteering.rate/rad,steering.input);
+            HCtx[idx]->schoolSteering.angle/rad,HCtx[idx]->schoolSteering.rate/rad,steering.input,diag.blend,diag.trim/rad);
 
     }
     HCtx[idx]->schoolSteeringActive=virtualSteering;
@@ -2628,5 +2631,6 @@ void HumanDriver::read_prefs(int index)
 {
     human_prefs(index, index);
 }
+
 
 

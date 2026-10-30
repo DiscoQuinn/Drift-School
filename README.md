@@ -39,4 +39,5 @@ Current recording candidate: see [v10 recording instructions and limits](build-n
 
 
 
-Current diagnostic candidate: **v14**, selectable normal/fixed/bypassed thermal grip and controller throttle-path logging, retaining v13 steering. See [candidate notes](build-notes/v14-temperature-throttle.md).
+Current diagnostic candidate: **v15**, bounded player trim around leading-tire road direction during a slide, with fixed 80 C grip default. See [candidate notes](build-notes/v15-bounded-slide-trim.md). Windows build and runtime verification are tracked separately; compilation does not validate driving feel.
+
