@@ -1,0 +1,13 @@
+# Checkpoint03: constant-throttle counterexample
+
+Fresh main, README andcheckpoint02 reviewed. Continued same moment reconstruction on v14-1793326268-3 (FIXED80C),53.3-54.1s. Script now accepts arbitrary relative snapshot times; zero-trim results fromcheckpoint02 remain saved. No handling edits or builds.
+
+Strong distinction from V15: over53.3-53.7s final throttle is EXACTLY0.5412, engine torque222.475-222.783Nm, gear2, clutch transfer1, brake0, handbrake0. Player input at snapshots .016,-.0395,.0238. Thus throttle lift/gear/clutch/braking do not explain this event's initial catch. Thermal multiplier fixed1. This does not isolate every steering/suspension/tire influence.
+
+At53.3 front moment+8693Nm/rear-9014 nearly balance. At53.5 front+5080/rear-8440 ->net-3361 versus loggedIalpha-3481Nm. At53.7 front+2824/rear-8672 ->net-5848 versuslogged-5920Nm. Rear restoring moment has not dramatically grown; LOSS OF OPPOSING FRONT MOMENT is dominant in this interval. Avoid generalizing V15's rear-recovery story to all catches. Yaw rate+51.6->+24.7->-4.6deg/s while speed60.97->60.89->61.14km/h. Rear tread excess remains5.54/7.53m/s at53.7. Clear force-balance rotation reversal without major translational speed loss or disappearance of wheelspin.
+
+Sensitivity: allowing independent +/-5cm errors on every inferred wheel x/y lever yields worst-case moment error bound913Nm at53.5 and802Nm at53.7. These do not reverse the strongly negative net moment signs. This is a deliberately conservative geometric perturbation, NOT a measured confidence interval. Moment residuals at these snapshots120/72Nm; omitted chassis terms/phase remain unverified. At53.3 uncertainty exceeds net moment, so do not claim its near-zero sign is robust.
+
+Interpretation: tire forces account for the rotation reversal; their realism remains open. Road-following removes front slip and can reduce the very front tire moment needed to balance rear restoring moment. Perfect road alignment is therefore not itself the steady-drift objective. Need equilibrium analysis with realistic front lateral force/aligning torque, rather than assuming zero contact-slip is physically sufficient. It would be premature to solve this by increasing front grip, slowing weight transfer or retuning caster without controlled tests.
+
+Next: source audit exact integration/mass/fuel and tire lateral-force equations; inspect front tire slip/force history across this event and V15 to separate expected geometric unloading from pathological force law/relaxation. Extend to multiple events and both directions. Source fetch limitation fromcheckpoint02 remains unresolved, not a blocker to log analysis. Thermal primary research and full22-run sustained-radius metrics remain pending.
