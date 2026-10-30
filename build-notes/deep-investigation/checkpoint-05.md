@@ -1,0 +1,17 @@
+# Checkpoint05: thermal parameters and frame sensitivity
+
+Fresh main, README andcheckpoint04 read; all22 local log files still present. No handling edits/builds.
+
+Embedded effective car XML in v14-1793326268-3 contains allfour wheels: pressure25PSI, initial30C, optimal80C, hysteresis1, tire cooling factor7.5e-5, lateral/longitudinal mu heat factors both.5, tire speed cooling factor1; tire-temperature/degradation feature yes. Values are recorded effective config, not evidence of actual physical tire calibration.
+
+IMPORTANT source interpretation correction/extension tocheckpoint04: even equal lateral/longitudinal heat factors DO NOT make the extra body-axis heat term rotationally invariant. With equal factors its force dependence is |Fx|+|Fy| (L1 norm). For unchanged force magnitude rotated from a body axis to45deg, this part increases bysqrt(2), i.e.41.4%. This is the EXTRA empirical force-heating component, NOT41.4% of total tire heating. Test whether intended tire-axis components were mistakenly replaced by body forces; do not assume bug or alter it before calibration. Direct thermal grip bypass/fixed does not disable all indirect heat effects.
+
+The extra static cooling coefficient7.5e-5/s corresponds in isolation to tau13333s and half-life9242s (~154min), cooling a100C excess at.0075C/s. This term alone is far too slow to represent fast tread transients, BUT total cooling also includes the speed-dependent convection energy term divided by heat capacity. Do not present154min as the model's total cooling half-life. Need actual masses/surface areas/temperature-dependent capacity and operating tread speed for total local time constant.
+
+New primary thermal source verified: Allouis/Farroni/Sakhnevych/Timpone, Tire Thermal Characterization: Test Procedure and Model Parameters Evaluation, WCE2016 June29-July1,pp1199-1204, institutional record https://www.iris.unina.it/handle/11588/650467 . Uses controlled laser tread heating, outer/inner thermal cameras, gradients and Fourier diffusion to estimate layer thermal diffusivity. Record says no associated files; proceedings PDF https://www.iaeng.org/publication/WCE2016/WCE2016_pp1199-1204.pdf timed out. Thus apparatus/method verified from abstract, numerical diffusivities/time traces NOT yet verified.
+
+Further primary leads: Sakhnevych thesis https://www.fedoa.unina.it/9630/ Essentiality of Temperature Management while Modeling and Analyzing Tires Contact Forces; search abstract distinguishes bulk-temperature influence on cornering stiffness from measured surface temperature. Direct opening timed out, so not yet established by full text. Farroni thesis https://www.fedoa.unina.it/9766/ and Giordano thesis https://www.fedoa.unina.it/3630/ may contain full thermal calibration/time histories. Do not use search snippets as measured time-scale evidence.
+
+Source acquisition leads for missing upstream: speed-dreams-debugsource2.4.2 RPM contains car.cpp (rpmfind Mageia); GitHub brhndursun/speed-dreams-simuv5 and argos-research/speed-dreams are mirrors but exact pinned-commit equivalence NOT verified. Do not attribute mirror equations to our build until compared.
+
+Next session should prioritize exact source recovery and full22-run reproducible metrics (not keep researching isolated citations only). Need persistent all-Library-ID mapping, source coverage matrix, and actual measured thermal-transient plots. Continue front tire moment equilibrium and force-relaxation audit. Game unchanged.
