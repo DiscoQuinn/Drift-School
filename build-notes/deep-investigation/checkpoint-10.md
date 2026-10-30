@@ -1,0 +1,11 @@
+# Checkpoint10: SLOWGRIP enabled; threshold eligibility
+
+Fresh main README/checkpoint09 read. Actualcar.cpp readsSECT_FEATURES/PRM_SLOWGRIP. Actualinterfaces/car.h mapsPRM_SLOWGRIP to 'fixed low speed grip'. Embedded effectiveV15zero-trimXML top-levelFeatures sets thisYES, realisticgear changeNO andfixedwheelforceNO. Thus previouslyidentifiedwheel-speed stabilization is enabled for thatconfig, independentlyof11assistbypasses. This feature also changes slipdenominator toMAX(abs(vt),1) anddisablesnonSLOWGRIPforce relaxation. Do NOT simplytoggleitandattributeoutcomeonlytospeed snap: multiplephysicsbranches change.
+
+Nativewheel.cpp snap requires lowthrottle*clutch<.05 ANDwheelbrakeTq<=1 ANDa crossingofroadtangentialspeed betweenprespin andnewspin. Merelowthrottleeligibilitydoesnotproveactualsnap. Logs lack prespin andrawprebranchspin. AcrossV15runs lowthrottle/moving/10-45deg potentialeligibility6.12s and3.48s; conditionsomittedwheelbrake andcrossing, so theseareupperboundcandidateexposure, noteventcounts. ConstantthrottleV14catch53.3-53.7s at.5412/clutch1 CANNOTenterthisbranch. Therefore remainingnativewheelstabilizationcouldaffectsome lifts butnotthatcounterexample.
+
+realisticgearchangeNO inembeddedV15config supportsoldgearbranchidentifiedincheckpoint07. Need verifytransmission.cpp absenceof overridefromrecursivetree andparameterloadmodifications beforefullruntimeattribution; log10%clampsconsistentalreadydocumented.
+
+Avoid prematurecausalclaims: counterexamplecatchhasneitherthermalmultiplierchange norlowthrottlesnapeligibility. Targetfrontslip/lateralforcebalance andsuspension+steeringcoupling remainhigherpriorityforit. Needlog effectivefeaturemask, prespin,newrawspin, snapbranchfired andpostrelaxspin alongsideactualwheelbrake. ThiswouldallowisolatedsnapbypasswithoutchangingallSLOWGRIPeffects.
+
+Sourcecoveragepartial: wheel/car/brake/simu/helper directlyreviewed; transmissionpartialupstream; suspension/differentialfullsource/integrationtestpending. Full22sustainedmetricsalreadydurable. NextretrieveFLOAT_RELAXATION2 macro (notin nonexistentoverride sim.h), verifyupstreamsim.h atpin orheaderinclude; quantitativeforce/spin timeconstant anddtdependence. Thermalmeasurement/fullreportchartstillpending. No gamechanges/builds.
