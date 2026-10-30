@@ -39,4 +39,4 @@ Current recording candidate: see [v10 recording instructions and limits](build-n
 
 
 
-Next candidate v11: continuous steering influence, runtime square245 enforcement,100Hz physics logs, L3 horn/RB recording/R3 event markers, remappable school buttons and neutral menus. See build-notes/v11-candidate.md for validation and limits.
+Current steering comparison candidate: **v13**, reduced Z35 Ackermann (4.5deg nominal difference at full lock), retaining v12's alignment response. See [candidate notes](build-notes/v13-ackermann-candidate.md) for scope, checks and runtime limitations.

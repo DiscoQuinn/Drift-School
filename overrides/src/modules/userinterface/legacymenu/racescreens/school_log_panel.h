@@ -35,9 +35,10 @@ static void schoolLogToggle(void*){
     else if(const auto* c=schoolLogPlayer()){
         const auto* re=LmRaceEngine().outData();
         std::string dir=std::string(GfLocalDir())+"telemetry/";GfDirCreate(dir.c_str());
-        char name[100];snprintf(name,sizeof(name),"drift-v12-%lld-%u.csv.gz",static_cast<long long>(std::time(nullptr)),++schoolLogSerial);
+        char name[100];snprintf(name,sizeof(name),"drift-v13-%lld-%u.csv.gz",static_cast<long long>(std::time(nullptr)),++schoolLogSerial);
         std::ostringstream m;m.imbue(std::locale::classic());
-        m<<"# Drift School v12 schema 2; physics snapshots; 100Hz simulation time; NO interpolated samples\n# car="<<c->_carName<<"; track="<<(re->track?re->track->internalname:"unknown")<<"; reference_x_m="<<schoolLog.referenceX<<"; reference_y_m="<<schoolLog.referenceY<<"; target_radius_m="<<schoolLog.targetRadius<<"\n# local x forward y left; headings world CCW; drift=travel minus body; helper0 road deg,1 FL share,2 mixed deg,3 command deg,4 deg/s,5 player; settings in Test Settings order\n# invalid contact wheel data retained: inspect contact flag; travel_valid=0 near standstill; wrapped angles must be unwrapped for plots";
+        m<<"# Drift School v13 schema 2; physics snapshots; 100Hz simulation time; NO interpolated samples\n# car="<<c->_carName<<"; track="<<(re->track?re->track->internalname:"unknown")<<"; reference_x_m="<<schoolLog.referenceX<<"; reference_y_m="<<schoolLog.referenceY<<"; target_radius_m="<<schoolLog.targetRadius<<"\n# local x forward y left; headings world CCW; drift=travel minus body; helper0 road deg,1 FL share,2 mixed deg,3 command deg,4 deg/s,5 player; settings in Test Settings order\n# invalid contact wheel data retained: inspect contact flag; travel_valid=0 near standstill; wrapped angles must be unwrapped for plots";
+        m<<"\n# v13_linkage: human Z35 nominal full-lock difference 4.5deg; existing toe retained; other cars stock";
         m<<"\n# config_source="<<(c->_carHandle&&GfParmGetFileName(c->_carHandle)?GfParmGetFileName(c->_carHandle):"unknown");
         std::string config;
         if(c->_carHandle)GfParmWriteString(c->_carHandle,config);
@@ -72,3 +73,4 @@ static void schoolLogOpen(void*){
     schoolPanelOpen=true;LmRaceEngine().stop();if(LegacyMenu::self().soundEngine())LegacyMenu::self().soundEngine()->mute(true);
     schoolLogRefresh();GfuiScreenActivate(schoolLogScreen);GfuiMouseShow();
 }
+

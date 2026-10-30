@@ -1299,12 +1299,13 @@ static void common_drive(const int index, tCarElt* car, tSituation *s)
         const double rear=.5*(car->priv.wheel[2].relPos.x+car->priv.wheel[3].relPos.x);
         steering.wheelbase=std::max(.1,front-rear);
         steering.track=fr.relPos.y-fl.relPos.y; // Speed Dreams uses signed track
+        steering.ackermannGap=school::driftAckermannGap(car->_carName);
         school::RoadContact* contacts[]={&steering.right,&steering.left};
         for(int i=0;i<2;++i) {
             const auto& w=car->priv.wheel[i];auto& contact=*contacts[i];
             contact.vx=w.contactVelocityX;contact.vy=w.contactVelocityY;
             contact.load=w.Fz;contact.valid=w.contactValid;
-            contact.toe=w.relPos.az-school::linkedWheel(schoolPreviousSteer*lock,i,steering.wheelbase,steering.track);
+            contact.toe=w.relPos.az-school::linkedWheel(schoolPreviousSteer*lock,i,steering.wheelbase,steering.track,lock,steering.ackermannGap);
         }
         steering.input=rawInput(CMD_LEFTSTEER)-rawInput(CMD_RIGHTSTEER);
         steering.analog=cmd[CMD_LEFTSTEER].type==GFCTRL_TYPE_JOY_AXIS;
@@ -2616,3 +2617,4 @@ void HumanDriver::read_prefs(int index)
 {
     human_prefs(index, index);
 }
+

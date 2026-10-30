@@ -107,15 +107,16 @@ int main(){
   x.input=-1;double old=q.angle;school::stepLeading(q,x,.02);
   assert(std::fabs(q.angle-old)<=.01*.02+1e-9);}
  // Reproducible coupled four-contact planar surrogate, NOT Speed Dreams.
+ for(double gap:{-1.,school::driftAckermannGap("sc-kanagawa-z35gts")})
  for(double dt:{.002,.01,.02,.04})for(double sign:{-1.,1.}){
   double vx=20,vy=4*sign,r=.2*sign;school::SteeringState steering;
   for(int k=0;k<int(6/dt);++k){
-   auto x=slide(sign);double y[4]={-.8,.8,-.8,.8},ax[4]={1.3,1.3,-1.3,-1.3};
+   auto x=slide(sign);x.ackermannGap=gap;double y[4]={-.8,.8,-.8,.8},ax[4]={1.3,1.3,-1.3,-1.3};
    x.right.vx=vx-r*y[0];x.left.vx=vx-r*y[1];x.right.vy=x.left.vy=vy+r*1.3;
    school::stepLeading(steering,x,dt);
    double fx=0,fy=0,mz=0;
    for(int i=0;i<4;++i){
-    double heading=i<2?school::linkedWheel(steering.angle,i,x.wheelbase,x.track):0;
+    double heading=i<2?school::linkedWheel(steering.angle,i,x.wheelbase,x.track,x.lock,x.ackermannGap):0;
     double wx=vx-r*y[i],wy=vy+r*ax[i];double slip=std::atan2(wy,wx)-heading;
     double lateral=-3678.75*std::tanh(8*slip);
     double bx=-lateral*std::sin(heading),by=lateral*std::cos(heading);
@@ -132,4 +133,5 @@ int main(){
  }
  puts("Leading-road checks passed (surrogate and math; no game playtest).");
 }
+
 

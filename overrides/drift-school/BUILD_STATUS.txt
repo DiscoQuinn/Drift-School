@@ -1,8 +1,9 @@
-Drift School test v12 - steering-only candidate
-Loaded low-speed release returns toward center; no retained-angle circle by design.
-Continuous sideways handling; backwards automatic alignment fades to neutral (manual steering remains).
-Independent player IN/OUT rates; alignment response default 60ms, adjustable in Test Settings.
-Alignment movement capped at 720 road-wheel degrees/s, independent of player rates.
-All prior bypass defaults, Pro, square245 tires, controls, recorder and telemetry retained.
-Tire temperature/grip, handbrake, engine, suspension, differential and steering geometry unchanged.
-Math, fixed-contact replay and surrogate checks are not driving playtests or proof of realistic caster.
+Drift School test v13 - reduced Ackermann comparison
+Human Z35: nominal 45deg leading / 40.5deg trailing at full lock (4.5deg difference).
+Existing toe retained: expected measured angles about45.1/40.4deg, difference4.7deg.
+Shared linkage calculation used by physics, helper inverse and toe extraction.
+Difference decreases smoothly toward0 at center; other cars and AI retain stock linkage.
+V12 alignment response60ms, player IN180/OUT360deg/s and bypass defaults unchanged.
+Tire temperature/grip, handbrake, engine, suspension, differential and wheel dimensions unchanged.
+RB/F12 record; R3/Insert highlight; L3/H horn. Filenames now drift-v13.
+Compilation and helper/surrogate tests are not a Windows driving playtest.

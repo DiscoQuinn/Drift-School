@@ -1,22 +1,20 @@
 #pragma once
 #include "school_steering.h"
+#include "../../interfaces/school_linkage.h"
 namespace school {
 struct RoadContact { double vx=0,vy=0,load=0,toe=0; bool valid=false; };
 struct LeadingInput {
     RoadContact right,left;
     double wheelbase=2.6,track=-1.6,lock=.7853981634;
+    double ackermannGap=-1; // original linkage unless explicitly configured
     double input=0,inRate=3.141592654,outRate=6.283185307;
     double gain=1,responseMs=60,authority=1;
     bool analog=false;
 };
 struct LeadingDiagnostic {double road=0,target=0,leftShare=.5,contact=0,player=0;int leader=-1;};
-inline double linkedWheel(double angle,int wheel,double base,double track) {
-    const double other=std::atan2(base*std::fabs(std::tan(angle)),base-std::fabs(std::tan(angle))*track);
-    return angle>0 ? (wheel==0?other:angle) : (wheel==0?angle:-other);
-}
 inline double inverseWheel(double heading,int wheel,const LeadingInput& in) {
     double lo=-in.lock,hi=in.lock;
-    for(int k=0;k<32;++k){double mid=.5*(lo+hi);if(linkedWheel(mid,wheel,in.wheelbase,in.track)<heading)lo=mid;else hi=mid;}
+    for(int k=0;k<32;++k){double mid=.5*(lo+hi);if(linkedWheel(mid,wheel,in.wheelbase,in.track,in.lock,in.ackermannGap)<heading)lo=mid;else hi=mid;}
     return .5*(lo+hi);
 }
 // KINEMATIC road-direction aid, not caster torque dynamics. Load modifies
@@ -98,3 +96,4 @@ inline LeadingDiagnostic stepLeading(SteeringState& s,const LeadingInput& in,dou
     s.handActive=std::fabs(u)>0;return d;
 }
 }
+

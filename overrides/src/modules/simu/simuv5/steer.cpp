@@ -17,6 +17,7 @@
  ***************************************************************************/
 
 #include "sim.h"
+#include <school_linkage.h>
 
 void
 SimSteerConfig(tCar *car)
@@ -68,7 +69,7 @@ SimSteerUpdate(tCar *car)
 {
 	tdble steer, steer2;
 	tdble stdelta;
-	tdble tanSteer;
+
 
 	/* input control */
 	steer = car->ctrl->steer;
@@ -80,8 +81,9 @@ SimSteerUpdate(tCar *car)
 	}
 
 	car->steer.steer = steer;
-	tanSteer = fabs(tan(steer));
-	steer2 = atan2((car->wheelbase * tanSteer) , (car->wheelbase - tanSteer * car->wheeltrack));
+    const double gap=car->carElt->_driverType==RM_DRV_HUMAN
+        ? school::driftAckermannGap(car->carElt->_carName) : -1.0;
+    steer2=school::ackermannOther(steer,car->wheelbase,car->wheeltrack,car->steer.steerLock,gap);
 
 	if (steer > 0) {
 		car->wheel[FRNT_RGT].torques.x =
@@ -99,3 +101,4 @@ SimSteerUpdate(tCar *car)
 		car->wheel[FRNT_LFT].steer = -steer2;
 	}
 }
+
