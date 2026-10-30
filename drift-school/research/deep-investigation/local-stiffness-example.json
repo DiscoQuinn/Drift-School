@@ -1,0 +1,70 @@
+{
+  "Ca": 15,
+  "RFactor": 0.5,
+  "E": 0.7,
+  "illustrative_mu": 1.3,
+  "illustrative_Fz_N": 4000,
+  "zero_slip_slope_N_per_deg": 1361.356816555577,
+  "rows": [
+    {
+      "slip_deg": 0,
+      "normalized_lateral": 0.0,
+      "example_force_N": 0.0
+    },
+    {
+      "slip_deg": 0.5,
+      "normalized_lateral": 0.13007371604761814,
+      "example_force_N": 676.3833234476143
+    },
+    {
+      "slip_deg": 1,
+      "normalized_lateral": 0.25535512848507097,
+      "example_force_N": 1327.846668122369
+    },
+    {
+      "slip_deg": 2,
+      "normalized_lateral": 0.47665670232692725,
+      "example_force_N": 2478.614852100022
+    },
+    {
+      "slip_deg": 3,
+      "normalized_lateral": 0.6472635321404139,
+      "example_force_N": 3365.7703671301524
+    },
+    {
+      "slip_deg": 4,
+      "normalized_lateral": 0.7687841284177058,
+      "example_force_N": 3997.6774677720705
+    },
+    {
+      "slip_deg": 5,
+      "normalized_lateral": 0.8515407098654492,
+      "example_force_N": 4428.011691300336
+    },
+    {
+      "slip_deg": 8,
+      "normalized_lateral": 0.9667186545252484,
+      "example_force_N": 5026.937003531292
+    },
+    {
+      "slip_deg": 12,
+      "normalized_lateral": 0.9993888763730069,
+      "example_force_N": 5196.822157139635
+    },
+    {
+      "slip_deg": 20,
+      "normalized_lateral": 0.9794130024984432,
+      "example_force_N": 5092.947612991905
+    },
+    {
+      "slip_deg": 35,
+      "normalized_lateral": 0.9145974805288551,
+      "example_force_N": 4755.906898750047
+    },
+    {
+      "slip_deg": 45,
+      "normalized_lateral": 0.880584582384288,
+      "example_force_N": 4579.039828398299
+    }
+  ]
+}

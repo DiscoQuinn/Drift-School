@@ -1,0 +1,20 @@
+# Checkpoint14: local steering-force sensitivity and audit coverage
+
+FreshmainREADME/checkpoint13/currentwheel.cpp reviewed. Sourceconfirms EFactorfallback.7; LatMuFactor/LongMuFactorfallback1. Bothpressurebranches usemfB=Ca/mfC; pressure-modifiedexpression isCOMMENTEDOUT. Don'tattributeactualpressureeffecttomfBfromthatcomment.
+
+Normalizedlateralcurve nearzero slip withsx0 has slopeCa (becauseB*C=Ca andsy=sin alpha). WithillustrativeCa15,mu1.3,Fz4000N, slopeis1361N/degree. Exactillustrativeforceat.5deg676N;1deg1328N;2deg2479N. Load/camber/grip/initialforces/dynamics notincluded; thisisanalyticalsensitivity,notmeasuredrealcar stiffness. Itshowswhy5degreesofracktrimisnotnecessarilya'small'forceadjustment. Atfrontlever~1.25m,1000N lateralchangeisorder1250Nm beforelongitudinal/yawtorquecoupling, comparabletolargeyawaccelerationwithrecordedIz1137. Thismotivatesforce-awaretestdesign,notautomaticreductionoftirestiffness.
+
+Interpretation: helperremovingafewdegreesfrontslipcanprofoundlyalteryawbalanceevenwhen steeringtrackinglooksaccurate. Driverneedscontrolledfrontforce,notjustroadheadingalignment. Physicallybasedcaster includesaligningtorque/trail/mechanicaldamping/inertia anddriverinteraction; currentkinematictargetlacks that equilibrium. Realsteeringcanretainnonzerotireslip. DoNOTreplaceitwitharbitraryconstantoffsetasifcalibrated.
+
+Auditcoverageinventory:
+- Inputs/steering: actualhelper+drivercode/logsreviewed; closedlooprealgamecontrolledtests notperformed.
+- Tireforces: actualformula/combinedallocation/thermal reviewed, normalizedsweeps; calibrationandrelaxationmacro pending.
+- Chassis: actualintegration/bypasses/phase/inertia reviewed; completeforce/energybalance pendinginstrumentation.
+- Handbrake: actualrearforce/hardlock and138samplesreviewed; brake/drivetrainreactionimpulses pending.
+- Transmission: exactupstreamclampbranch+logpathreviewed; fullforkfeature/differential/inertiaflow pending.
+- Suspension: effectiveconfig inventoried; motionratio/springs/dampers sourceanddynamicmodes pending.
+- Thermalresearch: primarytheorylayers+flashscale verified, labmethodverified; whole-tire measuredtransients/calibratedconstants notobtained.
+- Comparisons:22uniformmetrics+thresholds/directionexposure complete; speedstratifiedcontrolledcausalcomparison pending.
+- Deliverables: scripts/checkpoints durableGitHub; readablechart/reportLibrarydelivery STILLPENDING; prioritizebeforedeadline.
+
+Nextsessionmustadvance remainingfullsource/macros ormeasuredthermaldata; avoidanotherprose-onlyhypothesischeckpoint. Currentresearchsourcesnotall22fullsourceaudit. No gamechanges/builds.
