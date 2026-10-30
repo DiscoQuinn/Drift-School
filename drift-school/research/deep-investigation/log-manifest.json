@@ -1,0 +1,156 @@
+[
+  {
+    "file": "drift-v10-1793304508-1.csv.gz",
+    "sha256": "7237fd8faa923ed68fffbf9f46a73fcdb88245b8e5e18f9b3479fddc532e7c3d",
+    "rows": 2051,
+    "seconds": 68.334,
+    "columns": 94
+  },
+  {
+    "file": "drift-v10-1793305101-2.csv.gz",
+    "sha256": "19e1b215e3842e50981051336db77c66cdb600cef1d9eda413b4bb12aba8a95f",
+    "rows": 1741,
+    "seconds": 57.952,
+    "columns": 94
+  },
+  {
+    "file": "drift-v10-1793305721-3.csv.gz",
+    "sha256": "e548c82244262ea29bb63ef2e40975ddfe2290d9f7a36ce6c8f785f89f44de16",
+    "rows": 1982,
+    "seconds": 65.94999999999999,
+    "columns": 94
+  },
+  {
+    "file": "drift-v10-1793306442-4.csv.gz",
+    "sha256": "9de1663c594222e2b2a0f95a859079441dabcd3c2e5e54db15f3ceb4e347f540",
+    "rows": 1729,
+    "seconds": 57.53399999999999,
+    "columns": 94
+  },
+  {
+    "file": "drift-v10-1793306503-5.csv.gz",
+    "sha256": "7ebdadece7f9030ff29b1f207f56740158cb815fdd7954e3fb724f8a8ef04d19",
+    "rows": 1338,
+    "seconds": 44.536,
+    "columns": 94
+  },
+  {
+    "file": "drift-v10-1793306689-6.csv.gz",
+    "sha256": "732ff21476b546d4fa19d51fc9a86b0a2789a4aeda4d79f27158c2ce0c4bc3da",
+    "rows": 4806,
+    "seconds": 159.568,
+    "columns": 94
+  },
+  {
+    "file": "drift-v11-1793310576-1.csv.gz",
+    "sha256": "69553e65656540189af2eb0c95b19e16096732acac9ebe893966b36202fd73fe",
+    "rows": 7947,
+    "seconds": 79.46,
+    "columns": 144
+  },
+  {
+    "file": "drift-v11-1793311534-2.csv.gz",
+    "sha256": "91be37dc448d1ac56e96077c9d126a3a871d2d405bda1fb1bec10988ffc579a1",
+    "rows": 5820,
+    "seconds": 58.19000000000001,
+    "columns": 144
+  },
+  {
+    "file": "drift-v11-1793313091-3.csv.gz",
+    "sha256": "754a1495fdbf184624266f9cb483898839d5eaf5020695d021506a8504463918",
+    "rows": 4872,
+    "seconds": 48.710000000000036,
+    "columns": 144
+  },
+  {
+    "file": "drift-v11-1793313196-4.csv.gz",
+    "sha256": "7e8a9c52bba392b12fb9574faaebec468d5f84fb7eb2372edff51c965e9b1813",
+    "rows": 4075,
+    "seconds": 40.74000000000001,
+    "columns": 144
+  },
+  {
+    "file": "drift-v12-1793315366-1.csv.gz",
+    "sha256": "963bf5127a390fab0a2f724c9237e50d1af1daa6e3b27bcd75ab18a4cedda01d",
+    "rows": 11264,
+    "seconds": 112.63000000000001,
+    "columns": 144
+  },
+  {
+    "file": "drift-v12-1793315694-2.csv.gz",
+    "sha256": "5c37bd556c622cb18890951e75add07c696ed7cc2db781d71ad563892820706a",
+    "rows": 5353,
+    "seconds": 53.51999999999998,
+    "columns": 144
+  },
+  {
+    "file": "drift-v13-1793321177-1.csv.gz",
+    "sha256": "849002b49ee701acc19f51d5bfe1dd6322564911db6fc38b93a71b004b99e459",
+    "rows": 12920,
+    "seconds": 129.19,
+    "columns": 144
+  },
+  {
+    "file": "drift-v14-1793326028-1.csv.gz",
+    "sha256": "16e941bade9aa7fa01259202ea33c2d9491574f113487d9af30c38ee44260eee",
+    "rows": 15455,
+    "seconds": 154.54000000000002,
+    "columns": 160
+  },
+  {
+    "file": "drift-v14-1793326268-3.csv.gz",
+    "sha256": "b6acede2ffae0009abf00d850b51664bc29cb7f5315599207d7d66660b4eabd8",
+    "rows": 6174,
+    "seconds": 61.73,
+    "columns": 160
+  },
+  {
+    "file": "drift-v14-1793326412-4.csv.gz",
+    "sha256": "5239930d8616fc92e50714f35c1e9c344d2b8bf448576eba269234ea0b0ce543",
+    "rows": 9355,
+    "seconds": 93.54,
+    "columns": 160
+  },
+  {
+    "file": "drift-v14-1793328883-1.csv.gz",
+    "sha256": "582209cbe0cfd9a23609bfd9aaf9b3b9c91ea328ba13fea2f5867ae86ad1cc0a",
+    "rows": 26261,
+    "seconds": 262.6,
+    "columns": 160
+  },
+  {
+    "file": "drift-v14-1793330897-2.csv.gz",
+    "sha256": "b5d0b6e1a401cc66daff0c2cbba9cebcdb77654ba7111b31ef31863bb98e8dcb",
+    "rows": 11107,
+    "seconds": 111.06,
+    "columns": 160
+  },
+  {
+    "file": "drift-v14-1793331017-3.csv.gz",
+    "sha256": "e5d88ee7628e778f275f82046a4381f8eaed8cd5a2073e446f6109ee752cb102",
+    "rows": 8268,
+    "seconds": 82.67000000000002,
+    "columns": 160
+  },
+  {
+    "file": "drift-v14-1793331102-4.csv.gz",
+    "sha256": "d47e5857b0a814691510ca233c217649c36b82068ef98609b6ac9f2f86320ec3",
+    "rows": 7480,
+    "seconds": 74.79000000000002,
+    "columns": 160
+  },
+  {
+    "file": "drift-v15-1793333735-1.csv.gz",
+    "sha256": "40f92b5d9ed814e774fdd193eba75e1686dd7fce15ae283c6ede230cba49035d",
+    "rows": 7010,
+    "seconds": 70.09,
+    "columns": 162
+  },
+  {
+    "file": "drift-v15-1793333822-2.csv.gz",
+    "sha256": "dffc4d87a2ee50464278bb37dfc2d7e474385a34a3f40efdcae0556e6ef64401",
+    "rows": 4349,
+    "seconds": 43.480000000000004,
+    "columns": 162
+  }
+]
