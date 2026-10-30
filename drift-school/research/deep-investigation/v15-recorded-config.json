@@ -1,0 +1,719 @@
+{
+  "Car": [
+    {
+      "name": "category",
+      "val": "Supercars"
+    },
+    {
+      "name": "mass",
+      "unit": "kg",
+      "val": "1277"
+    },
+    {
+      "name": "GC height",
+      "unit": "m",
+      "val": "0.3"
+    },
+    {
+      "name": "front-rear weight repartition",
+      "val": "0.53"
+    },
+    {
+      "name": "front right-left weight repartition",
+      "val": "0.5"
+    },
+    {
+      "name": "rear right-left weight repartition",
+      "val": "0.5"
+    },
+    {
+      "name": "mass repartition coefficient",
+      "val": "0.7"
+    },
+    {
+      "name": "fuel tank",
+      "unit": "l",
+      "val": "80"
+    },
+    {
+      "name": "initial fuel",
+      "val": "80"
+    },
+    {
+      "name": "body length",
+      "unit": "m",
+      "val": "4.3"
+    },
+    {
+      "name": "body width",
+      "unit": "m",
+      "val": "1.82"
+    },
+    {
+      "name": "body height",
+      "unit": "m",
+      "val": "1.32"
+    },
+    {
+      "name": "overall length",
+      "unit": "m",
+      "val": "4.3"
+    },
+    {
+      "name": "overall width",
+      "unit": "m",
+      "val": "1.82"
+    }
+  ],
+  "Front Right Wheel": [
+    {
+      "name": "ypos",
+      "unit": "m",
+      "val": "-0.785"
+    },
+    {
+      "name": "rim diameter",
+      "unit": "m",
+      "val": "0.4318"
+    },
+    {
+      "name": "tire width",
+      "unit": "m",
+      "val": "0.245"
+    },
+    {
+      "name": "tire height-width ratio",
+      "val": "0.46"
+    },
+    {
+      "name": "inertia",
+      "val": "1.22"
+    },
+    {
+      "name": "ride height",
+      "unit": "mm",
+      "val": "110"
+    },
+    {
+      "name": "toe",
+      "unit": "deg",
+      "val": "-0.1"
+    },
+    {
+      "name": "pressure",
+      "unit": "PSI",
+      "min": "20",
+      "max": "35",
+      "val": "25"
+    },
+    {
+      "name": "stiffness",
+      "val": "15"
+    },
+    {
+      "name": "dynamic friction",
+      "unit": "%",
+      "val": "50"
+    },
+    {
+      "name": "rolling resistance",
+      "val": "0.02"
+    },
+    {
+      "name": "mu",
+      "val": "1.3"
+    },
+    {
+      "name": "camber",
+      "unit": "deg",
+      "val": "-2"
+    },
+    {
+      "name": "initial temperature",
+      "unit": "C",
+      "val": "30"
+    },
+    {
+      "name": "optimal temperature",
+      "unit": "C",
+      "val": "80"
+    },
+    {
+      "name": "hysteresis",
+      "val": "1"
+    },
+    {
+      "name": "tire cooling factor",
+      "val": "7.5e-05"
+    },
+    {
+      "name": "lateral mu heat factor",
+      "val": "0.5"
+    },
+    {
+      "name": "longitudinal mu heat factor",
+      "val": "0.5"
+    },
+    {
+      "name": "tire speed cooling factor",
+      "val": "1"
+    },
+    {
+      "name": "tread water drain speed",
+      "val": "2"
+    },
+    {
+      "name": "wear",
+      "val": "1"
+    }
+  ],
+  "Front Left Wheel": [
+    {
+      "name": "ypos",
+      "unit": "m",
+      "val": "0.785"
+    },
+    {
+      "name": "rim diameter",
+      "unit": "m",
+      "val": "0.4318"
+    },
+    {
+      "name": "tire width",
+      "unit": "m",
+      "val": "0.245"
+    },
+    {
+      "name": "tire height-width ratio",
+      "val": "0.46"
+    },
+    {
+      "name": "inertia",
+      "val": "1.22"
+    },
+    {
+      "name": "ride height",
+      "unit": "mm",
+      "val": "110"
+    },
+    {
+      "name": "toe",
+      "unit": "deg",
+      "val": "0.1"
+    },
+    {
+      "name": "pressure",
+      "unit": "PSI",
+      "min": "20",
+      "max": "35",
+      "val": "25"
+    },
+    {
+      "name": "stiffness",
+      "val": "15"
+    },
+    {
+      "name": "dynamic friction",
+      "unit": "%",
+      "val": "50"
+    },
+    {
+      "name": "rolling resistance",
+      "val": "0.02"
+    },
+    {
+      "name": "mu",
+      "val": "1.3"
+    },
+    {
+      "name": "camber",
+      "unit": "deg",
+      "val": "-2"
+    },
+    {
+      "name": "initial temperature",
+      "unit": "C",
+      "val": "30"
+    },
+    {
+      "name": "optimal temperature",
+      "unit": "C",
+      "val": "80"
+    },
+    {
+      "name": "hysteresis",
+      "val": "1"
+    },
+    {
+      "name": "tire cooling factor",
+      "val": "7.5e-05"
+    },
+    {
+      "name": "lateral mu heat factor",
+      "val": "0.5"
+    },
+    {
+      "name": "longitudinal mu heat factor",
+      "val": "0.5"
+    },
+    {
+      "name": "tire speed cooling factor",
+      "val": "1"
+    },
+    {
+      "name": "tread water drain speed",
+      "val": "2"
+    },
+    {
+      "name": "wear",
+      "val": "1"
+    }
+  ],
+  "Rear Right Wheel": [
+    {
+      "name": "ypos",
+      "unit": "m",
+      "val": "-0.76"
+    },
+    {
+      "name": "rim diameter",
+      "unit": "m",
+      "val": "0.4318"
+    },
+    {
+      "name": "tire width",
+      "unit": "m",
+      "val": "0.245"
+    },
+    {
+      "name": "tire height-width ratio",
+      "val": "0.46"
+    },
+    {
+      "name": "inertia",
+      "val": "1.22"
+    },
+    {
+      "name": "ride height",
+      "unit": "mm",
+      "val": "110"
+    },
+    {
+      "name": "toe",
+      "unit": "deg",
+      "val": "0"
+    },
+    {
+      "name": "pressure",
+      "unit": "PSI",
+      "min": "20",
+      "max": "35",
+      "val": "25"
+    },
+    {
+      "name": "stiffness",
+      "val": "15"
+    },
+    {
+      "name": "dynamic friction",
+      "unit": "%",
+      "val": "50"
+    },
+    {
+      "name": "rolling resistance",
+      "val": "0.02"
+    },
+    {
+      "name": "mu",
+      "val": "1.3"
+    },
+    {
+      "name": "camber",
+      "unit": "deg",
+      "val": "-2"
+    },
+    {
+      "name": "initial temperature",
+      "unit": "C",
+      "val": "30"
+    },
+    {
+      "name": "optimal temperature",
+      "unit": "C",
+      "val": "80"
+    },
+    {
+      "name": "hysteresis",
+      "val": "1"
+    },
+    {
+      "name": "tire cooling factor",
+      "val": "7.5e-05"
+    },
+    {
+      "name": "lateral mu heat factor",
+      "val": "0.5"
+    },
+    {
+      "name": "longitudinal mu heat factor",
+      "val": "0.5"
+    },
+    {
+      "name": "tire speed cooling factor",
+      "val": "1"
+    },
+    {
+      "name": "tread water drain speed",
+      "val": "2"
+    },
+    {
+      "name": "wear",
+      "val": "1"
+    }
+  ],
+  "Rear Left Wheel": [
+    {
+      "name": "ypos",
+      "unit": "m",
+      "val": "0.76"
+    },
+    {
+      "name": "rim diameter",
+      "unit": "m",
+      "val": "0.4318"
+    },
+    {
+      "name": "tire width",
+      "unit": "m",
+      "val": "0.245"
+    },
+    {
+      "name": "tire height-width ratio",
+      "val": "0.46"
+    },
+    {
+      "name": "inertia",
+      "val": "1.22"
+    },
+    {
+      "name": "ride height",
+      "unit": "mm",
+      "val": "110"
+    },
+    {
+      "name": "toe",
+      "unit": "deg",
+      "val": "0"
+    },
+    {
+      "name": "pressure",
+      "unit": "PSI",
+      "min": "20",
+      "max": "35",
+      "val": "25"
+    },
+    {
+      "name": "stiffness",
+      "val": "15"
+    },
+    {
+      "name": "dynamic friction",
+      "unit": "%",
+      "val": "50"
+    },
+    {
+      "name": "rolling resistance",
+      "val": "0.02"
+    },
+    {
+      "name": "mu",
+      "val": "1.3"
+    },
+    {
+      "name": "camber",
+      "unit": "deg",
+      "val": "-2"
+    },
+    {
+      "name": "initial temperature",
+      "unit": "C",
+      "val": "30"
+    },
+    {
+      "name": "optimal temperature",
+      "unit": "C",
+      "val": "80"
+    },
+    {
+      "name": "hysteresis",
+      "val": "1"
+    },
+    {
+      "name": "tire cooling factor",
+      "val": "7.5e-05"
+    },
+    {
+      "name": "lateral mu heat factor",
+      "val": "0.5"
+    },
+    {
+      "name": "longitudinal mu heat factor",
+      "val": "0.5"
+    },
+    {
+      "name": "tire speed cooling factor",
+      "val": "1"
+    },
+    {
+      "name": "tread water drain speed",
+      "val": "2"
+    },
+    {
+      "name": "wear",
+      "val": "1"
+    }
+  ],
+  "Front Anti-Roll Bar": [
+    {
+      "name": "spring",
+      "unit": "lbs/in",
+      "val": "0"
+    },
+    {
+      "name": "suspension course",
+      "unit": "m",
+      "val": "0.4"
+    },
+    {
+      "name": "bellcrank",
+      "val": "2.5"
+    }
+  ],
+  "Rear Anti-Roll Bar": [
+    {
+      "name": "spring",
+      "unit": "lbs/in",
+      "val": "0"
+    },
+    {
+      "name": "suspension course",
+      "unit": "m",
+      "val": "0.4"
+    },
+    {
+      "name": "bellcrank",
+      "val": "2.5"
+    }
+  ],
+  "Front Right Suspension": [
+    {
+      "name": "spring",
+      "unit": "lbs/in",
+      "val": "1400"
+    },
+    {
+      "name": "suspension course",
+      "unit": "m",
+      "val": "0.24"
+    },
+    {
+      "name": "bellcrank",
+      "val": "1.55"
+    },
+    {
+      "name": "packers",
+      "unit": "mm",
+      "val": "0"
+    },
+    {
+      "name": "slow bump",
+      "unit": "lbs/in/s",
+      "val": "310"
+    },
+    {
+      "name": "slow rebound",
+      "unit": "lbs/in/s",
+      "val": "330"
+    },
+    {
+      "name": "fast bump",
+      "unit": "lbs/in/s",
+      "val": "240"
+    },
+    {
+      "name": "fast rebound",
+      "unit": "lbs/in/s",
+      "val": "250"
+    }
+  ],
+  "Front Left Suspension": [
+    {
+      "name": "spring",
+      "unit": "lbs/in",
+      "val": "1400"
+    },
+    {
+      "name": "suspension course",
+      "unit": "m",
+      "val": "0.24"
+    },
+    {
+      "name": "bellcrank",
+      "val": "1.55"
+    },
+    {
+      "name": "packers",
+      "unit": "mm",
+      "val": "0"
+    },
+    {
+      "name": "slow bump",
+      "unit": "lbs/in/s",
+      "val": "310"
+    },
+    {
+      "name": "slow rebound",
+      "unit": "lbs/in/s",
+      "val": "330"
+    },
+    {
+      "name": "fast bump",
+      "unit": "lbs/in/s",
+      "val": "240"
+    },
+    {
+      "name": "fast rebound",
+      "unit": "lbs/in/s",
+      "val": "250"
+    }
+  ],
+  "Rear Right Suspension": [
+    {
+      "name": "spring",
+      "unit": "lbs/in",
+      "val": "1400"
+    },
+    {
+      "name": "suspension course",
+      "unit": "m",
+      "val": "0.235"
+    },
+    {
+      "name": "bellcrank",
+      "val": "1.5"
+    },
+    {
+      "name": "packers",
+      "unit": "mm",
+      "val": "0"
+    },
+    {
+      "name": "slow bump",
+      "unit": "lbs/in/s",
+      "val": "320"
+    },
+    {
+      "name": "slow rebound",
+      "unit": "lbs/in/s",
+      "val": "300"
+    },
+    {
+      "name": "fast bump",
+      "unit": "lbs/in/s",
+      "val": "240"
+    },
+    {
+      "name": "fast rebound",
+      "unit": "lbs/in/s",
+      "val": "220"
+    }
+  ],
+  "Rear Left Suspension": [
+    {
+      "name": "spring",
+      "unit": "lbs/in",
+      "val": "1400"
+    },
+    {
+      "name": "suspension course",
+      "unit": "m",
+      "val": "0.235"
+    },
+    {
+      "name": "bellcrank",
+      "val": "1.5"
+    },
+    {
+      "name": "packers",
+      "unit": "mm",
+      "val": "0"
+    },
+    {
+      "name": "slow bump",
+      "unit": "lbs/in/s",
+      "val": "320"
+    },
+    {
+      "name": "slow rebound",
+      "unit": "lbs/in/s",
+      "val": "300"
+    },
+    {
+      "name": "fast bump",
+      "unit": "lbs/in/s",
+      "val": "240"
+    },
+    {
+      "name": "fast rebound",
+      "unit": "lbs/in/s",
+      "val": "220"
+    }
+  ],
+  "Features": [
+    {
+      "name": "shifting aero coordinate",
+      "in": "yes,no",
+      "val": "yes"
+    },
+    {
+      "name": "tire temperature and degradation",
+      "in": "yes,no",
+      "val": "yes"
+    },
+    {
+      "name": "enable abs",
+      "in": "yes,no",
+      "val": "yes"
+    },
+    {
+      "name": "enable tcl",
+      "in": "yes,no",
+      "val": "yes"
+    },
+    {
+      "name": "enable esp",
+      "in": "yes,no",
+      "val": "yes"
+    },
+    {
+      "name": "fixed low speed grip",
+      "in": "yes,no",
+      "val": "yes"
+    },
+    {
+      "name": "realistic gear change",
+      "in": "yes,no",
+      "val": "no"
+    },
+    {
+      "name": "realistic rev limiter",
+      "in": "yes,no",
+      "val": "yes"
+    },
+    {
+      "name": "fixed wheel force",
+      "in": "yes,no",
+      "val": "no"
+    }
+  ]
+}
