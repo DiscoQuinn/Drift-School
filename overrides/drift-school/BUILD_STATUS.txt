@@ -1,2 +1,5 @@
-Drift School v21 - unlimited school tire life
-Human wear/graining/puncture disabled; temperature retained. Tow output tow-carriage-v21.csv.
+Drift School v22 - native Car Workshop
+Workshop opens browser editor; export workshop-active.xml into profile folder, restart game and lesson.
+109 validated native fields across 8 tabs, original comparison and project save/load.
+No preset: V21 handling and unlimited human tire life retained.
+No new tire/suspension model. Physical Windows runtime verification pending.

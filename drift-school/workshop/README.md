@@ -1,0 +1,13 @@
+# Native Car Workshop source
+
+Run `python build.py` to regenerate `school_workshop.h` and `school_workshop_ui.h` from `schema.json` and `ui.html`. The checked generated files are copied into overrides for game compilation. Generator has no external Python dependencies.
+
+Schema defaults are a recovery fallback from the effective recorded school Z35 configuration. The game reads its installed Z35 XML through `GfParmGetNum` in the schema's native units when opening the page; it does not use a generic car or guessed unit conversion. The absent native locking-input-torque parameter uses the verified simuv5 default 300 Nm. Reference: pinned upstream 664cbcb196cbacbdf96dbc38d9ce2029e47587aa; current fork differential.cpp, engine.cpp, wheel.cpp, steer.cpp, car.cpp; upstream susp.cpp.
+
+109 allowed numeric settings; whitelist includes original native path, key, unit and editor bounds. Bounds constrain the editor; they do not establish a physically valid car. Unknown fields, invalid units, duplicates, nonfinite values and out-of-range values reject the entire preset before applying any entries. Only human sc-kanagawa-z35gts is affected. Values apply before SimCarConfig and set matching setup min/max so native setup parsing does not silently clamp them to the old car's tuning range. Full effective car XML is already recorded by the existing recorder; applied preset identity is added to it.
+
+UI previews are static equations/schematics, not game simulation. Shared native tire shape is shown as two pure-slip views; no independent longitudinal/lateral fit, grip model, suspension solver, KPI or pivot geometry is added. The tire preview omits load, mu, thermal, camber and skill scaling. Native mass repartition controls do not create a moving CG. Native LSD positive-drive rate is not mechanical lock percentage. Existing in-game OPEN/LSD/LOCKED session selector retains precedence.
+
+Native legacy lbs units are mass-based conversion, not pounds force. The spring helper displays wheel rate using lbs/in * .45359237/25.4 * bellcrank^2 N/mm, and divides by 9.80665 for kgf/mm. Damper controls retain explicit native units.
+
+Checks: check-script.cjs uses Node VM and a minimal DOM/canvas stub to exercise all eight rendering branches, comparison and changed-only XML output. It is not visual/browser QA. check-native.cpp with test-include stubs tests whitelist atomic rejection, duplicate/unit/nonfinite rejection, car/driver restriction and file URL escaping; it also compiles the embedded UI header as C++11. Real Windows compilation/runtime remain separate checks. check-ui.cjs is the optional Playwright browser test (requires installed Chromium); browser download was unavailable in the working environment.

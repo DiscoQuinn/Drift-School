@@ -34,6 +34,7 @@
 #include "mainmenu.h"
 #include "optionsmenu.h"
 #include "exitmenu.h"
+#include "school_workshop_ui.h"
 
 static void* MenuHandle = nullptr;
 static void* SettingsHandle = nullptr;
@@ -141,6 +142,8 @@ void* MainMenuInit(bool) {
     for(const auto& l:lessons)GfuiComboboxAddText(MenuHandle,lessonCombo,l.title.c_str());
     button(MenuHandle,"DRIVE",40,115,260,nullptr,drive);
     button(MenuHandle,"Settings",340,115,260,nullptr,settings);
+    button(MenuHandle,"Workshop",40,25,200,nullptr,schoolOpenWorkshop);
+    button(MenuHandle,"Profile folder",260,25,200,nullptr,schoolOpenWorkshopFolder);
     button(MenuHandle,"Quit",480,25,120,nullptr,quit);
     statusLabel=GfuiLabelCreate(MenuHandle,"Choose a lesson and drive.",GFUI_FONT_MEDIUM_C,40,70,560,GFUI_ALIGN_HL,160,text);
     GfuiMenuDefaultKeysAdd(MenuHandle);

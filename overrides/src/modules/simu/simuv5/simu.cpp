@@ -28,6 +28,7 @@
 
 #include "sim.h"
 #include "school_capture.h"
+#include <school_workshop.h>
 void SchoolRunTireRig(tCar*);
 
 tCar   *SimCarTable = 0;
@@ -237,6 +238,7 @@ SimConfig(tCarElt *carElt)
     car->ctrl   = &carElt->ctrl;
     car->params = carElt->_carHandle;
 
+    schoolApplyWorkshop(carElt);
     SimCarConfig(car);
 
     SimCarCollideConfig(car, PTrack);
@@ -873,4 +875,3 @@ SimUpdateSingleCar(int index, double deltaTime,tSituation *s)
     carElt->_steerTqCenter = -car->ctrl->steer;
     carElt->_steerTqAlign = car->wheel[FRNT_RGT].torqueAlign + car->wheel[FRNT_LFT].torqueAlign;
 }
-

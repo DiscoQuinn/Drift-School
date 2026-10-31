@@ -41,3 +41,4 @@ Current recording candidate: see [v10 recording instructions and limits](build-n
 
 Current diagnostic candidate: **v17**, bounded player trim around leading-tire road direction during a slide, with fixed 80 C grip default. See [candidate notes](build-notes/v17-tire-diagnostics.md). Windows build and runtime verification are tracked separately; compilation does not validate driving feel.
 
+Current candidate: **V22 Car Workshop**. Eight tabs edit existing native parameters, with baseline comparisons and XML presets. See [workshop instructions and limitations](build-notes/v22-car-workshop.md).
