@@ -1,5 +1,6 @@
 #pragma once
 #include <school_log_format.h>
+#include "school_tire_probe.h"
 extern double Tair;
 static void schoolCapturePhysics(tCar* car,double time){
     double ref[3];unsigned ticket=GfSchoolTraceDue(car->carElt->index,time,ref);if(!ticket)return;
@@ -17,6 +18,11 @@ static void schoolCapturePhysics(tCar* car,double time){
     out<<','<<GfSchoolSetting(7)<<','<<GfSchoolSetting(8)<<','<<p.schoolThrottleRawAxis<<','<<p.schoolThrottleCalibrated<<','<<p.schoolThrottleMapped<<','<<p.schoolThrottleSensitivity<<','<<p.schoolThrottleGain<<','<<p.schoolThrottleAxisValid;
     for(int i=0;i<4;++i)out<<','<<p.wheel[i].schoolGripTempK<<','<<p.wheel[i].schoolThermalGrip;
     out<<','<<GfSchoolSteeringDiagnostic(6)<<','<<GfSchoolSteeringDiagnostic(7);
+    const auto& diff=car->transmission.differential[TRANS_REAR_DIFF];
+    out<<','<<diff.type<<','<<diff.lockInputTq<<','<<diff.dSlipMax<<','<<car->transmission.curI<<','<<car->fuel<<','<<car->features;
+    for(int i=0;i<4;++i){const auto* q=schoolTireProbe(index,i);SchoolTireProbe empty;const auto& z=q?*q:empty;
+        out<<','<<z.valid<<','<<z.dt<<','<<z.alpha<<','<<z.sx<<','<<z.sy<<','<<z.load<<','<<z.rawFt<<','<<z.rawFn<<','<<z.usedFt<<','<<z.usedFn<<','<<z.spin<<','<<car->wheel[i].spinVel<<','<<z.vx<<','<<z.vy<<','<<z.x<<','<<z.y;
+    }
     GfSchoolTracePush(ticket,index,time,out.str().c_str());
 }
 

@@ -17,6 +17,8 @@ static std::string schoolLogColumns(){
     h+=",temp_grip_mode,fixed_grip_temp_C,throttle_raw_axis,throttle_calibrated,throttle_mapped,throttle_sensitivity,throttle_gain,throttle_axis_valid";
     for(int i=0;i<4;++i)h+=","+std::string(n[i])+"_grip_temp_K,"+std::string(n[i])+"_thermal_grip_factor";
     h+=",slide_control_blend,player_trim_deg";
+    h+=",rear_diff_type,rear_diff_lock_input_Nm,rear_diff_max_bias,trans_reflected_I_kgm2,fuel_kg,physics_features";
+    for(int i=0;i<4;++i)for(const char* f:{"probe_valid","force_dt_s","force_alpha_rad","force_sx_braking_positive","force_sy","force_Fz_N","raw_Ft_N","raw_Fn_N","used_Ft_N","used_Fn_N","force_spin_rad_s","post_spin_rad_s","force_vx_body_m_s","force_vy_body_m_s","static_x_m","static_y_m"})h+=","+std::string(n[i])+"_"+f;
     return h;
 }
 

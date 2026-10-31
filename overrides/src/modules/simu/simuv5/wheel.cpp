@@ -18,6 +18,7 @@
 
 #include <tgf.h>
 #include "sim.h"
+#include "school_tire_probe.h"
 #include <school_temperature.h>
 
 static const char *WheelSect[4] = {SECT_FRNTRGTWHEEL, SECT_FRNTLFTWHEEL, SECT_REARRGTWHEEL, SECT_REARLFTWHEEL};
@@ -791,12 +792,18 @@ void SimWheelUpdateForce(tCar *car, int index)
         Ft -=F;
     }
 
+    SchoolTireProbe* probe=schoolTireProbe(car->carElt->index,index);
+    if(probe){probe->valid=true;probe->alpha=sa;probe->sx=sx;probe->sy=sy;probe->load=wheel->forces.z;
+        probe->rawFt=Ft;probe->rawFn=Fn;probe->spin=wheel->spinVel;probe->dt=SimDeltaTime;
+        probe->vx=wheel->bodyVel.x;probe->vy=wheel->bodyVel.y;
+        probe->x=wheel->staticPos.x;probe->y=wheel->staticPos.y;}
     if ( !(car->features & FEAT_SLOWGRIP) )
     {
         FLOAT_RELAXATION2(Fn, wheel->preFn, 50.0f);
         FLOAT_RELAXATION2(Ft, wheel->preFt, 50.0f);
     }
 
+    if(probe){probe->usedFt=Ft;probe->usedFn=Fn;}
     wheel->relPos.az = waz;
 
     wheel->forces.x = Ft * CosA - Fn * SinA;

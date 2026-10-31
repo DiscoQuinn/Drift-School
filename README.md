@@ -39,5 +39,5 @@ Current recording candidate: see [v10 recording instructions and limits](build-n
 
 
 
-Current diagnostic candidate: **v15**, bounded player trim around leading-tire road direction during a slide, with fixed 80 C grip default. See [candidate notes](build-notes/v15-bounded-slide-trim.md). Windows build and runtime verification are tracked separately; compilation does not validate driving feel.
+Current diagnostic candidate: **v17**, bounded player trim around leading-tire road direction during a slide, with fixed 80 C grip default. See [candidate notes](build-notes/v17-tire-diagnostics.md). Windows build and runtime verification are tracked separately; compilation does not validate driving feel.
 

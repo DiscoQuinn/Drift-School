@@ -1,3 +1,2 @@
-Drift School v16 - isolated wheel-speed snap bypass
-Fixed80C; v15 steering retained. Test Settings toggles snap BYPASS/ORIGINAL.
-Experimental, runtime validation required.
+Drift School v17 - tire and drivetrain diagnostics
+Handling retained from V16; schema5 force-phase observations. Runtime validation required.
