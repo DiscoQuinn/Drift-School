@@ -574,6 +574,11 @@ void SimWheelUpdateRide(tCar *car, int index)
 void SimWheelUpdateForce(tCar *car, int index)
 {
     tWheel *wheel = &(car->wheel[index]);
+    if(car->carElt->_driverType==RM_DRV_HUMAN){
+        if(wheel->currentWear>=1.0)wheel->currentGripFactor=school::thermalGrip(wheel->Ttire,Tair,wheel->Topt);
+        wheel->currentWear=0;wheel->currentGraining=0;
+        if(wheel->currentPressure<=0)wheel->currentPressure=wheel->pressure;
+    }
     tdble axleFz = wheel->axleFz;
     tdble vt, v, v2, wrl; // wheel related velocity
     tdble Fn, Ft;
@@ -1117,9 +1122,11 @@ void SimWheelUpdateTire(tCar *car, int index)
 	wheel->currentPressure = wheel->Ttire / wheel->Tinit * wheel->pressure;
 
     // Wear
+    const bool schoolLifetime=car->carElt->_driverType==RM_DRV_HUMAN;
     double deltaWear = (wheel->currentPressure - SimAirPressure) * slip * wheelSpeed * SimDeltaTime * (energyMod + normalForce)
             * wheel->wearFactor * 0.00000000000009;
 
+    if(schoolLifetime)deltaWear=0;
     wheel->currentWear += deltaWear;
     if (wheel->currentWear > 1.0f)
         wheel->currentWear = 1.0f;
@@ -1141,6 +1148,8 @@ void SimWheelUpdateTire(tCar *car, int index)
     {
         wheel->currentGraining = 0.0f;
     }
+
+    if(schoolLifetime){wheel->currentWear=0;wheel->currentGraining=0;}
 
 	// Temperature window.
 	tdble di;
@@ -1192,8 +1201,8 @@ void SimWheelUpdateTire(tCar *car, int index)
 	// Simulate tire punctures. Drop the grip to a low %
 	// because metal-on-ground (ie. rim on road) contact
 	// still generates some traction, just not a lot.
-	if (wheel->currentWear >= 1.0 || (wheel->Ttire >= 473.14 &&
-        (car->carElt->_driverType!=RM_DRV_HUMAN || static_cast<int>(GfSchoolSetting(7))==0)))
+	if (!schoolLifetime && (wheel->currentWear >= 1.0 || (wheel->Ttire >= 473.14 &&
+        (car->carElt->_driverType!=RM_DRV_HUMAN || static_cast<int>(GfSchoolSetting(7))==0))))
 	{
 		if (isPunctured == false)
 		{
@@ -1227,7 +1236,7 @@ void SimWheelUpdateTire(tCar *car, int index)
 void SchoolRunTireRig(tCar* source) {
     if(!source || !source->wheel[0].trkPos.seg || source->carElt->index<0 || source->carElt->index>=256)return;
     const std::string dir=std::string(GfLocalDir())+"telemetry/";GfDirCreate(dir.c_str());
-    const std::string path=dir+"tow-carriage-v20.csv";
+    const std::string path=dir+"tow-carriage-v21.csv";
     FILE* out=std::fopen(path.c_str(),"w");if(!out)return;
     tCar* car=new tCar(*source);tCarElt* elt=new tCarElt(*source->carElt);car->carElt=elt;
     tCarCtrl ctrl=*source->ctrl;car->ctrl=&ctrl;
@@ -1235,7 +1244,7 @@ void SchoolRunTireRig(tCar* source) {
     SchoolTireProbe* probe=schoolTireProbe(elt->index,0);const SchoolTireProbe saved=*probe;
     tWheel& wheel=car->wheel[0];const double radius=50,speed=16.6666667;
     wheel.spinVel=speed/wheel.radius;wheel.preFt=wheel.preFn=0;
-    std::fprintf(out,"# V20 virtual tow carriage, 180 simulated seconds, dt=.002, circle center800/200 radius50m, speed60kmh. Prescribed hub motion/load, NOT physical load actuator or rendered carriage. Native road segment/surface lookup, tire force/heat/wear; isolated wheel torque integration I=wheel.I, no drivetrain. NORMAL thermal force evaluation independent of driving fixed-temp setting.\n");
+    std::fprintf(out,"# V21 virtual tow carriage, 180 simulated seconds, dt=.002, circle center800/200 radius50m, speed60kmh. Prescribed hub motion/load, NOT physical load actuator or rendered carriage. Native road segment/surface lookup, tire force/heat/wear; isolated wheel torque integration I=wheel.I, no drivetrain. NORMAL thermal force evaluation independent of driving fixed-temp setting; school wear/graining/failure disabled.\n");
     std::fprintf(out,"# inherited pressure_Pa=%.9g; initial_K=%.9g; wheel_I=%.9g; skill=%d; features=%d; overwrite output each run. Exploratory protocol; not matched lab validation.\n",double(wheel.currentPressure),double(wheel.Ttire),double(wheel.I),elt->_skillLevel,car->features);
     std::fprintf(out,"time_s,x_m,y_m,phase,angle_deg,camber_deg,load_request_N,load_actual_N,surface_mu,road_vx_m_s,road_vy_m_s,hub_torque_Nm,spin_before_rad_s,spin_after_rad_s,sx_native,Ft_N,Fn_N,temp_after_K,wear_after,grip_after\n");
     schoolRigForce=true;
