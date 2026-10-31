@@ -1,0 +1,8 @@
+# Tire-transition checkpoint05: exact relaxation macro RESOLVED
+Freshmain c673e7666cadd72c6954a02c53a78dd447c3d7b0 README/checkpoint04 reviewed. Exactpinned upstream664cbcb196cbacbdf96dbc38d9ce2029e47587aa src/libs/robottools/robottools.h lines50-56 definesFLOAT_RELAXATION2. Researchcopy preserved withGPLheader. Localupstream clone nowunder workspace pinned-source, not/tmp; still ephemeralbutreferenceexcerptdurable.
+
+Macro: tmp=target(raw); target=prev+rate*(target-prev)*.01f; prev=tmp(raw). At50, output=.5*currentRAW+.5*previousRAW. It is a TWO-TAP moving average, NOT first-order exponential state becauseprevstoresrawnotfiltered. NO dt or travel distance. Forforcecalls atfixed timestep this hashalf-stepgroupdelay andstepresponse50%firstsample/100%next, not50ms. Frequencyeffect scaleswithphysicsstep. Wheelrotationcallcanreceiveprevaluesmodifiedbyotherbranches/drivetrain, so notautomaticallypuretwo-tapwholewheelpipeline;inspectflowbeforeclaim.
+
+SLOWGRIP=true skipsFn/Ft macroentirely; hence this particular nativeforcefilter absentinrecordedruns. Enabling itwouldnotbeaphysicalrelaxationlengthmodel. DoNOT attach60msor50msclaimtoliteral50. Physicalrelaxationstates typicallyevolvedovertime/traveldistanceandneedcalibration/contacthandling; cannotreplacewitharbitraryforceaveragingandcallvalidatedcompliance.
+
+Thisresolveslongstandingauditgapandchangescandidateplan: eitherinstrument raw/effectivewheel forcesandstepIDs, oraddanexplicitoptionalresearchrelaxationmodelwithknownunits andcoupledtests; doNOTjustre-enablewholeSLOWGRIP or mislabelnative50as50ms. Differential/reflectedinertiasstillpending. No game/source/default changes/build.
