@@ -1,3 +1,3 @@
-Drift School v15 - experimental bounded slide trim
-Default: +/-5 degrees player trim, progressive 8-20 degree body-slip engagement, fixed 80 C grip.
-Not a physical caster model or a proven sustainable-drift boundary.
+Drift School v16 - isolated wheel-speed snap bypass
+Fixed80C; v15 steering retained. Test Settings toggles snap BYPASS/ORIGINAL.
+Experimental, runtime validation required.

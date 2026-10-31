@@ -900,7 +900,9 @@ void SimWheelUpdateRotation(tCar *car)
             tdble vt = wheel->bodyVel.x * cos(waz) + wheel->bodyVel.y * sin(waz);
             tdble wrl = wheel->spinVel * wheel->radius;
             tdble oldwrl = wheel->prespinVel * wheel->radius;
-            if( (vt-wrl)*(vt-oldwrl) < 0.0 ) {
+            // v16: isolate crossing overwrite; retain denominator and force-filter semantics.
+            const bool bypassSnap = car->carElt->_driverType == RM_DRV_HUMAN && GfSchoolAssistDisabled(1u<<14);
+            if( !bypassSnap && (vt-wrl)*(vt-oldwrl) < 0.0 ) {
                 wheel->spinVel = vt / wheel->radius;
             }
 

@@ -1037,7 +1037,7 @@ GfSleep(double seconds)
 }
 
 #include <atomic>
-static std::atomic<unsigned> schoolAssistMask{12287};
+static std::atomic<unsigned> schoolAssistMask{28671};
 unsigned GfSchoolAssistMask() { return schoolAssistMask.load(); }
 void GfSchoolAssistToggle(unsigned bit) { schoolAssistMask.fetch_xor(bit); }
 bool GfSchoolAssistDisabled(unsigned bit) { return (GfSchoolAssistMask() & bit) != 0; }
