@@ -1,2 +1,2 @@
-Drift School v19 - production tire-force rig
-Test Settings > Run tire rig / save CSV. Runtime validation required.
+Drift School v20 - computational road tow carriage
+180 simulated seconds; telemetry/tow-carriage-v20.csv. Runtime validation required.

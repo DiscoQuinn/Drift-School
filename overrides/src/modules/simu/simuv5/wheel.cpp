@@ -23,6 +23,7 @@
 #include <cstdio>
 #include <string>
 static thread_local bool schoolRigForce=false;
+static thread_local double schoolRigLoad=4000;
 
 static const char *WheelSect[4] = {SECT_FRNTRGTWHEEL, SECT_FRNTLFTWHEEL, SECT_REARRGTWHEEL, SECT_REARLFTWHEEL};
 static const char *SuspSect[4] = {SECT_FRNTRGTSUSP, SECT_FRNTLFTSUSP, SECT_REARRGTSUSP, SECT_REARLFTSUSP};
@@ -637,7 +638,7 @@ void SimWheelUpdateForce(tCar *car, int index)
         }
     }
 
-    if(schoolRigForce){wheel->forces.z=4000.0;wheel->state=0;}
+    if(schoolRigForce){wheel->forces.z=schoolRigLoad;wheel->state=0;}
     reaction_force = wheel->forces.z;
 
     // update wheel coord, center relative to GC
@@ -742,7 +743,7 @@ void SimWheelUpdateForce(tCar *car, int index)
     mu = wheel->mu * (wheel->lfMin + (wheel->lfMax - wheel->lfMin) * exp(wheel->lfK * wheel->forces.z / wheel->opLoad));
 
     // Temperature comparison overrides only the thermal multiplier.
-    const bool schoolHuman=car->carElt->_driverType==RM_DRV_HUMAN;
+    const bool schoolHuman=car->carElt->_driverType==RM_DRV_HUMAN && !schoolRigForce;
     const int tempMode=schoolHuman?static_cast<int>(GfSchoolSetting(7)):0;
     const double gripTemp=tempMode==1?GfSchoolSetting(8)+273.15:wheel->Ttire;
     double appliedThermal=1;
@@ -1220,46 +1221,43 @@ void SimWheelUpdateTire(tCar *car, int index)
 }
 
 
-/* Automated fixed-contact rig: calls the production force path on private copies. */
+
+/* Virtual tow carriage: prescribed circular hub path; native tire force/heat.
+   External hub torque integrates isolated wheel inertia, not full driveline. */
 void SchoolRunTireRig(tCar* source) {
-    if(!source || !source->wheel[0].trkPos.seg || !source->wheel[0].trkPos.seg->surface)return;
-    const std::string dir=std::string(GfLocalDir())+"telemetry/";
-    GfDirCreate(dir.c_str());
-    const std::string path=dir+"tire-rig-v19.csv";
-    FILE* out=std::fopen(path.c_str(),"w");
-    if(!out){GfLogError("Cannot open tire rig output\n");return;}
-    tCar* car=new tCar(*source);
-    tCarElt* elt=new tCarElt(*source->carElt);
-    car->carElt=elt;
+    if(!source || !source->wheel[0].trkPos.seg || source->carElt->index<0 || source->carElt->index>=256)return;
+    const std::string dir=std::string(GfLocalDir())+"telemetry/";GfDirCreate(dir.c_str());
+    const std::string path=dir+"tow-carriage-v20.csv";
+    FILE* out=std::fopen(path.c_str(),"w");if(!out)return;
+    tCar* car=new tCar(*source);tCarElt* elt=new tCarElt(*source->carElt);car->carElt=elt;
     tCarCtrl ctrl=*source->ctrl;car->ctrl=&ctrl;
-    const tWheel original=car->wheel[0];
     const double oldDt=SimDeltaTime;SimDeltaTime=.002;
-    const SchoolTireProbe saved=*schoolTireProbe(elt->index,0);
-    std::fprintf(out,"# V19 production SimWheelUpdateForce fixed-contact rig; dt=.002; Fz=4000N; Vx=16.6666667m/s; surface and tire configuration inherited; fixed current grip state; no chassis/drivetrain integration\n");
-    std::fprintf(out,"# Protocol0: 2deg 1Hz sine; protocol1: -15..15deg ramp; protocol2: prescribed drive-slip .5->0->.5 at6deg. Only protocol0 excitation/load/speed match documented Malaga baseline. Temperature/pressure/surface NOT matched; not a direct validation.\n");
-    std::fprintf(out,"# inherited pressure_Pa=%.9g; tire_K=%.9g; fixed_grip_C=%.9g; temp_mode=%.9g; features=%d; mask=%u\n",double(original.currentPressure),double(original.Ttire),GfSchoolSetting(8),GfSchoolSetting(7),car->features,GfSchoolAssistMask());
-    std::fprintf(out,"protocol,time_s,alpha_requested_deg,drive_slip_requested,vx_m_s,vy_m_s,tread_m_s,Fz_N,alpha_actual_rad,sx_native,Ft_N,Fn_N\n");
+    SchoolTireProbe* probe=schoolTireProbe(elt->index,0);const SchoolTireProbe saved=*probe;
+    tWheel& wheel=car->wheel[0];const double radius=50,speed=16.6666667;
+    wheel.spinVel=speed/wheel.radius;wheel.preFt=wheel.preFn=0;
+    std::fprintf(out,"# V20 virtual tow carriage, 180 simulated seconds, dt=.002, circle center800/200 radius50m, speed60kmh. Prescribed hub motion/load, NOT physical load actuator or rendered carriage. Native road segment/surface lookup, tire force/heat/wear; isolated wheel torque integration I=wheel.I, no drivetrain. NORMAL thermal force evaluation independent of driving fixed-temp setting.\n");
+    std::fprintf(out,"# inherited pressure_Pa=%.9g; initial_K=%.9g; wheel_I=%.9g; skill=%d; features=%d; overwrite output each run. Exploratory protocol; not matched lab validation.\n",double(wheel.currentPressure),double(wheel.Ttire),double(wheel.I),elt->_skillLevel,car->features);
+    std::fprintf(out,"time_s,x_m,y_m,phase,angle_deg,camber_deg,load_request_N,load_actual_N,surface_mu,road_vx_m_s,road_vy_m_s,hub_torque_Nm,spin_before_rad_s,spin_after_rad_s,sx_native,Ft_N,Fn_N,temp_after_K,wear_after,grip_after\n");
     schoolRigForce=true;
-    for(int test=0;test<3;++test){
-        car->wheel[0]=original;
-        for(int step=0;step<=1500;++step){
-            const double time=step*.002;
-            const double angle=test==0?2*sin(2*PI*time):(test==1?-15+10*time:6);
-            const double slip=test==2?(time<1||time>=2?.5:0):0;
-            tWheel& wheel=car->wheel[0];
-            wheel.steer=-wheel.staticPos.az;
-            wheel.bodyVel.x=16.6666667;
-            wheel.bodyVel.y=16.6666667*tan(angle*PI/180);
-            wheel.spinVel=16.6666667*(1+slip)/wheel.radius;
-            wheel.Ttire=original.Ttire;wheel.currentGripFactor=original.currentGripFactor;
-            wheel.currentWear=original.currentWear;wheel.currentGraining=original.currentGraining;
-            SimWheelUpdateForce(car,0);
-            const SchoolTireProbe* p=schoolTireProbe(elt->index,0);
-            std::fprintf(out,"%d,%.6f,%.6f,%.6f,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g\n",test,time,angle,slip,double(wheel.bodyVel.x),double(wheel.bodyVel.y),double(wheel.spinVel*wheel.radius),double(p->load),double(p->alpha),double(p->sx),double(p->usedFt),double(p->usedFn));
-        }
+    for(int step=0;step<=90000;++step){
+        const double time=step*.002,theta=speed*time/radius;
+        const double x=800+radius*cos(theta),y=200+radius*sin(theta);
+        RtTrackGlobal2Local(wheel.trkPos.seg,x,y,&wheel.trkPos,TR_LPOS_MAIN);
+        if(!wheel.trkPos.seg || !wheel.trkPos.seg->surface){std::fprintf(out,"# aborted missing surface\n");break;}
+        const int phase=int(time/30);
+        const double angle=phase==0?0:(phase==1?2*sin(2*PI*time):(phase==2?8:(phase==3?6:(phase==4?6:0))));
+        const double camber=phase==4?3*sin(2*PI*time/10):0;
+        schoolRigLoad=phase==4?4000+1000*sin(2*PI*time/5):4000;
+        wheel.staticPos.ax=camber*PI/180;wheel.staticPos.ay=0;
+        wheel.steer=-wheel.staticPos.az;
+        wheel.bodyVel.x=speed*cos(angle*PI/180);wheel.bodyVel.y=speed*sin(angle*PI/180);
+        const double torque=phase==3?(fmod(time,10)<5?1800:-150):0;
+        const double before=wheel.spinVel;
+        SimWheelUpdateForce(car,0);
+        wheel.spinVel+=SimDeltaTime*(torque-wheel.spinTq)/wheel.I;
+        if(!std::isfinite(wheel.spinVel)||!std::isfinite(wheel.Ttire)){std::fprintf(out,"# aborted nonfinite state\n");break;}
+        std::fprintf(out,"%.6f,%.6f,%.6f,%d,%.6f,%.6f,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g\n",time,x,y,phase,angle,camber,schoolRigLoad,double(probe->load),double(wheel.trkPos.seg->surface->kFriction),double(wheel.bodyVel.x),double(wheel.bodyVel.y),torque,before,double(wheel.spinVel),double(probe->sx),double(probe->usedFt),double(probe->usedFn),double(wheel.Ttire),double(wheel.currentWear),double(wheel.currentGripFactor));
     }
-    schoolRigForce=false;SimDeltaTime=oldDt;
-    *schoolTireProbe(elt->index,0)=saved;
-    delete elt;delete car;std::fclose(out);
-    GfLogInfo("Tire rig saved %s\n",path.c_str());
+    schoolRigForce=false;schoolRigLoad=4000;SimDeltaTime=oldDt;*probe=saved;
+    delete elt;delete car;std::fclose(out);GfLogInfo("Tow carriage saved %s\n",path.c_str());
 }

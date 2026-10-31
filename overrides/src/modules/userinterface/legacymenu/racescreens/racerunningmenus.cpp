@@ -812,7 +812,7 @@ RmScreenInit()
     }
     schoolTelemetryButton=GfuiButtonCreate(schoolSettingsScreen,"",GFUI_FONT_SMALL_C,290,115,325,GFUI_ALIGN_HL,GFUI_MOUSE_UP,reinterpret_cast<void*>(static_cast<size_t>(12)),schoolToggleAssist,nullptr,nullptr,nullptr);
     schoolViewButton=GfuiButtonCreate(schoolSettingsScreen,"",GFUI_FONT_SMALL_C,290,80,325,GFUI_ALIGN_HL,GFUI_MOUSE_UP,reinterpret_cast<void*>(static_cast<size_t>(13)),schoolToggleAssist,nullptr,nullptr,nullptr);
-    GfuiButtonCreate(schoolSettingsScreen,"Run tire rig / save CSV",GFUI_FONT_SMALL_C,12,140,255,GFUI_ALIGN_HL,GFUI_MOUSE_UP,nullptr,schoolRunRig,nullptr,nullptr,nullptr);
+    GfuiButtonCreate(schoolSettingsScreen,"Run tow carriage / save CSV",GFUI_FONT_SMALL_C,12,140,255,GFUI_ALIGN_HL,GFUI_MOUSE_UP,nullptr,schoolRunRig,nullptr,nullptr,nullptr);
     schoolDiffButton=GfuiButtonCreate(schoolSettingsScreen,"",GFUI_FONT_SMALL_C,12,70,255,GFUI_ALIGN_HL,GFUI_MOUSE_UP,nullptr,schoolCycleDiff,nullptr,nullptr,nullptr);
     schoolSnapButton=GfuiButtonCreate(schoolSettingsScreen,"",GFUI_FONT_SMALL_C,12,105,255,GFUI_ALIGN_HL,GFUI_MOUSE_UP,reinterpret_cast<void*>(static_cast<size_t>(14)),schoolToggleAssist,nullptr,nullptr,nullptr);
     schoolRefreshAssists();
