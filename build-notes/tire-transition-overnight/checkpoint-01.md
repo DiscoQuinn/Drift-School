@@ -1,0 +1,10 @@
+# Tire-transition overnight checkpoint01 — Oct31
+Freshmain 72175dce40f71ecc560416e0d6453b744fc84c19 README/final25 reviewed. No game/source/default changes/builds. Pinned upstream clone obtained; exact header search still downloading blobs, relaxation macro NOT resolved. Avoid claiming 50 is a time constant.
+
+Latest V16 run1793430057-5 new analysis: screening negative-angle15-45deg, speed>50km/h, fullthrottle at yaw crossing found8 positive->nonpositive yaw-rate crossings (not8 confirmed failed drifts). Events sim_s2288.492,2320.602,2348.062,2361.672,2368.092,2370.362,2378.722,2382.882. Must classify subsequent maintenance/unwind/snap and compare both directions; screen alone not outcome count.
+
+Strong relatively steady-load example2320.30->2320.90: fullthrottle throughout sampledrows; body/travel angle-36.37->-19.99deg,yaw+28.79->-81.97deg/s,speed61.80->67.77km/h. Front bodyFy sum3215->-4073N, rear4122->2631N. Axle Fz front5720->6241N(+9.1%),rear7875->7543N(-4.2%). Aroundcrossing2320.45->2320.75frontload5771->6012(+4.2%) whilefrontFy2772->-70;rearload7836->7678(-2.0%),rearFy3662->3443. Thus this reversal does not require massive axle load swing at sampled times; force direction/slip change matters. Does NOT distinguish steering versus tirecurve yet; must rotateforcesinto wheel frame and reconstruct slip, normalizebyFz. BodyFy change alone not a tire friction coefficient change or exactyaw moment.
+
+Contrast2347.76->2348.36: angle-17.44->-4.28,yaw+43.9->-26.12, speed83.55->88.59. Largefront/rearloadredistribution7021/7088->5600/8690N. Throttle0->1. This may be controlled unwind rather than runaway opposite transition; needs longerlookahead. Avoid pooling allzeroyawcrossings as defects. Latest raw remains Library libfile_5f0ac2cedd488191b41b643cf5265cbf,localuploadavailable.
+
+Next: reproducible per-wheel slip/force/load extraction script + classify successfulunwindversussnap for matchedspeed/angle; exactmacro anddifferential sources; durableprimaryevidence. Implementation onlyafter08:12Pacific. No assistantplaytest.
