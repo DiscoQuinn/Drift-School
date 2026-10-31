@@ -1,0 +1,15 @@
+# Tire-transition checkpoint07: v17 implementation specification
+Freshmain debbc7f1822a8de58672a567d96cb653051579d2 README/checkpoint06 and currentschool_capture.h/school_log_format.h/school_log_panel.h/wheel.cpp/simu.cpp reviewed. No game changes/build before08:12.
+
+Decision: instrumentation-only candidate, no arbitrary tire relaxation or curve retune. Native50is2tap, not calibrated physicalcompliance. LogsdemonstratemultiplecatchmechanismsandpossibleLSDcoastbehavior but no justifiedstreettireparameters. Userauthorizedinstrumentationfallback. Keepv16mask28671/fixed80/steering/suspension/mass.
+
+Implementationlayout forfinalpass:
+1 new simuv5/school_tire_probe.h with inline function returning staticpercar[256]probe storage, shared acrosswheel.cpp/simu.cpptranslationunits in samephysicsmodule; C++11legalinline-localstatic. Rangecheckindex. Store4wheelarrays with validity/forcephase; initialize/rewriteeverywheelforcecall, no heap or physicsmutation.
+2 wheel.cpp includeprobeheader; afterrawFt/Fnallocation BEFOREconditionalnativefilter snapshotwaz,vt,sa,sx,sy,Fz,Ft_raw,Fn_raw,spin_at_force,bodyvelx/y,staticleverarmx/y. Afterfilter saveFt/Fnused. Snapshotbodyvx/vy/yawrate andSimDeltaTime atsameforcephase. Storetimestamp/step? GlobalstepcounterincrementonceperSimUpdate/SingleCar beforewheelpasses, timestampcurrentTime knownonlyentry. Ensurebothpaths. Ifstepcountertoo invasive useforce_dt andexplicit'last force pass'phasevalid;doNOTclaimuniquephaseIDswithoutimplementing.
+3 school_capture.h appendonlycolumns AFTERexisting162: actualrear diff type/lockInputTq/dSlipMax,trans.curI,effectivemass/fuel; perwheelprobe validity,forcephasevx/vy/yaw,alpha/sx/Ft/Fnraw/used,Fz,spinforce,spinpostrotation,staticx/y. Derivedrawslipvalues neednativegame-signsxexplicitheader. Distinguishforcephaseloadfromolderpubrow. Recordcartypefeaturesandphysicsdt. No fake contactpatchstate.
+4 school_log_format.h matchingappendcolumns, noorderchangetoexisting162. Recordinglabelv17/schema5 filenamesdrift-v17. Metadata explain newfields/forceversuspoststep/bodyrowmix/nativefiltersemantics. Existingv15controlsemanticsstillvalid, labelhistoricalnotcurrentbuild. BuildstatusupdateandREADMEpointer.
+5 Testcolumn/rowcount viaC++standalone existingtests wherepossible; checkhelperindexbounds andstaleprobevalid reset; compileWindowsCI. Recordsourcechangesandvalidationcandidatenotes. No newauto.
+
+Testingneed: samecourse/direction/gear,fullthrottlecatchesversuslift/unwind; comparepeakFy/Fzandmoments withsimultaneouswheelphase, diffbranchandpre/postspin. NewbuildshouldfeellikeV16; explicitlynotclaimimprovedfloat. Lateroptionalrelaxationrequiresdistance/timeunits,contactreset,sign-crossing/energy/dt/coupledharness andactualtiredata. Publishinginstrumentationfirstisnotfinalhandlingfix.
+
+Remainingovernightdeliverable: readable concise findings chart/report with normalizedforcefullthrottlevslift andexactmacrofinding. Datasetmanifestnew4uniqueplusduplicateLibraryIDs durableprompt, needrepojsonwhenfinal. Noassistantplaytesting.
