@@ -1,0 +1,11 @@
+# Curve-comparison checkpoint02
+Fresh main c0348dadd7d6ae172ccdae4acb3a62a807f8993b; README/checkpoint01/current wheel.cpp reviewed. No handling/build change.
+Added reproducible curve_shape.py CSV generator for common-scale combined-slip families; explicitly not full effective force. Load/skill/axis scales still require full recovery. Current code defaults lfMin.8 lfMax1.6 (clamped <=.9/>=1.1 respectively), axis factors1, lfK=log((1-lfMin)/(lfMax-lfMin)). These are defaults, not yet established effective values. Separate thermal 'lateral mu heat factor'.5 is NOT LatMuFactor: avoid confusing them.
+
+Numerical shape audit Ca15/R.5/E.7: peak s approximately0.22257 (dense numerical sweep; pure-lateral peak approximately12.86deg, normalized magnitude1; s1 magnitude.81979), finite lateral slip uses sin(alpha) rather than alpha. Pure lateral curve must use that transformation. Do not infer real drift angle from peak tire slip angle. Curve uses aggregate slip and direction allocation; common shape by itself no proof of transient realism.
+
+KIT source search now confirms archive only1.8MB, publication2025-04-15, MD5 8fe6695d591f944d0abcd97af3039c8b; raw host still times out. Full search result accessible at https://www.radar-service.eu/radar/en/dataset/p0rr2jc5wmf0drf8.Tire%25E2%2580%2599s%2Bforce%2Btransmission%2Bcharacteristic%2Bdry%2Basphalt%2Bmeasured%2Binner%2Bdrum%2Btest%2Bbench%2BKIT . Try direct public page/download via normal HTTP, not access-control bypass. Archive not recovered.
+
+Important dataset caution: related https://doi.org/10.21950/DCVHT6 (2025-01-22; related paper2022 doi10.1016/j.ymssp.2021.108586) has1/7/14degree spreadsheets whose documented columns are time and MICROSTRAIN, not force. Do not mistake strain-versus-time for force-slip curves. CYZEAH may likewise be strain data; inspect columns before selecting it for force comparison. Final deliverable may need explicitly digitized primary published force graphs if raw unavailable. Do not substitute another simulator curve for real measurements.
+
+Next: prioritize obtaining measured numerical points and tire/test conditions over more dataset searches; complete chart by final iteration even if report must clearly separate available game curve from missing measured overlays.
