@@ -1,2 +1,2 @@
-Drift School v17 - tire and drivetrain diagnostics
-Handling retained from V16; schema5 force-phase observations. Runtime validation required.
+Drift School v18 - rear differential comparison
+OPEN / original LSD / LOCKED. Default LSD; tire handling unchanged. Runtime validation required.
