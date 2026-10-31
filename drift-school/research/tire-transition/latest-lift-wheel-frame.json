@@ -1,0 +1,198 @@
+[
+  {
+    "sim_s": 328.504,
+    "wheels": {
+      "FR": {
+        "valid_forward": true,
+        "along": 24.681583089285432,
+        "cross": -4.812052112841197,
+        "alpha_deg": -11.032293347709487,
+        "kappa_drive_positive": -0.00031128835041249064,
+        "Fx_wheel_N": -12.334767881615619,
+        "Fy_wheel_N": 6354.145600864966,
+        "Fz_N": 5088.1797,
+        "Fy_over_Fz": 1.2488052654400092
+      },
+      "FL": {
+        "valid_forward": true,
+        "along": 23.10056376193319,
+        "cross": -4.9681862254608555,
+        "alpha_deg": -12.137590289928598,
+        "kappa_drive_positive": 0.0006638902073931497,
+        "Fx_wheel_N": 6.495436173031692,
+        "Fy_wheel_N": 1956.1438928962823,
+        "Fz_N": 1084.5306,
+        "Fy_over_Fz": 1.8036779164149745
+      },
+      "RR": {
+        "valid_forward": true,
+        "along": 24.4229,
+        "cross": -8.5153,
+        "alpha_deg": -19.22164447143055,
+        "kappa_drive_positive": 0.23398122254113973,
+        "Fx_wheel_N": 3837.709,
+        "Fy_wheel_N": 5413.4888,
+        "Fz_N": 5851.6729,
+        "Fy_over_Fz": 0.9251181486921459
+      },
+      "RL": {
+        "valid_forward": true,
+        "along": 22.9089,
+        "cross": -8.5153,
+        "alpha_deg": -20.39023627527461,
+        "kappa_drive_positive": 0.522530544897398,
+        "Fx_wheel_N": 2524.3933,
+        "Fy_wheel_N": 1686.5846,
+        "Fz_N": 2220.5898,
+        "Fy_over_Fz": 0.7595210065361914
+      }
+    }
+  },
+  {
+    "sim_s": 328.754,
+    "wheels": {
+      "FR": {
+        "valid_forward": true,
+        "along": 24.99524923800572,
+        "cross": -2.3402157550052065,
+        "alpha_deg": -5.34880615740249,
+        "kappa_drive_positive": 0.00034209548834093073,
+        "Fx_wheel_N": 37.09504818720143,
+        "Fy_wheel_N": 5706.582829609752,
+        "Fz_N": 5259.4438,
+        "Fy_over_Fz": 1.085016409835913
+      },
+      "FL": {
+        "valid_forward": true,
+        "along": 23.170062936582017,
+        "cross": -3.2972739186831586,
+        "alpha_deg": -8.099238064519385,
+        "kappa_drive_positive": 1.886328143258925e-05,
+        "Fx_wheel_N": 0.3997415579236758,
+        "Fy_wheel_N": 2172.3150319358506,
+        "Fz_N": 1276.4591,
+        "Fy_over_Fz": 1.7018289359493386
+      },
+      "RR": {
+        "valid_forward": true,
+        "along": 23.219,
+        "cross": -12.5814,
+        "alpha_deg": -28.45140200079179,
+        "kappa_drive_positive": 0.09323829622292085,
+        "Fx_wheel_N": 1229.8202,
+        "Fy_wheel_N": 6139.2114,
+        "Fz_N": 5608.3877,
+        "Fy_over_Fz": 1.0946481820434775
+      },
+      "RL": {
+        "valid_forward": true,
+        "along": 21.4297,
+        "cross": -12.5814,
+        "alpha_deg": -30.417241108923523,
+        "kappa_drive_positive": 0.4281674498476413,
+        "Fx_wheel_N": 1808.2717,
+        "Fy_wheel_N": 2103.802,
+        "Fz_N": 1998.801,
+        "Fy_over_Fz": 1.0525319929297614
+      }
+    }
+  },
+  {
+    "sim_s": 329.004,
+    "wheels": {
+      "FR": {
+        "valid_forward": true,
+        "along": 24.064184216220042,
+        "cross": -1.4284958690266318,
+        "alpha_deg": -3.397200094210887,
+        "kappa_drive_positive": 0.0002832335274164647,
+        "Fx_wheel_N": 50.14727861018696,
+        "Fy_wheel_N": 4583.594039497766,
+        "Fz_N": 5269.9058,
+        "Fy_over_Fz": 0.8697677365500093
+      },
+      "FL": {
+        "valid_forward": true,
+        "along": 23.211303930759776,
+        "cross": -2.6977475482142044,
+        "alpha_deg": -6.629491440949484,
+        "kappa_drive_positive": -0.00030174654472962873,
+        "Fx_wheel_N": -6.878783524481378,
+        "Fy_wheel_N": 2239.3427725060365,
+        "Fz_N": 1389.4902,
+        "Fy_over_Fz": 1.611629051076457
+      },
+      "RR": {
+        "valid_forward": true,
+        "along": 20.7625,
+        "cross": -13.6757,
+        "alpha_deg": -33.37182092498238,
+        "kappa_drive_positive": 0.02015171583383513,
+        "Fx_wheel_N": 231.1329,
+        "Fy_wheel_N": 5976.6938,
+        "Fz_N": 5421.5439,
+        "Fy_over_Fz": 1.102397012777117
+      },
+      "RL": {
+        "valid_forward": true,
+        "along": 19.9278,
+        "cross": -13.6757,
+        "alpha_deg": -34.46034486434635,
+        "kappa_drive_positive": 0.05300133481869551,
+        "Fx_wheel_N": 263.1874,
+        "Fy_wheel_N": 2735.2012,
+        "Fz_N": 1900.8146,
+        "Fy_over_Fz": 1.4389626426480522
+      }
+    }
+  },
+  {
+    "sim_s": 329.254,
+    "wheels": {
+      "FR": {
+        "valid_forward": true,
+        "along": 23.37939227881023,
+        "cross": -0.24994560109890784,
+        "alpha_deg": -0.6125173110207609,
+        "kappa_drive_positive": 0.0001414802040328675,
+        "Fx_wheel_N": 21.44505517549254,
+        "Fy_wheel_N": 926.4333576606468,
+        "Fz_N": 4488.4561,
+        "Fy_over_Fz": 0.20640356884868424
+      },
+      "FL": {
+        "valid_forward": true,
+        "along": 24.337133000263155,
+        "cross": -0.7177627585086839,
+        "alpha_deg": -1.6893057793603945,
+        "kappa_drive_positive": -0.0030830665330358743,
+        "Fx_wheel_N": -151.79080290848867,
+        "Fy_wheel_N": 1173.3293654566078,
+        "Fz_N": 1712.599,
+        "Fy_over_Fz": 0.6851162271241591
+      },
+      "RR": {
+        "valid_forward": true,
+        "along": 20.4617,
+        "cross": -9.496,
+        "alpha_deg": -24.895380988671384,
+        "kappa_drive_positive": 0.25913780379929324,
+        "Fx_wheel_N": 3059.4417,
+        "Fy_wheel_N": 5008.0146,
+        "Fz_N": 5172.3706,
+        "Fy_over_Fz": 0.9682242413178979
+      },
+      "RL": {
+        "valid_forward": true,
+        "along": 21.5259,
+        "cross": -9.496,
+        "alpha_deg": -23.80433799000774,
+        "kappa_drive_positive": 0.229049656460357,
+        "Fx_wheel_N": 1768.8805,
+        "Fy_wheel_N": 3151.0342,
+        "Fz_N": 2633.3179,
+        "Fy_over_Fz": 1.1966022788209505
+      }
+    }
+  }
+]
