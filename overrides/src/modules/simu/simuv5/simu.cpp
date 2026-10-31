@@ -28,6 +28,7 @@
 
 #include "sim.h"
 #include "school_capture.h"
+void SchoolRunTireRig(tCar*);
 
 tCar   *SimCarTable = 0;
 
@@ -580,6 +581,9 @@ SimUpdate(tSituation *s, double deltaTime)
     {
         car = &(SimCarTable[ncar]);
         carElt = car->carElt;
+        if(carElt->_driverType==RM_DRV_HUMAN && GfSchoolSetting(10)>0.5){
+            GfSchoolSettingAdjust(10,-1);SchoolRunTireRig(car);
+        }
 
         if (carElt->_state & RM_CAR_STATE_NO_SIMU)
         {

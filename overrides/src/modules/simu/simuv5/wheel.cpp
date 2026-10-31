@@ -20,6 +20,9 @@
 #include "sim.h"
 #include "school_tire_probe.h"
 #include <school_temperature.h>
+#include <cstdio>
+#include <string>
+static thread_local bool schoolRigForce=false;
 
 static const char *WheelSect[4] = {SECT_FRNTRGTWHEEL, SECT_FRNTLFTWHEEL, SECT_REARRGTWHEEL, SECT_REARLFTWHEEL};
 static const char *SuspSect[4] = {SECT_FRNTRGTSUSP, SECT_FRNTLFTSUSP, SECT_REARRGTSUSP, SECT_REARLFTSUSP};
@@ -634,6 +637,7 @@ void SimWheelUpdateForce(tCar *car, int index)
         }
     }
 
+    if(schoolRigForce){wheel->forces.z=4000.0;wheel->state=0;}
     reaction_force = wheel->forces.z;
 
     // update wheel coord, center relative to GC
@@ -1215,3 +1219,47 @@ void SimWheelUpdateTire(tCar *car, int index)
                   wheel->currentGripFactor, wheel->Ttire, wheel->currentGraining, wheel->currentWear, car->carElt->_tyreT_opt(index));
 }
 
+
+/* Automated fixed-contact rig: calls the production force path on private copies. */
+void SchoolRunTireRig(tCar* source) {
+    if(!source || !source->wheel[0].trkPos.seg || !source->wheel[0].trkPos.seg->surface)return;
+    const std::string dir=std::string(GfLocalDir())+"telemetry/";
+    GfDirCreate(dir.c_str());
+    const std::string path=dir+"tire-rig-v19.csv";
+    FILE* out=std::fopen(path.c_str(),"w");
+    if(!out){GfLogError("Cannot open tire rig output\n");return;}
+    tCar* car=new tCar(*source);
+    tCarElt* elt=new tCarElt(*source->carElt);
+    car->carElt=elt;
+    tCarCtrl ctrl=*source->ctrl;car->ctrl=&ctrl;
+    const tWheel original=car->wheel[0];
+    const double oldDt=SimDeltaTime;SimDeltaTime=.002;
+    const SchoolTireProbe saved=*schoolTireProbe(elt->index,0);
+    std::fprintf(out,"# V19 production SimWheelUpdateForce fixed-contact rig; dt=.002; Fz=4000N; Vx=16.6666667m/s; surface and tire configuration inherited; fixed current grip state; no chassis/drivetrain integration\n");
+    std::fprintf(out,"# Protocol0: 2deg 1Hz sine; protocol1: -15..15deg ramp; protocol2: prescribed drive-slip .5->0->.5 at6deg. Only protocol0 excitation/load/speed match documented Malaga baseline. Temperature/pressure/surface NOT matched; not a direct validation.\n");
+    std::fprintf(out,"# inherited pressure_Pa=%.9g; tire_K=%.9g; fixed_grip_C=%.9g; temp_mode=%.9g; features=%d; mask=%u\n",double(original.currentPressure),double(original.Ttire),GfSchoolSetting(8),GfSchoolSetting(7),car->features,GfSchoolAssistMask());
+    std::fprintf(out,"protocol,time_s,alpha_requested_deg,drive_slip_requested,vx_m_s,vy_m_s,tread_m_s,Fz_N,alpha_actual_rad,sx_native,Ft_N,Fn_N\n");
+    schoolRigForce=true;
+    for(int test=0;test<3;++test){
+        car->wheel[0]=original;
+        for(int step=0;step<=1500;++step){
+            const double time=step*.002;
+            const double angle=test==0?2*sin(2*PI*time):(test==1?-15+10*time:6);
+            const double slip=test==2?(time<1||time>=2?.5:0):0;
+            tWheel& wheel=car->wheel[0];
+            wheel.steer=-wheel.staticPos.az;
+            wheel.bodyVel.x=16.6666667;
+            wheel.bodyVel.y=16.6666667*tan(angle*PI/180);
+            wheel.spinVel=16.6666667*(1+slip)/wheel.radius;
+            wheel.Ttire=original.Ttire;wheel.currentGripFactor=original.currentGripFactor;
+            wheel.currentWear=original.currentWear;wheel.currentGraining=original.currentGraining;
+            SimWheelUpdateForce(car,0);
+            const SchoolTireProbe* p=schoolTireProbe(elt->index,0);
+            std::fprintf(out,"%d,%.6f,%.6f,%.6f,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g\n",test,time,angle,slip,double(wheel.bodyVel.x),double(wheel.bodyVel.y),double(wheel.spinVel*wheel.radius),double(p->load),double(p->alpha),double(p->sx),double(p->usedFt),double(p->usedFn));
+        }
+    }
+    schoolRigForce=false;SimDeltaTime=oldDt;
+    *schoolTireProbe(elt->index,0)=saved;
+    delete elt;delete car;std::fclose(out);
+    GfLogInfo("Tire rig saved %s\n",path.c_str());
+}

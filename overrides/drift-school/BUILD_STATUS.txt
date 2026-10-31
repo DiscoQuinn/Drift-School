@@ -1,2 +1,2 @@
-Drift School v18 - rear differential comparison
-OPEN / original LSD / LOCKED. Default LSD; tire handling unchanged. Runtime validation required.
+Drift School v19 - production tire-force rig
+Test Settings > Run tire rig / save CSV. Runtime validation required.
