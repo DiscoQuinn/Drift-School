@@ -44,3 +44,5 @@ Current diagnostic candidate: **v17**, bounded player trim around leading-tire r
 Current candidate: **V22 Car Workshop**. Eight tabs edit existing native parameters, with baseline comparisons and XML presets. See [workshop instructions and limitations](build-notes/v22-car-workshop.md).
 
 Current candidate: **V23 native Car Workshop executable**. Workshop launches the bundled desktop app; eight tabs, comparisons and direct preset saving. See [native workshop instructions](build-notes/v23-native-workshop.md). Supersedes V22 browser editor.
+
+Current driving candidate: **V24 continuous steering comparison**. Default NEW uses one driver-offset rule across all drift angles. Stop and use Test Settings > Steering for V23 ORIGINAL / NEW CONTINUOUS / DIRECT. See [V24 instructions and limits](build-notes/v24-continuous-steering.md). Tire and drivetrain settings retained.

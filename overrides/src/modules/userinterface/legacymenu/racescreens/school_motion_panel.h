@@ -99,7 +99,8 @@ static void schoolDrawMotionPanel(const tCarElt* car) {
         glDisable(GL_TEXTURE_2D);glColor4f(.025f,.035f,.055f,.98f);
         glBegin(GL_QUADS);glVertex2f(382,258);glVertex2f(638,258);glVertex2f(638,309);glVertex2f(382,309);glEnd();
         char diag[96];
-        snprintf(diag,sizeof(diag),"Slide %.0f%% / trim %+.1f deg",100*GfSchoolSteeringDiagnostic(6),GfSchoolSteeringDiagnostic(7));
+        if(static_cast<int>(GfSchoolSetting(11))==0)snprintf(diag,sizeof(diag),"V23 slide %.0f%% / trim %+.1f",100*GfSchoolSteeringDiagnostic(6),GfSchoolSteeringDiagnostic(7));
+        else snprintf(diag,sizeof(diag),"%s offset %+.1f deg",static_cast<int>(GfSchoolSetting(11))==2?"DIRECT":"NEW",GfSchoolSteeringDetail(2));
         GfuiDrawString(diag,white,GFUI_FONT_SMALL_C,392,294);
         snprintf(diag,sizeof(diag),"Cmd %+.1f / aim %+.1f deg",GfSchoolSteeringDiagnostic(3),GfSchoolSteeringDiagnostic(2));
         GfuiDrawString(diag,white,GFUI_FONT_SMALL_C,392,279);
@@ -110,5 +111,3 @@ static void schoolDrawMotionPanel(const tCarElt* car) {
     }
     glMatrixMode(GL_MODELVIEW);glPopMatrix();glPopAttrib();
 }
-
-

@@ -1034,6 +1034,8 @@ TGF_API double GfSchoolSetting(unsigned index);
 TGF_API void GfSchoolSettingAdjust(unsigned index, double delta);
 TGF_API void GfSchoolSteeringRecord(double road,double hand,double target,double angle,double rate,double input,double blend,double trim);
 TGF_API double GfSchoolSteeringDiagnostic(unsigned index);
+TGF_API void GfSchoolSteeringDetailsRecord(double mode,double requested,double offset,double baseline,double unclipped,double clip,double limited,double valid);
+TGF_API double GfSchoolSteeringDetail(unsigned index);
 TGF_API unsigned GfSchoolAssistMask();
 TGF_API void GfSchoolAssistToggle(unsigned bit);
 TGF_API bool GfSchoolAssistDisabled(unsigned bit);
@@ -1046,5 +1048,3 @@ TGF_API unsigned GfSchoolTraceDropped();
 TGF_API void GfSchoolReserveControls(const int* keys,unsigned keyCount,const int* buttons,unsigned buttonCount);
 TGF_API bool GfSchoolControlReserved(bool keyboard,int value);
 #endif /* __TGF__H__ */
-
-

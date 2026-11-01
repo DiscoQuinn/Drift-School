@@ -1042,12 +1042,12 @@ unsigned GfSchoolAssistMask() { return schoolAssistMask.load(); }
 void GfSchoolAssistToggle(unsigned bit) { schoolAssistMask.fetch_xor(bit); }
 bool GfSchoolAssistDisabled(unsigned bit) { return (GfSchoolAssistMask() & bit) != 0; }
 
-static std::atomic<double> schoolSettings[11] = {{1.0}, {60.0}, {5.0}, {180.0}, {360.0}, {1.0}, {25.0}, {1.0}, {80.0}, {1.0}, {0.0}};
-static const double schoolMin[11] = {0,20,0,10,10,0,5,0,0,0,0};
-static const double schoolMax[11] = {4,500,15,1440,1440,1,100,2,160,2,1};
-double GfSchoolSetting(unsigned i) { return i<11 ? schoolSettings[i].load() : 0; }
+static std::atomic<double> schoolSettings[12] = {{1.0}, {60.0}, {5.0}, {180.0}, {360.0}, {1.0}, {25.0}, {1.0}, {80.0}, {1.0}, {0.0}, {1.0}};
+static const double schoolMin[12] = {0,20,0,10,10,0,5,0,0,0,0,0};
+static const double schoolMax[12] = {4,500,15,1440,1440,1,100,2,160,2,1,2};
+double GfSchoolSetting(unsigned i) { return i<12 ? schoolSettings[i].load() : 0; }
 void GfSchoolSettingAdjust(unsigned i, double delta) {
-    if(i>=11 || !std::isfinite(delta)) return;
+    if(i>=12 || !std::isfinite(delta)) return;
     double old=schoolSettings[i].load(), next;
     do { next=std::fmax(schoolMin[i],std::fmin(schoolMax[i],old+delta)); }
     while(!schoolSettings[i].compare_exchange_weak(old,next));
@@ -1075,4 +1075,9 @@ static std::set<int> schoolReservedKeys,schoolReservedButtons;
 void GfSchoolReserveControls(const int* keys,unsigned keyCount,const int* buttons,unsigned buttonCount){std::lock_guard<std::mutex> lock(schoolControlMutex);schoolReservedKeys.clear();schoolReservedButtons.clear();for(unsigned i=0;i<keyCount;++i)schoolReservedKeys.insert(keys[i]);for(unsigned i=0;i<buttonCount;++i)schoolReservedButtons.insert(buttons[i]);}
 bool GfSchoolControlReserved(bool keyboard,int value){std::lock_guard<std::mutex> lock(schoolControlMutex);return keyboard?schoolReservedKeys.count(value)!=0:schoolReservedButtons.count(value)!=0;}
 
-
+static std::atomic<double> schoolSteeringDetails[8]={};
+void GfSchoolSteeringDetailsRecord(double mode,double requested,double offset,double baseline,double unclipped,double clip,double limited,double valid){
+ const double data[]={mode,requested,offset,baseline,unclipped,clip,limited,valid};
+ for(unsigned i=0;i<8;++i)schoolSteeringDetails[i].store(data[i]);
+}
+double GfSchoolSteeringDetail(unsigned i){return i<8?schoolSteeringDetails[i].load():0;}

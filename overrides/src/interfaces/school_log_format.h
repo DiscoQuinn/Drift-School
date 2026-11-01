@@ -19,6 +19,7 @@ static std::string schoolLogColumns(){
     h+=",slide_control_blend,player_trim_deg";
     h+=",rear_diff_type,rear_diff_lock_input_Nm,rear_diff_max_bias,trans_reflected_I_kgm2,fuel_kg,physics_features";
     for(int i=0;i<4;++i)for(const char* f:{"probe_valid","force_dt_s","force_alpha_rad","force_sx_braking_positive","force_sy","force_Fz_N","raw_Ft_N","raw_Fn_N","used_Ft_N","used_Fn_N","force_spin_rad_s","post_spin_rad_s","force_vx_body_m_s","force_vy_body_m_s","static_x_m","static_y_m"})h+=","+std::string(n[i])+"_"+f;
+    h+=",steering_mode,driver_request_deg,driver_offset_deg,road_baseline_deg,steer_unclipped_target_deg,steer_lock_clip_deg,driver_rate_limited,steering_road_valid";
     return h;
 }
 
@@ -33,5 +34,3 @@ static std::string schoolLogPublicRow(const tCarElt* c,double t,double dt,const 
     }
     return out.str();
 }
-
-

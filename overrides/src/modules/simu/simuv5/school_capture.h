@@ -23,7 +23,6 @@ static void schoolCapturePhysics(tCar* car,double time){
     for(int i=0;i<4;++i){const auto* q=schoolTireProbe(index,i);SchoolTireProbe empty;const auto& z=q?*q:empty;
         out<<','<<z.valid<<','<<z.dt<<','<<z.alpha<<','<<z.sx<<','<<z.sy<<','<<z.load<<','<<z.rawFt<<','<<z.rawFn<<','<<z.usedFt<<','<<z.usedFn<<','<<z.spin<<','<<car->wheel[i].spinVel<<','<<z.vx<<','<<z.vy<<','<<z.x<<','<<z.y;
     }
+    for(unsigned i=0;i<8;++i)out<<','<<GfSchoolSteeringDetail(i);
     GfSchoolTracePush(ticket,index,time,out.str().c_str());
 }
-
-

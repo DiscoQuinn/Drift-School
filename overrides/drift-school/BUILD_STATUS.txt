@@ -1,4 +1,5 @@
-Drift School V23 - standalone Windows Car Workshop
-Workshop launches Drift-School-Workshop.exe beside game in bin. Native tabs/graphs/project files and direct profile preset saving. No browser.
-No preset: V21 handling and unlimited human tire life retained. Restart game after Apply/Restore.
-Packaged executable self-test in CI; interactive Windows runtime test still required.
+Drift School V24 - continuous steering comparison candidate
+Default NEW CONTINUOUS: full-span driver offset plus separate filtered road reference, no 8-20deg body-angle mode switch. Not physical caster.
+Stop, Test Settings > Steering cycles V23 ORIGINAL / NEW CONTINUOUS / DIRECT. Existing tire/drivetrain/suspension/thermal defaults retained.
+Recorder V24 schema6 adds requested/used offset, road baseline, lock clipping, rate-limiting and mode.
+Compilation/harness checks are not driving validation.

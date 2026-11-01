@@ -53,6 +53,7 @@
 #include <tgfclient.h>
 #include <portability.h>
 #include "school_leading.h"
+#include "school_continuous.h"
 #include "robottools.h"	//Rt*
 #include <robot.h>
 #include <playerpref.h>
@@ -1289,7 +1290,7 @@ static void common_drive(const int index, tCarElt* car, tSituation *s)
         if (!HCtx[idx]->schoolSteeringActive) {
             HCtx[idx]->schoolSteering.angle=school::clamp(schoolPreviousSteer,-1,1)*lock;
             HCtx[idx]->schoolSteering.rate=0;
-            HCtx[idx]->schoolSteering.driftBlend=0;HCtx[idx]->schoolSteering.trim=0;
+            HCtx[idx]->schoolSteering.driftBlend=0;HCtx[idx]->schoolSteering.trim=0;HCtx[idx]->schoolSteering.controlMode=-1;
             HCtx[idx]->schoolSteering.handTarget=HCtx[idx]->schoolSteering.angle;
             HCtx[idx]->schoolSteering.handActive=false;
         }
@@ -1316,14 +1317,27 @@ static void common_drive(const int index, tCarElt* car, tSituation *s)
         steering.bodySlip=std::atan2(car->_speed_y,car->_speed_x);
         const double rad=3.14159265358979323846/180.0;
         steering.inRate=GfSchoolSetting(3)*rad;steering.outRate=GfSchoolSetting(4)*rad;
-        const auto diag=school::stepLeading(HCtx[idx]->schoolSteering,steering,s->deltaTime);
-        car->_steerCmd=HCtx[idx]->schoolSteering.angle/lock;
-        // V8 diagnostics: road target deg, effective LEFT share, mixed target deg,
-        // command deg, total rate deg/s, raw player input. No claimed torque.
-        GfSchoolSteeringRecord(diag.road/rad,diag.leftShare,diag.target/rad,
-            HCtx[idx]->schoolSteering.angle/rad,HCtx[idx]->schoolSteering.rate/rad,steering.input,diag.blend,diag.trim/rad);
+        const int mode=static_cast<int>(GfSchoolSetting(11));
+        auto& state=HCtx[idx]->schoolSteering;
+        if(state.controlMode!=mode){
+            const double angle=state.angle;state=SchoolSteeringState{};
+            state.angle=angle;state.handTarget=angle;state.controlMode=mode;
+            state.continuousRoad=mode==1?angle:0;
+            state.continuousOffset=mode==2?angle:0;
+        }
+        if(mode==0){
+            const auto diag=school::stepLeading(state,steering,s->deltaTime);
+            GfSchoolSteeringRecord(diag.road/rad,diag.leftShare,diag.target/rad,state.angle/rad,state.rate/rad,steering.input,diag.blend,diag.trim/rad);
+            GfSchoolSteeringDetailsRecord(0,school::continuousAxis(steering.input)*steering.trimDegrees,diag.trim/rad,diag.road/rad,diag.target/rad,0,0,diag.leftShare>=0);
+        }else{
+            const auto diag=school::stepContinuous(state,steering,s->deltaTime,mode==2);
+            GfSchoolSteeringRecord(diag.road/rad,diag.leftShare,diag.target/rad,state.angle/rad,state.rate/rad,steering.input,0,diag.offset/rad);
+            GfSchoolSteeringDetailsRecord(mode,diag.request/rad,diag.offset/rad,diag.baseline/rad,diag.unclipped/rad,diag.clip/rad,diag.driverLimited,diag.valid);
+        }
+        car->_steerCmd=state.angle/lock;
 
     }
+    if(!virtualSteering)GfSchoolSteeringDetailsRecord(3,car->_steerCmd*car->_steerLock*57.29577951308232,0,0,0,0,0,0);
     HCtx[idx]->schoolSteeringActive=virtualSteering;
 
 
@@ -2631,6 +2645,3 @@ void HumanDriver::read_prefs(int index)
 {
     human_prefs(index, index);
 }
-
-
-

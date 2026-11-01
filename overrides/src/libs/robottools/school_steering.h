@@ -3,7 +3,7 @@
 #include <cmath>
 namespace school {
 inline double clamp(double v,double a,double b){return std::max(a,std::min(b,v));}
-struct SteeringState {double angle=0,rate=0,handTarget=0,driftBlend=0,trim=0;bool handActive=false;};
+struct SteeringState {double angle=0,rate=0,handTarget=0,driftBlend=0,trim=0;bool handActive=false;double continuousRoad=0,continuousOffset=0;int controlMode=-1;};
 struct SteeringInput {
  double input=0,roadTorque=0,lock=.7853981634;
  double inRate=3.1415926536,outRate=6.2831853072;
@@ -48,4 +48,3 @@ inline SteeringDiagnostic step(SteeringState& s,const SteeringInput& in,double d
 }
 
 using SchoolSteeringState=school::SteeringState;
-

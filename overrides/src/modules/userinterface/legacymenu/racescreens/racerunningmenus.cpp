@@ -43,6 +43,7 @@
 static void	*rmScreenHandle = 0;
 static void* schoolSettingsScreen = nullptr;
 static void schoolClosePanel(void*);
+static void schoolCycleSteering(void*);
 static const char* schoolAssistNames[] = {
  "Physics ESP", "Physics TCS", "Physics ABS", "Driver ESP",
  "Speed steering", "Analog curve", "Digital pedal ramp", "Shift throttle",
@@ -73,13 +74,19 @@ static void schoolRefreshAssists() {
         }
         if(i==8 && static_cast<int>(GfSchoolSetting(7))!=1)
             snprintf(text,sizeof(text),"Fixed C: %.0f (inactive)",GfSchoolSetting(8));
+        if(i==2 && static_cast<int>(GfSchoolSetting(11))!=0)
+            snprintf(text,sizeof(text),"V23 trim: inactive (new full span)");
+        if((i==0||i==1) && static_cast<int>(GfSchoolSetting(11))==2)
+            snprintf(text,sizeof(text),"%s: inactive (DIRECT)",schoolSettingNames[i]);
         if(i<5 && !(GfSchoolAssistMask()&(1u<<11)))
             snprintf(text,sizeof(text),"%s: inactive",schoolSettingNames[i]);
         GfuiLabelSetText(schoolSettingsScreen,schoolValueLabels[i],text);
         GfuiVisibilitySet(schoolSettingsScreen,schoolValueLabels[i],schoolPanelOpen?GFUI_VISIBLE:GFUI_INVISIBLE);
         for(unsigned j=0;j<2;++j) GfuiVisibilitySet(schoolSettingsScreen,schoolValueButtons[2*i+j],schoolPanelOpen?GFUI_VISIBLE:GFUI_INVISIBLE);
     }
-    GfuiButtonSetText(schoolSettingsScreen,schoolModeButton,(GfSchoolAssistMask()&(1u<<11))?"Lead-tire alignment: ON":"Lead-tire alignment: OFF");
+    const char* steeringModes[]={"V23 ORIGINAL","NEW CONTINUOUS","DIRECT"};
+    char steeringText[96];snprintf(steeringText,sizeof(steeringText),"Steering: %s (stop)",steeringModes[static_cast<int>(GfSchoolSetting(11))]);
+    GfuiButtonSetText(schoolSettingsScreen,schoolModeButton,steeringText);
     GfuiVisibilitySet(schoolSettingsScreen,schoolModeButton,schoolPanelOpen?GFUI_VISIBLE:GFUI_INVISIBLE);
     GfuiVisibilitySet(schoolSettingsScreen,schoolPanelTitle,schoolPanelOpen?GFUI_VISIBLE:GFUI_INVISIBLE);
     GfuiButtonSetText(schoolSettingsScreen,schoolTelemetryButton,GfSchoolAssistDisabled(1u<<12)?"Motion panel: OFF":"Motion panel: ON");
@@ -90,6 +97,14 @@ static void schoolRefreshAssists() {
     GfuiButtonSetText(schoolSettingsScreen,schoolDiffButton,diffText);
     GfuiButtonSetText(schoolSettingsScreen,schoolViewButton,(GfSchoolAssistMask()&(1u<<13))?"G / Yaw overlay: ON":"G / Yaw overlay: OFF");
     GfuiVisibilitySet(schoolSettingsScreen,schoolViewButton,schoolPanelOpen?GFUI_VISIBLE:GFUI_INVISIBLE);
+}
+static void schoolCycleSteering(void*) {
+    const tCarElt* car=schoolLogPlayer();
+    if(!car || fabs(car->_speed_x)>.35 || fabs(car->_speed_y)>.35)return;
+    const int mode=static_cast<int>(GfSchoolSetting(11));
+    GfSchoolSettingAdjust(11,mode==2?-2:1);
+    if(!(GfSchoolAssistMask()&(1u<<11)))GfSchoolAssistToggle(1u<<11);
+    schoolRefreshAssists();
 }
 static void schoolRunRig(void*) {
     GfSchoolSettingAdjust(10,1);
@@ -803,7 +818,7 @@ RmScreenInit()
     schoolPanelTitle=GfuiLabelCreate(schoolSettingsScreen,"TEST SETTINGS - simulation paused",GFUI_FONT_MEDIUM_C,12,424,600,GFUI_ALIGN_HL,96);
     for(unsigned i=0;i<11;++i)
         schoolAssistButtons[i]=GfuiButtonCreate(schoolSettingsScreen,"",GFUI_FONT_SMALL_C,12,394-static_cast<int>(i)*25,255,GFUI_ALIGN_HL,GFUI_MOUSE_UP,reinterpret_cast<void*>(static_cast<size_t>(i)),schoolToggleAssist,nullptr,nullptr,nullptr);
-    schoolModeButton=GfuiButtonCreate(schoolSettingsScreen,"",GFUI_FONT_SMALL_C,290,394,325,GFUI_ALIGN_HL,GFUI_MOUSE_UP,reinterpret_cast<void*>(static_cast<size_t>(11)),schoolToggleAssist,nullptr,nullptr,nullptr);
+    schoolModeButton=GfuiButtonCreate(schoolSettingsScreen,"",GFUI_FONT_SMALL_C,290,394,325,GFUI_ALIGN_HL,GFUI_MOUSE_UP,nullptr,schoolCycleSteering,nullptr,nullptr,nullptr);
     for(unsigned i=0;i<9;++i) {
         const int y=350-static_cast<int>(i)*25;
         schoolValueLabels[i]=GfuiLabelCreate(schoolSettingsScreen,"",GFUI_FONT_SMALL_C,290,y,240,GFUI_ALIGN_HL,96);
@@ -1294,5 +1309,3 @@ RmResScreenRemoveText(int row)
 //
 //    GfuiApp().eventLoop().postRedisplay();
 //}
-
-
