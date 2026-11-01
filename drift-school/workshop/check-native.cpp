@@ -1,4 +1,5 @@
-#include "school_workshop_ui.h"
+#include "school_workshop.h"
+#include "native_launcher.h"
 #include <cassert>
 int main(){tCarElt car{1,"sc-kanagawa-z35gts",nullptr};
 rows={{"Car","mass","kg",1400}};schoolApplyWorkshop(&car);assert(applied==1);
@@ -9,5 +10,9 @@ rows={{"Unknown","mass","kg",1400}};schoolApplyWorkshop(&car);assert(applied==0)
 rows={{"Car","mass","kg",NAN}};schoolApplyWorkshop(&car);assert(applied==0);
 rows={{"Car","mass","kg",1400}};car._carName="other";schoolApplyWorkshop(&car);assert(applied==0);
 car._carName="sc-kanagawa-z35gts";car._driverType=0;schoolApplyWorkshop(&car);assert(applied==0);
-assert(schoolWorkshopURL("C:\\test folder\\x#?.html")=="file:///C:/test%20folder/x%23%3F.html");
+
+#ifdef _WIN32
+assert(schoolWorkshopArg(L"C:\\path with spaces\\")==L"\"C:\\path with spaces\\\\\"");
+assert(schoolWorkshopWide("plain")==L"plain");
+#endif
 }

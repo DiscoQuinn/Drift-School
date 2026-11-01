@@ -1,5 +1,4 @@
-Drift School v22 - native Car Workshop
-Workshop opens browser editor; export workshop-active.xml into profile folder, restart game and lesson.
-109 validated native fields across 8 tabs, original comparison and project save/load.
-No preset: V21 handling and unlimited human tire life retained.
-No new tire/suspension model. Physical Windows runtime verification pending.
+Drift School V23 - standalone Windows Car Workshop
+Workshop launches Drift-School-Workshop.exe beside game in bin. Native tabs/graphs/project files and direct profile preset saving. No browser.
+No preset: V21 handling and unlimited human tire life retained. Restart game after Apply/Restore.
+Packaged executable self-test in CI; interactive Windows runtime test still required.

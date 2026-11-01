@@ -36,3 +36,14 @@ add_test(NAME trace_queue COMMAND trace_queue)
 
 
 
+
+# Native Workshop whitelist and Windows argument quoting regression checks.
+add_executable(workshop_native ../workshop/check-native.cpp)
+target_include_directories(workshop_native PRIVATE ../workshop/test-include ../workshop ../../overrides/src/interfaces)
+add_test(NAME workshop_native COMMAND workshop_native)
+set_target_properties(workshop_native PROPERTIES CXX_STANDARD 11 CXX_STANDARD_REQUIRED YES)
+if(MSVC)
+ target_compile_options(workshop_native PRIVATE /UNDEBUG)
+else()
+ target_compile_options(workshop_native PRIVATE -UNDEBUG)
+endif()
