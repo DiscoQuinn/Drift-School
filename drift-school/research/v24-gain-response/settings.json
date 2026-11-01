@@ -1,0 +1,186 @@
+[
+  {
+    "file": "drift-v24-1793505896-4.csv.gz",
+    "settings": {
+      "setting0": [
+        0.9
+      ],
+      "setting1": [
+        60.0
+      ],
+      "setting2": [
+        5.0
+      ],
+      "setting3": [
+        180.0
+      ],
+      "setting4": [
+        360.0
+      ],
+      "setting5": [
+        1.0
+      ],
+      "setting6": [
+        45.0
+      ]
+    },
+    "car_config_diffs": {},
+    "grip_ranges": {
+      "FR": [
+        1.0,
+        1.0
+      ],
+      "FL": [
+        1.0,
+        1.0
+      ],
+      "RR": [
+        1.0,
+        1.0
+      ],
+      "RL": [
+        1.0,
+        1.0
+      ]
+    },
+    "dropped_footer": "# dropped_physics_samples=0"
+  },
+  {
+    "file": "drift-v24-1793506040-5.csv.gz",
+    "settings": {
+      "setting0": [
+        0.5
+      ],
+      "setting1": [
+        60.0
+      ],
+      "setting2": [
+        5.0
+      ],
+      "setting3": [
+        180.0
+      ],
+      "setting4": [
+        360.0
+      ],
+      "setting5": [
+        1.0
+      ],
+      "setting6": [
+        45.0
+      ]
+    },
+    "car_config_diffs": {},
+    "grip_ranges": {
+      "FR": [
+        1.0,
+        1.0
+      ],
+      "FL": [
+        1.0,
+        1.0
+      ],
+      "RR": [
+        1.0,
+        1.0
+      ],
+      "RL": [
+        1.0,
+        1.0
+      ]
+    },
+    "dropped_footer": "# dropped_physics_samples=0"
+  },
+  {
+    "file": "drift-v24-1793506126-6.csv.gz",
+    "settings": {
+      "setting0": [
+        0.8
+      ],
+      "setting1": [
+        30.0
+      ],
+      "setting2": [
+        4.0
+      ],
+      "setting3": [
+        180.0
+      ],
+      "setting4": [
+        360.0
+      ],
+      "setting5": [
+        1.0
+      ],
+      "setting6": [
+        45.0
+      ]
+    },
+    "car_config_diffs": {},
+    "grip_ranges": {
+      "FR": [
+        1.0,
+        1.0
+      ],
+      "FL": [
+        1.0,
+        1.0
+      ],
+      "RR": [
+        1.0,
+        1.0
+      ],
+      "RL": [
+        1.0,
+        1.0
+      ]
+    },
+    "dropped_footer": "# dropped_physics_samples=0"
+  },
+  {
+    "file": "drift-v24-1793506279-7.csv.gz",
+    "settings": {
+      "setting0": [
+        0.9
+      ],
+      "setting1": [
+        20.0
+      ],
+      "setting2": [
+        4.0
+      ],
+      "setting3": [
+        180.0
+      ],
+      "setting4": [
+        360.0
+      ],
+      "setting5": [
+        1.0
+      ],
+      "setting6": [
+        45.0
+      ]
+    },
+    "car_config_diffs": {},
+    "grip_ranges": {
+      "FR": [
+        1.0,
+        1.0
+      ],
+      "FL": [
+        1.0,
+        1.0
+      ],
+      "RR": [
+        1.0,
+        1.0
+      ],
+      "RL": [
+        1.0,
+        1.0
+      ]
+    },
+    "dropped_footer": "# dropped_physics_samples=0"
+  }
+]
