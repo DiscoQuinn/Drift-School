@@ -1,0 +1,28 @@
+{
+  "candidate_source": "6c96c0680b5e51f2297efc40aa29a68c0ad34345",
+  "superseded_source": "14039334fa5be1ab0e01f101cdb48b3c5a269ada",
+  "superseded_reason": "moved body angle from overlapping rear tire rows to dedicated y309-340 strip",
+  "workflow_run": 41273593975,
+  "headless_parser_tests": "3 passed",
+  "local_tk_selftest": {
+    "passed": true,
+    "checks": "8 workshop render paths, replay render/load/seek, sample timing, angle units, validation and atomic overwrite"
+  },
+  "real_logs_loaded": {
+    "1793503497-1": 13568,
+    "1793504106-2": 7572,
+    "1793505474-3": 16393,
+    "1793505896-4": 12467,
+    "1793506040-5": 6752,
+    "1793506126-6": 5015,
+    "1793506279-7": 7252
+  },
+  "real_playback_check": "run7 seek354.4, play advances, pause, step, minimum900x700 redraw passed",
+  "windows_status": "success",
+  "handling_changed": false,
+  "windows_packaged_selftest": "passed",
+  "artifact_id": 13071045072,
+  "artifact_bytes": 137238132,
+  "artifact_sha256": "81f337d3f7c090b594c981f2ba542b4a97d206dface62405e35223f7ac2a3fb2",
+  "artifact_expires_utc": "2026-11-15T04:43:13Z"
+}
