@@ -97,7 +97,10 @@ static void schoolDrawMotionPanel(const tCarElt* car) {
         snprintf(angle,sizeof(angle),"BODY DRIFT %.1f deg %s",std::fabs(beta),beta>=0?"LEFT":"RIGHT");
     else snprintf(angle,sizeof(angle),"BODY DRIFT -- (low speed)");
     float alert[]={1,.5f,.25f,1};
-    GfuiDrawString(angle,std::isfinite(beta)&&std::fabs(beta)>45&&planar>=.5?alert:gold,GFUI_FONT_MEDIUM_C,392,50);
+    // Dedicated strip: do not cover rear tire slip/tread rows at y43–69.
+    glDisable(GL_TEXTURE_2D);glColor4f(.025f,.035f,.055f,.98f);
+    glBegin(GL_QUADS);glVertex2f(382,309);glVertex2f(638,309);glVertex2f(638,340);glVertex2f(382,340);glEnd();
+    GfuiDrawString(angle,std::isfinite(beta)&&std::fabs(beta)>45&&planar>=.5?alert:gold,GFUI_FONT_MEDIUM_C,392,319);
     char speed[80];const int thermalMode=static_cast<int>(GfSchoolSetting(7));
     if(thermalMode==1)snprintf(speed,sizeof(speed),"%.1f km/h | Grip @ %.0f C",SchoolPlanSpeed(car->_speed_x,car->_speed_y)*3.6,GfSchoolSetting(8));
     else snprintf(speed,sizeof(speed),"%.1f km/h | Temp %s",SchoolPlanSpeed(car->_speed_x,car->_speed_y)*3.6,thermalMode==2?"BYPASS":"NORMAL");
