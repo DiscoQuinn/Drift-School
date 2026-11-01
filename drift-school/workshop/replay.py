@@ -37,12 +37,18 @@ def sample_index(times,t):return max(0,min(len(times)-1,bisect.bisect_right(time
 def drift(d):
     if math.hypot(d['vx_body_m_s'],d['vy_body_m_s'])<.5:return None
     return math.degrees(math.atan2(d['vy_body_m_s'],d['vx_body_m_s']))
+def body_view_delta(dx,dy,heading):
+    """World displacement to nose-up screen units: right positive, down positive."""
+    forward=dx*math.cos(heading)+dy*math.sin(heading)
+    left=-dx*math.sin(heading)+dy*math.cos(heading)
+    return -left,-forward
+
 def label(v,fmt='.1f'):return format(v,fmt) if math.isfinite(v) else '--'
 
 class Replay:
     def __init__(self,root,profile='',path=''):
         self.root=root;self.profile=profile;self.rows=[];self.times=[];self.playing=False;self.last=time.monotonic();self.seeking=False
-        root.title('Drift School — Telemetry Replay V25');root.geometry('1100x800');root.minsize(900,700)
+        root.title('Drift School — Telemetry Replay V25.1');root.geometry('1100x800');root.minsize(900,700)
         top=ttk.Frame(root);top.pack(fill='x',padx=10,pady=6)
         ttk.Button(top,text='Open driving log (.csv.gz)',command=self.open).pack(side='left')
         self.name=tk.StringVar(value='Read-only top-down replay • open a saved log');ttk.Label(top,textvariable=self.name).pack(side='left',padx=12)
@@ -58,7 +64,7 @@ class Replay:
         self.pos=tk.DoubleVar(value=0);self.slider=ttk.Scale(root,variable=self.pos,from_=0,to=1,command=self.scrub);self.slider.pack(fill='x',padx=12)
         self.slider.bind('<ButtonPress-1>',lambda e:self.pause())
         self.canvas=tk.Canvas(root,bg='#101b28',highlightthickness=0);self.canvas.pack(fill='both',expand=True,padx=10,pady=5)
-        ttk.Label(root,text='Recorded pose / inputs, NOT original gameplay video. World north is up. Gold = body travel; white = nose / wheels.').pack(anchor='w',padx=12)
+        ttk.Label(root,text='Recorded pose / inputs, NOT original gameplay video. Car nose is locked up. Gold = body travel; white = nose / wheels.').pack(anchor='w',padx=12)
         ttk.Label(root,text='Body drift = travel direction relative to body; individual tire slip is different. Near standstill: angle unavailable.').pack(anchor='w',padx=12)
         self.status=tk.StringVar(value='No additional replay recording file is required. The CSV is the replay source.');ttk.Label(root,textvariable=self.status).pack(anchor='w',padx=12,pady=5)
         self.canvas.bind('<Configure>',lambda e:self.draw())
@@ -97,16 +103,18 @@ class Replay:
         i=sample_index(self.times,self.pos.get());d=self.rows[i];t=d['sim_s'];beta=drift(d)
         gap=i+1<len(self.times) and self.times[i+1]-t>.025 and self.pos.get()-t>.025
         self.clock.set(f'Simulation {t:.3f} s | elapsed {t-self.times[0]:.3f} s | sample {i+1:,}/{len(self.rows):,}'+(' | GAP: holding last recorded sample' if gap else ''))
-        # Follow car in world coordinates. Keep telemetry in the right third.
+        # Body-locked camera: local forward is always screen up, left screen left.
         vw=max(350,w*.64);cx=vw/2;cy=h/2;scale=vw/float(self.zoom.get())
-        def xy(x,y):return cx+(x-d['x_m'])*scale,cy-(y-d['y_m'])*scale
+        heading=d['body_heading_rad']
+        def xy(x,y):
+            sx,sy=body_view_delta(x-d['x_m'],y-d['y_m'],heading)
+            return cx+sx*scale,cy+sy*scale
         for offset in range(-100,101,10):
-            x,y=xy(d['x_m']+offset,d['y_m']+offset);c.create_line(x,0,x,h,fill='#23364b');c.create_line(0,y,vw,y,fill='#23364b')
+            x,y=cx+offset*scale,cy+offset*scale;c.create_line(x,0,x,h,fill='#23364b');c.create_line(0,y,vw,y,fill='#23364b')
         start=bisect.bisect_left(self.times,t-8);pts=[]
         for r in self.rows[start:i+1:3]:pts.extend(xy(r['x_m'],r['y_m']))
         if len(pts)>=4:c.create_line(*pts,fill='#45bad4',width=2)
-        heading=d['body_heading_rad']
-        def local(x,y):return xy(d['x_m']+x*math.cos(heading)-y*math.sin(heading),d['y_m']+x*math.sin(heading)+y*math.cos(heading))
+        def local(x,y):return cx-y*scale,cy-x*scale
         poly=[]
         for p in [(2.3,.9),(2.3,-.9),(-2.3,-.9),(-2.3,.9)]:poly.extend(local(*p))
         c.create_polygon(*poly,fill='#425773',outline='white',width=2);c.create_line(*local(0,0),*local(4,0),fill='white',width=2,arrow='last')
@@ -115,7 +123,7 @@ class Replay:
             c.create_line(*local(x-.5*math.cos(a),y-.5*math.sin(a)),*local(x+.5*math.cos(a),y+.5*math.sin(a)),fill='#78e2ff',width=4)
         vx=d['vx_body_m_s'];vy=d['vy_body_m_s'];v=math.hypot(vx,vy)
         if v>=.5:c.create_line(cx,cy,*local(6*vx/v,6*vy/v),fill='#ffd166',width=3,arrow='last')
-        c.create_text(12,15,anchor='nw',text='N ↑ • last 8 s path\nCar outline schematic; recorded wheel headings',fill='#b6c8da')
+        c.create_text(12,15,anchor='nw',text='NOSE UP • last 8 s path\nCar outline schematic; recorded wheel headings',fill='#b6c8da')
         px=vw+15;c.create_rectangle(vw,0,w,h,fill='#182536',outline='')
         def text(y,s,color='white',size=12):c.create_text(px,y,anchor='nw',text=s,fill=color,font=('Segoe UI',size))
         text(12,'BODY DRIFT',size=13);text(35,'--' if beta is None else f'{abs(beta):.1f}° '+('left' if beta>=0 else 'right'), '#ff9a60' if beta is not None and abs(beta)>45 else '#ffd166',23)

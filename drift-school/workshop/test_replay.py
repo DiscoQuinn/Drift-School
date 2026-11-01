@@ -1,8 +1,16 @@
 """Headless timing/data checks; packaged Tk render/seek test is in --self-test."""
 import gzip,math,pathlib,tempfile,unittest
-from replay import load_log,sample_index,drift
+from replay import load_log,sample_index,drift,body_view_delta
 HEADER='sim_s,x_m,y_m,body_heading_rad,vx_body_m_s,vy_body_m_s,throttle,brake,steer_cmd\n'
 class ReplayChecks(unittest.TestCase):
+    def test_body_locked_frame(self):
+        for heading in [0,.5,math.pi/2,math.pi,-math.pi,2*math.pi+.5]:
+            forward=body_view_delta(3*math.cos(heading),3*math.sin(heading),heading)
+            left=body_view_delta(-2*math.sin(heading),2*math.cos(heading),heading)
+            self.assertAlmostEqual(forward[0],0);self.assertAlmostEqual(forward[1],-3)
+            self.assertAlmostEqual(left[0],-2);self.assertAlmostEqual(left[1],0)
+        a=body_view_delta(5,2,math.pi-1e-8);b=body_view_delta(5,2,-math.pi+1e-8)
+        self.assertLess(math.hypot(a[0]-b[0],a[1]-b[1]),1e-6)
     def test_boundaries(self):
         ts=[2,2.01,2.08]
         for t,i in [(-1,0),(2,0),(2.009,0),(2.01,1),(2.07,1),(2.08,2),(99,2)]:self.assertEqual(sample_index(ts,t),i)
