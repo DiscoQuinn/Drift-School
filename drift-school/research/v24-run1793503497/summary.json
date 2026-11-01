@@ -1,0 +1,58 @@
+{
+  "sha256": "a246b5f8d37eb50328879717d3b9f3b49bc15f229a00bd48734e3d8b5610d13c",
+  "samples": 13568,
+  "start": 21.636,
+  "end": 157.306,
+  "screens": [
+    {
+      "lower": 5,
+      "samples": 6911,
+      "seconds": 69.11,
+      "segments": 69,
+      "over1": 19,
+      "over2": 11,
+      "max": 6.61
+    },
+    {
+      "lower": 8,
+      "samples": 5837,
+      "seconds": 58.370000000000005,
+      "segments": 55,
+      "over1": 18,
+      "over2": 9,
+      "max": 6.51
+    },
+    {
+      "lower": 12,
+      "samples": 4817,
+      "seconds": 48.17,
+      "segments": 48,
+      "over1": 17,
+      "over2": 7,
+      "max": 6.37
+    }
+  ],
+  "joint_2s_overlapping_endpoints": 487,
+  "joint_endpoint_intervals": [
+    [
+      70.696,
+      70.816
+    ],
+    [
+      75.606,
+      78.176
+    ],
+    [
+      117.306,
+      119.456
+    ]
+  ],
+  "speed_strata": {
+    "(30, 60)": 136,
+    "(60, 80)": 2719,
+    "(80, 100)": 1662,
+    "(100, 150)": 1320
+  },
+  "negative_beta_samples": 5795,
+  "positive_beta_samples": 42
+}
