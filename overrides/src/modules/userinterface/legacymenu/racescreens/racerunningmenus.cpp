@@ -53,6 +53,8 @@ static int schoolAssistButtons[11], schoolValueLabels[9], schoolValueButtons[18]
 static int schoolModeButton, schoolPanelTitle, schoolTelemetryButton, schoolViewButton, schoolSnapButton, schoolDiffButton;
 static bool schoolPanelOpen=false;
 #include "school_log_panel.h"
+#include "../mainscreens/school_workshop_ui.h"
+static void schoolReplaySaved(void*){if(schoolLog.active())schoolLogStop();schoolOpenReplay(nullptr);schoolLogRefresh();}
 #include "school_actions.h"
 static const char* schoolSettingNames[9]={"Road follow gain", "Align response ms", "Slide trim +/- deg", "Player IN deg/s", "Player OUT deg/s", "Handbrake strength", "Yaw plot range m", "Temperature grip", "Fixed grip temp C"};
 static const double schoolSteps[9]={0.1,10,1,30,30,0.1,5,1,10};
@@ -810,6 +812,7 @@ RmScreenInit()
     GfuiLabelCreate(schoolLogScreen,"Stop before changing center/radius. Maximum 5 simulation minutes.",GFUI_FONT_SMALL_C,20,165,600,GFUI_ALIGN_HL,120);
     GfuiLabelCreate(schoolLogScreen,"Compressed CSV saved in your user settings folder / telemetry.",GFUI_FONT_SMALL_C,20,140,600,GFUI_ALIGN_HL,120);
     GfuiLabelCreate(schoolLogScreen,"Attach the .csv.gz file to chat and describe the lap.",GFUI_FONT_SMALL_C,20,115,600,GFUI_ALIGN_HL,120);
+    GfuiButtonCreate(schoolLogScreen,"Replay saved log",GFUI_FONT_SMALL_C,320,75,290,GFUI_ALIGN_HL,GFUI_MOUSE_UP,nullptr,schoolReplaySaved,nullptr,nullptr,nullptr);
     GfuiButtonCreate(schoolLogScreen,"Button bindings",GFUI_FONT_SMALL_C,20,75,280,GFUI_ALIGN_HL,GFUI_MOUSE_UP,nullptr,schoolBindingsOpen,nullptr,nullptr,nullptr);
     GfuiButtonCreate(schoolLogScreen,"Return to driving",GFUI_FONT_MEDIUM_C,170,40,300,GFUI_ALIGN_HC,GFUI_MOUSE_UP,nullptr,schoolLogReturn,nullptr,nullptr,nullptr);
     GfuiAddKey(schoolLogScreen,GFUIK_ESCAPE,"Return to driving",nullptr,schoolLogReturn,nullptr);
@@ -1309,3 +1312,4 @@ RmResScreenRemoveText(int row)
 //
 //    GfuiApp().eventLoop().postRedisplay();
 //}
+

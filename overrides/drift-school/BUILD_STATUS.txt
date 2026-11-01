@@ -1,5 +1,7 @@
-Drift School V24 - continuous steering comparison candidate
-Default NEW CONTINUOUS: full-span driver offset plus separate filtered road reference, no 8-20deg body-angle mode switch. Not physical caster.
-Stop, Test Settings > Steering cycles V23 ORIGINAL / NEW CONTINUOUS / DIRECT. Existing tire/drivetrain/suspension/thermal defaults retained.
-Recorder V24 schema6 adds requested/used offset, road baseline, lock clipping, rate-limiting and mode.
-Compilation/harness checks are not driving validation.
+Drift School V25 - telemetry replay and numeric body drift angle
+V24 handling/defaults preserved. CSV schema 6 unchanged, filenames V25.
+Record / Logs > Replay saved log stops/saves active recording, then opens native desktop viewer.
+Read-only 2D pose replay, not original 3D gameplay footage. Existing CSV is the source; no additional recording file.
+Space play/pause, arrows step samples, slider seeks, 0.1x/0.25x/0.5x/1x/2x.
+Body drift readout is distinct from individual tire slip. Below 0.5 m/s: unavailable.
+Compilation and render tests do not establish Windows interactive playtesting.

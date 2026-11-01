@@ -178,19 +178,34 @@ def self_test(args):
     root=tk.Tk();root.withdraw();app=Workshop(root,args.car,args.profile)
     for n in TABS:app.draw(n)
     root.update_idletasks();root.destroy()
+    from replay import Replay, load_log, sample_index, drift
+    import gzip
+    with tempfile.TemporaryDirectory() as folder:
+        log=pathlib.Path(folder)/'sample.csv.gz'
+        with gzip.open(log,'wt') as f:
+            f.write('# test metadata\nsim_s,x_m,y_m,body_heading_rad,vx_body_m_s,vy_body_m_s,throttle,brake,steer_cmd\n0,0,0,0,10,10,0.4,0,0.1\n0.01,0.1,0.1,0,10,10,0.5,0,0.2\n')
+        rows,meta=load_log(log);assert len(rows)==2 and abs(drift(rows[0])-45)<1e-9
+        assert sample_index([0,.01],.005)==0 and sample_index([0,.01],10)==1
+        root=tk.Tk();root.withdraw();viewer=Replay(root,path=str(log));viewer.draw();viewer.step(1);assert viewer.pos.get()==.01
+        viewer.step(-1);assert viewer.pos.get()==0;root.update_idletasks();root.destroy()
+
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--car',default='');p.add_argument('--profile',default='');p.add_argument('--self-test',action='store_true');p.add_argument('--result-file',default='');args=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('--car',default='');p.add_argument('--profile',default='');p.add_argument('--self-test',action='store_true');p.add_argument('--result-file',default='');p.add_argument('--replay',action='store_true');p.add_argument('--log',default='');args=p.parse_args()
     if not args.car and getattr(sys,'frozen',False):
         package=pathlib.Path(sys.executable).parent.parent
         candidates=list(package.glob('**/cars/models/sc-kanagawa-z35gts/sc-kanagawa-z35gts.xml'))
         if candidates:args.car=str(candidates[0])
     if args.self_test:
-        try:self_test(args);result={'passed':True,'checks':'8 native render paths, project validation, units, changed-only XML and atomic overwrite'}
+        try:self_test(args);result={'passed':True,'checks':'8 workshop render paths, replay render/load/seek, sample timing, angle units, validation and atomic overwrite'}
         except Exception:result={'passed':False,'error':traceback.format_exc()}
         if args.result_file:pathlib.Path(args.result_file).write_text(json.dumps(result,indent=2))
         return 0 if result['passed'] else 1
+    if args.replay:
+        from replay import Replay
+        root=tk.Tk();Replay(root,args.profile,args.log);root.mainloop();return 0
     root=tk.Tk();app=Workshop(root,args.car,args.profile)
     if app.missing:app.status.set(app.status.get()+f' • {len(app.missing)} baseline fallback fields')
     root.mainloop();return 0
 if __name__=='__main__':sys.exit(main())
+

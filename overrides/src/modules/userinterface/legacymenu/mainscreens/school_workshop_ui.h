@@ -51,3 +51,18 @@ static void schoolOpenWorkshopFolder(void*){
  schoolWorkshopProblem("Open the game's local profile folder in your file manager.");
 #endif
 }
+
+
+// Recording is stopped by the caller before launching this read-only viewer.
+static void schoolOpenReplay(void*){
+#ifdef _WIN32
+ wchar_t buffer[32768];const DWORD size=GetModuleFileNameW(nullptr,buffer,32768);
+ if(!size||size>=32768){schoolWorkshopProblem("Could not locate the game executable folder.");return;}
+ std::wstring exe(buffer,size);const auto slash=exe.find_last_of(L"\\/");
+ if(slash==std::wstring::npos){schoolWorkshopProblem("Invalid game executable path.");return;}
+ exe.resize(slash+1);exe+=L"Drift-School-Workshop.exe";
+ schoolWorkshopLaunch(exe,L"--replay --profile "+schoolWorkshopArg(schoolWorkshopWide(GfLocalDir())));
+#else
+ schoolWorkshopProblem("The native telemetry replay viewer is provided in the Windows package.");
+#endif
+}

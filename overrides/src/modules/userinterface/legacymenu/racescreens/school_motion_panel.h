@@ -90,6 +90,14 @@ static void schoolDrawMotionPanel(const tCarElt* car) {
     for(int i=0;i<24;++i){double a=i*6.28318530718/24;glVertex2f(510+5*std::cos(a),cy+5*std::sin(a));}glEnd();
     if(centre.valid)schoolMotionArrow(510,cy,centre.heading,32,gold);
     GfuiDrawString("CoM",gold,GFUI_FONT_SMALL_C,497,cy-17);
+    // Body/travel angle at CoM, distinct from each wheel's slip angle.
+    char angle[80];const double planar=SchoolPlanSpeed(car->_speed_x,car->_speed_y);
+    const double beta=std::atan2(car->_speed_y,car->_speed_x)*180/3.141592653589793;
+    if(std::isfinite(planar)&&planar>=.5&&std::isfinite(beta))
+        snprintf(angle,sizeof(angle),"BODY DRIFT %.1f deg %s",std::fabs(beta),beta>=0?"LEFT":"RIGHT");
+    else snprintf(angle,sizeof(angle),"BODY DRIFT -- (low speed)");
+    float alert[]={1,.5f,.25f,1};
+    GfuiDrawString(angle,std::isfinite(beta)&&std::fabs(beta)>45&&planar>=.5?alert:gold,GFUI_FONT_MEDIUM_C,392,50);
     char speed[80];const int thermalMode=static_cast<int>(GfSchoolSetting(7));
     if(thermalMode==1)snprintf(speed,sizeof(speed),"%.1f km/h | Grip @ %.0f C",SchoolPlanSpeed(car->_speed_x,car->_speed_y)*3.6,GfSchoolSetting(8));
     else snprintf(speed,sizeof(speed),"%.1f km/h | Temp %s",SchoolPlanSpeed(car->_speed_x,car->_speed_y)*3.6,thermalMode==2?"BYPASS":"NORMAL");
