@@ -15,9 +15,13 @@
 
 ## Download and drive
 
-**Download repair in progress:** [follow the new Windows build](https://github.com/DiscoQuinn/Drift-School/actions/runs/46200475396). The refresh rebuilt all dependencies and passed 13 helper tests, but reached its 60-minute cutoff while compiling the game. A diagnostic upload also confirmed the account's Actions artifact storage quota is exhausted.
+**[Download the Windows test package (137 MB)](https://github.com/DiscoQuinn/Drift-School/releases/download/windows-test-46200475396-1/Drift-School-Windows.zip)**
 
-The build pipeline is being repaired: a 120-minute limit for cold builds and uniquely tagged private [test releases](https://github.com/DiscoQuinn/Drift-School/releases) for ZIP downloads, instead of expiring Actions artifacts. No paid plan changes or artifact deletions are made. Handling/defaults remain unchanged. A direct verified download link will replace this notice after upload.
+[Release details and checksum](https://github.com/DiscoQuinn/Drift-School/releases/tag/windows-test-46200475396-1). This repository is private: sign into GitHub as **DiscoQuinn** or an account with repository access.
+
+Reissued 28 November 2026: V25 game + V25.1 replay viewer, retaining V24 handling. The cold-build time limit and download publishing were repaired; game handling/defaults are unchanged. The ZIP is now a Release asset, rather than a temporary Actions artifact.
+
+Verified: successful Windows compilation, 13 helper tests, 4 replay tests, packaged Workshop/replay self-test and release upload. Actual driving/teaching suitability still needs Quinn's review.
 
 V25 adds the numeric BODY DRIFT angle and native replay. V25.1 locks the replay car nose up. These changes are review tools, not another handling revision.
 

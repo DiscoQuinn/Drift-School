@@ -1,0 +1,26 @@
+{
+  "source_sha": "35ac0b64a18a32aeaa05cd6ffd3d6a9630ab30b8",
+  "handling_source": "V24 steering retained in V25",
+  "game_version": "V25",
+  "viewer_version": "V25.1",
+  "workflow_run": 46200475396,
+  "job_id": 141151292996,
+  "workflow_conclusion": "success",
+  "release_tag": "windows-test-46200475396-1",
+  "release_id": 461931680,
+  "release_url": "https://github.com/DiscoQuinn/Drift-School/releases/tag/windows-test-46200475396-1",
+  "asset": {
+    "id": 806353108,
+    "name": "Drift-School-Windows.zip",
+    "bytes": 137365153,
+    "url": "https://github.com/DiscoQuinn/Drift-School/releases/download/windows-test-46200475396-1/Drift-School-Windows.zip",
+    "sha256": "b434c54090ccc3689018d9560d53eee7b271a868d8f808894283dc11c762f29f"
+  },
+  "checks": {
+    "native_helpers": 13,
+    "replay_tests": 4,
+    "packaged_viewer_selftest": true
+  },
+  "game_handling_or_defaults_changed": false,
+  "actual_assistant_playtest": false
+}

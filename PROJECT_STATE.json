@@ -4,30 +4,38 @@
   "current_step": {
     "id": "01",
     "title": "Confirm a repeatable driving baseline",
-    "status": "download_repair_build_running",
-    "last_result": "Cold dependency rebuild and 13 helper tests passed; game compilation hit 60-minute cutoff; diagnostic upload hit Actions artifact storage quota.",
-    "next_action": "Restore V25.1 download, then let Quinn drive freely to confirm the improvement and choose a reference setup"
+    "status": "awaiting_quinn_baseline_drive",
+    "last_result": "Download restored successfully: Windows compilation, 13 helpers, 4 replay tests and packaged viewer checks passed; Release ZIP uploaded.",
+    "next_action": "Quinn drives the restored V25/V25.1 candidate freely, confirms the V24 improvement, and chooses one reference setup before further physics changes."
   },
   "baseline": {
     "handling_version": "V24 continuous steering retained in V25",
     "game_version": "V25",
     "viewer_version": "V25.1",
-    "playable_source_sha": "bbbf6df9a656cf3691eb738b939b2f61fb87407b",
-    "school_ready": false
+    "playable_source_sha": "35ac0b64a18a32aeaa05cd6ffd3d6a9630ab30b8",
+    "school_ready": false,
+    "previous_playable_source_sha": "bbbf6df9a656cf3691eb738b939b2f61fb87407b"
   },
   "download": {
-    "status": "repairing_timeout_and_download_hosting",
-    "failed_workflow_run": 41274892819,
-    "failed_job_id": 141132259633,
+    "status": "available",
+    "workflow_run": 46200475396,
+    "job_id": 141151292996,
+    "release_tag": "windows-test-46200475396-1",
+    "release_url": "https://github.com/DiscoQuinn/Drift-School/releases/tag/windows-test-46200475396-1",
+    "url": "https://github.com/DiscoQuinn/Drift-School/releases/download/windows-test-46200475396-1/Drift-School-Windows.zip",
+    "asset_id": 806353108,
+    "size_bytes": 137365153,
+    "sha256": "b434c54090ccc3689018d9560d53eee7b271a868d8f808894283dc11c762f29f",
     "game_source_changes": false,
-    "repair": [
-      "Increase build job timeout from 60 to 120 minutes",
-      "Publish uniquely tagged private prerelease ZIP + SHA256 instead of Actions artifacts"
-    ],
-    "preserve_existing_releases": true,
-    "active_workflow_run": 46200475396,
-    "active_job_id": 141151292996,
-    "repair_source_sha": "35ac0b64a18a32aeaa05cd6ffd3d6a9630ab30b8"
+    "hosting": "private GitHub prerelease asset",
+    "previous_failure": {
+      "workflow_run": 41274892819,
+      "job_id": 141132259633,
+      "causes": [
+        "60-minute job cutoff after cold dependencies",
+        "Actions artifact storage quota exhausted"
+      ]
+    }
   },
   "proposed_comparison": {
     "accepted": false,
