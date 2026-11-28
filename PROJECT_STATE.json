@@ -1,0 +1,60 @@
+{
+  "updated_on": "2026-11-28",
+  "goal": "Free downloadable companion to Quinn's real-life drift courses",
+  "current_step": {
+    "id": "01",
+    "title": "Confirm a repeatable driving baseline",
+    "status": "download_refresh_running",
+    "last_result": "V24 steering significantly improved Quinn's subjective confidence; V25/V25.1 added review tools only",
+    "next_action": "Restore V25.1 download, then let Quinn drive freely to confirm the improvement and choose a reference setup"
+  },
+  "baseline": {
+    "handling_version": "V24 continuous steering retained in V25",
+    "game_version": "V25",
+    "viewer_version": "V25.1",
+    "playable_source_sha": "bbbf6df9a656cf3691eb738b939b2f61fb87407b",
+    "school_ready": false
+  },
+  "download": {
+    "status": "restoring_expired_artifact",
+    "workflow_run": 41274892819,
+    "job_id": 141132259633,
+    "source_changes": false
+  },
+  "proposed_comparison": {
+    "accepted": false,
+    "steering": "NEW CONTINUOUS",
+    "gain": 0.9,
+    "response_ms": [
+      60,
+      20
+    ],
+    "rear_diff": "LOCKED",
+    "temperature_grip": "BYPASS",
+    "notes": "Matches prior promising conditions; not a new default or proven optimum. Effective options/car configuration must be checked."
+  },
+  "unresolved": [
+    "Residual knife-edge balance and snap cause",
+    "20 ms vs 60 ms preference",
+    "Real-world teaching suitability"
+  ],
+  "progress_rules": [
+    "One current question, one isolated experiment",
+    "Separate driving feedback from car/game limitations",
+    "No fixed-angle demand while baseline is not controllable",
+    "Update README and this state at every checkpoint",
+    "Do not treat compilation or review-tool features as handling progress"
+  ],
+  "parked": [
+    "Broad tire/mass/suspension retunes",
+    "More Workshop features",
+    "Lesson builder and badges",
+    "Automated student scoring",
+    "3D replay"
+  ],
+  "checkpoints": [
+    "build-notes/v24-gain-response-runs4-7.md",
+    "build-notes/v25-telemetry-replay.md",
+    "build-notes/project-restart-2026-11-28.md"
+  ]
+}
