@@ -15,7 +15,7 @@
 
 ## Download and drive
 
-**Download repair in progress.** The refresh rebuilt all dependencies and passed 13 helper tests, but reached its 60-minute cutoff while compiling the game. A diagnostic upload also confirmed the account's Actions artifact storage quota is exhausted.
+**Download repair in progress:** [follow the new Windows build](https://github.com/DiscoQuinn/Drift-School/actions/runs/46200475396). The refresh rebuilt all dependencies and passed 13 helper tests, but reached its 60-minute cutoff while compiling the game. A diagnostic upload also confirmed the account's Actions artifact storage quota is exhausted.
 
 The build pipeline is being repaired: a 120-minute limit for cold builds and uniquely tagged private [test releases](https://github.com/DiscoQuinn/Drift-School/releases) for ZIP downloads, instead of expiring Actions artifacts. No paid plan changes or artifact deletions are made. Handling/defaults remain unchanged. A direct verified download link will replace this notice after upload.
 

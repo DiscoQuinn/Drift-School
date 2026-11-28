@@ -4,7 +4,7 @@
   "current_step": {
     "id": "01",
     "title": "Confirm a repeatable driving baseline",
-    "status": "download_repair_ready",
+    "status": "download_repair_build_running",
     "last_result": "Cold dependency rebuild and 13 helper tests passed; game compilation hit 60-minute cutoff; diagnostic upload hit Actions artifact storage quota.",
     "next_action": "Restore V25.1 download, then let Quinn drive freely to confirm the improvement and choose a reference setup"
   },
@@ -24,7 +24,10 @@
       "Increase build job timeout from 60 to 120 minutes",
       "Publish uniquely tagged private prerelease ZIP + SHA256 instead of Actions artifacts"
     ],
-    "preserve_existing_releases": true
+    "preserve_existing_releases": true,
+    "active_workflow_run": 46200475396,
+    "active_job_id": 141151292996,
+    "repair_source_sha": "35ac0b64a18a32aeaa05cd6ffd3d6a9630ab30b8"
   },
   "proposed_comparison": {
     "accepted": false,
