@@ -15,9 +15,9 @@
 
 ## Download and drive
 
-**Download refresh in progress:** [Windows build](https://github.com/DiscoQuinn/Drift-School/actions/runs/41274892819).
+**Download repair in progress.** The refresh rebuilt all dependencies and passed 13 helper tests, but reached its 60-minute cutoff while compiling the game. A diagnostic upload also confirmed the account's Actions artifact storage quota is exhausted.
 
-The original temporary artifact expired. The successful V25.1 job is being rerun from the same source, with no game handling/default changes. A verified download link will replace this notice when uploaded.
+The build pipeline is being repaired: a 120-minute limit for cold builds and uniquely tagged private [test releases](https://github.com/DiscoQuinn/Drift-School/releases) for ZIP downloads, instead of expiring Actions artifacts. No paid plan changes or artifact deletions are made. Handling/defaults remain unchanged. A direct verified download link will replace this notice after upload.
 
 V25 adds the numeric BODY DRIFT angle and native replay. V25.1 locks the replay car nose up. These changes are review tools, not another handling revision.
 
@@ -26,6 +26,8 @@ To record: **Record / Logs > Start recording**. To review: **Record / Logs > Rep
 ## One next test - no new physics change
 
 Drive freely and establish whether you still recognize V24's improvement. You do not need to hold a prescribed drift angle.
+
+**Test settings reset on a fresh game process launch.** Startup gain is 1.0 / response 60 ms / fixed-temperature grip at 80 C. Gain 0.9 was an experiment, not a saved default.
 
 A **proposed comparison setup**, matching prior promising runs:
 - Steering **NEW CONTINUOUS**; road follow gain **0.9**.
