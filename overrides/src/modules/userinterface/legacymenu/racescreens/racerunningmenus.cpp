@@ -39,7 +39,6 @@
 #include "legacymenu.h"
 #include "racescreens.h"
 #include "school_motion_panel.h"
-#include "school_drift_feedback.h"
 
 
 static void	*rmScreenHandle = 0;
@@ -53,6 +52,7 @@ static int schoolAssistButtons[11], schoolValueLabels[9], schoolValueButtons[18]
 static int schoolModeButton, schoolPanelTitle, schoolTelemetryButton, schoolViewButton, schoolSnapButton, schoolDiffButton;
 static bool schoolPanelOpen=false;
 #include "school_log_panel.h"
+#include "school_drift_feedback.h"
 #include "../mainscreens/school_workshop_ui.h"
 static void schoolReplaySaved(void*){if(schoolLog.active())schoolLogStop();schoolOpenReplay(nullptr);schoolLogRefresh();}
 #include "school_actions.h"
