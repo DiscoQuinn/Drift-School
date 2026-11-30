@@ -7,6 +7,9 @@
 #include <soundconfig.h>
 #include <playerconfig.h>
 
+bool SchoolDriftLivery();
+bool SchoolSetDriftLivery(bool selected);
+
 namespace settings {
 enum Page { Controls, Graphics, Tuning, Audio, Tools, AdvancedTuning, AdvancedGraphics, Diagnostics, Yaw, Count };
 struct Help { void* screen; int id; const char* text; };
@@ -18,6 +21,7 @@ static std::deque<Help> hints;
 static std::vector<Row> values;
 static void* returnScreen=nullptr;
 static bool inRace=false;
+static int liveryRow;
 static int actionKeys[3], actionPads[3], modeRow, lockRow, diffRow, motionRow, overlayRow, snapRow;
 static int assistRows[11];
 static float bg[]={.035f,.05f,.07f,1.f};
@@ -69,6 +73,7 @@ static void displayRows() {
     const char* diffs[]={"Open","LSD (original)","Locked"};
     snprintf(text,sizeof(text),"Rear differential   %s",diffs[static_cast<int>(GfSchoolSetting(9))]);
     GfuiButtonSetText(screen[Tuning],diffRow,text);
+    GfuiButtonSetText(screen[Tuning],liveryRow,SchoolDriftLivery()?"Livery   Drift School":"Livery   Stock Grey");
     GfuiButtonSetText(screen[Graphics],motionRow,GfSchoolAssistDisabled(1u<<12)?"Motion panel   Off":"Motion panel   On");
     GfuiButtonSetText(screen[Graphics],overlayRow,GfSchoolAssistDisabled(1u<<13)?"G / yaw overlay   On":"G / yaw overlay   Off");
     GfuiButtonSetText(screen[AdvancedTuning],snapRow,GfSchoolAssistDisabled(1u<<14)?"Wheel-speed snap   Bypass":"Wheel-speed snap   Original");
@@ -115,6 +120,13 @@ static void back(void*){
     else if(current==AdvancedGraphics)open(Graphics);
     else if(current==Diagnostics)open(Tools);
     else schoolClosePanel(nullptr);
+}
+static void changeLivery(void*){
+    if(!SchoolSetDriftLivery(!SchoolDriftLivery())){
+        feedback(Tuning,"Could not save the livery preference.");return;
+    }
+    displayRows();
+    feedback(Tuning,"Livery applies when you start your next drive.");
 }
 static void native(void* value){
     if(inRace){feedback(value==reinterpret_cast<void*>(6)?Audio:Graphics,"Change device, display or renderer settings from the main menu.");return;}
@@ -248,6 +260,7 @@ static void create(){
     row(Tuning,177,13,"Front cold pressure (psi)","Front axle tire pressure. Set while stopped.");
     row(Tuning,154,14,"Rear cold pressure (psi)","Rear axle tire pressure. Set while stopped.");
     diffRow=button(Tuning,"",30,115,315,cycle,reinterpret_cast<void*>(9),"Change rear differential behavior while stopped.");
+    liveryRow=button(Tuning,"",370,194,230,changeLivery,nullptr,"Choose the ZEE livery for your next drive.");
     button(Tuning,"Advanced tuning",370,115,230,tab,asData(AdvancedTuning),"Temperature grip and experimental assist options.");
     row(AdvancedTuning,352,7,"Temperature grip","Use live temperature, fixed reference temperature, or bypass thermal grip.");
     row(AdvancedTuning,326,8,"Fixed grip temperature (C)","Temperature used by the grip calculation in Fixed Temp mode.");

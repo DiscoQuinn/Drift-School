@@ -51,6 +51,21 @@ static void button(void* screen,const char* s,int x,int y,int width,void* data,t
 void SchoolOpenMainSettings(void* returnScreen);
 static void settings(void*) { SchoolOpenMainSettings(MenuHandle); }
 static void quit(void*) { GfuiScreenActivate(ExitMenuInit(MenuHandle)); }
+bool SchoolDriftLivery(){
+    void* prefs=GfParmReadFileLocal("config/drift-school-livery.xml",GFPARM_RMODE_STD);
+    if(!prefs)return false;
+    const bool selected=GfParmGetNum(prefs,"Appearance","drift school",nullptr,0)!=0;
+    GfParmReleaseHandle(prefs);
+    return selected;
+}
+bool SchoolSetDriftLivery(bool selected){
+    void* prefs=GfParmReadFileLocal("config/drift-school-livery.xml",GFPARM_RMODE_CREAT);
+    if(!prefs)return false;
+    GfParmSetNum(prefs,"Appearance","drift school",nullptr,selected?1:0);
+    const bool saved=GfParmWriteFileLocal("config/drift-school-livery.xml",prefs,"Drift School Livery")==0;
+    GfParmReleaseHandle(prefs);
+    return saved;
+}
 static void drive(void*) {
     unsigned pos=GfuiComboboxGetPosition(MenuHandle,lessonCombo);
     if(pos>=lessons.size()) {status("No usable lesson/track is installed.");return;}
@@ -75,6 +90,12 @@ static void drive(void*) {
     GfParmSetNum(h,"Drivers","maximum number",nullptr,1);
     GfParmSetStr(h,"Drivers/1","module",player->getModuleName().c_str());
     GfParmSetStr(h,"Drivers/1","driver name",player->getName().c_str());
+    const bool useDriftLivery=SchoolDriftLivery();
+    GfDriverSkin selectedSkin(useDriftLivery?"drift-school":"");
+    selectedSkin.setTargets(useDriftLivery?RM_CAR_SKIN_TARGET_WHOLE_LIVERY:0);
+    player->setSkin(selectedSkin);
+    GfParmSetStr(h,"Drivers/1",RM_ATTR_SKINNAME,selectedSkin.getName().c_str());
+    GfParmSetNum(h,"Drivers/1",RM_ATTR_SKINTARGETS,nullptr,selectedSkin.getTargets());
     GfParmSetStr(h,"Drivers","focused module",player->getModuleName().c_str());
     GfParmSetStr(h,"Tracks/1","name",lesson.track.c_str());
     GfParmSetStr(h,"Tracks/1","category",lesson.category.c_str());
