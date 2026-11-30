@@ -25,8 +25,8 @@ static double schoolDisplaySpeed(double value)
 static void schoolDrawMotionPanel(const tCarElt* car)
 {
     if(!car)return;
-    constexpr float width=306,height=184,scale=.70f;
-    constexpr float cx=256,frontY=94,rearY=42;
+    constexpr float width=312,height=184,scale=.70f;
+    constexpr float cx=270,frontY=94,rearY=42;
     float white[]={.94f,.95f,1,1},muted[]={.66f,.72f,.81f,1};
     float cyan[]={.1f,.85f,1,1},gold[]={1,.76f,.15f,1},alert[]={1,.5f,.25f,1};
 
@@ -65,16 +65,16 @@ static void schoolDrawMotionPanel(const tCarElt* car)
     glBegin(GL_LINES);
     glVertex2f(8,134);glVertex2f(width-8,134);
     glVertex2f(8,24);glVertex2f(width-8,24);
-    glVertex2f(220,31);glVertex2f(220,127);
+    glVertex2f(240,31);glVertex2f(240,127);
     glEnd();
 
     GfuiDrawString("Tire",muted,GFUI_FONT_SMALL_C,8,115);
     GfuiDrawString("Temp",muted,GFUI_FONT_SMALL_C,35,115);
     GfuiDrawString("Slip",muted,GFUI_FONT_SMALL_C,75,115);
-    GfuiDrawString("Wheel Speed",muted,GFUI_FONT_SMALL_C,105,115);
-    GfuiDrawString("Road Speed",muted,GFUI_FONT_SMALL_C,166,115);
-    GfuiDrawString("km/h",muted,GFUI_FONT_SMALL_C,105,103);
-    GfuiDrawString("km/h",muted,GFUI_FONT_SMALL_C,166,103);
+    GfuiDrawString("Wheel Speed",muted,GFUI_FONT_SMALL_C,98,115);
+    GfuiDrawString("Road Speed",muted,GFUI_FONT_SMALL_C,171,115);
+    GfuiDrawString("km/h",muted,GFUI_FONT_SMALL_C,98,103);
+    GfuiDrawString("km/h",muted,GFUI_FONT_SMALL_C,171,103);
 
     const int thermal=static_cast<int>(GfSchoolSetting(7));
     if(thermal==1)
@@ -136,10 +136,10 @@ static void schoolDrawMotionPanel(const tCarElt* car)
         const double road=(wheel.contactVelocityX*std::cos(heading)+wheel.contactVelocityY*std::sin(heading))*3.6;
         if(std::isfinite(tread))snprintf(text,sizeof(text),"%.0f",schoolDisplaySpeed(tread));
         else snprintf(text,sizeof(text),"--");
-        GfuiDrawString(text,white,GFUI_FONT_SMALL_C,105,y);
+        GfuiDrawString(text,white,GFUI_FONT_SMALL_C,98,y);
         if(loaded&&std::isfinite(road))snprintf(text,sizeof(text),"%.0f",schoolDisplaySpeed(road));
         else snprintf(text,sizeof(text),"--");
-        GfuiDrawString(text,white,GFUI_FONT_SMALL_C,166,y);
+        GfuiDrawString(text,white,GFUI_FONT_SMALL_C,171,y);
 
         glMatrixMode(GL_MODELVIEW);glPushMatrix();glTranslatef(wheelX,wheelY,0);
         glRotatef(static_cast<float>(heading*180/3.141592653589793),0,0,1);
