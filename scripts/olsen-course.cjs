@@ -92,8 +92,8 @@ if(process.argv.includes('--paint')){
                           [b.x-ox,b.z+z,-b.y+oy],[b.x+ox,b.z+z,-b.y-oy]);
         }
         extra += ['OBJECT poly','name "drift-school-'+kind+'"','numvert '+vertices.length,
-            ...vertices.map(v=>v.map(x=>x.toFixed(6)).join(' ')),'numsurf '+faces.length,
-            ...faces.flatMap(v=>['SURF 0x20','mat '+(index+Number(kind==='flick')),'refs 4',...Array.from({length:4},(_,i)=>(v+i)+' 0 0')]),'kids 0',''].join('\n');
+            ...vertices.map(v=>v.map(x=>x.toFixed(6)).join(' ')+' 0 1 0'),'numsurf '+faces.length,
+            ...faces.flatMap(v=>['SURF 0x24','mat '+(index+Number(kind==='flick')),'refs 4',...[0,1,3,2].map(i=>(v+i)+' 0 0')]),'kids 0',''].join('\n');
     }
     fs.writeFileSync(meshPath,model.trimEnd()+'\n'+extra);
 }
