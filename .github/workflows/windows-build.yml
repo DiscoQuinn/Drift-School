@@ -1,7 +1,7 @@
 name: Windows build
 on:
   push:
-    branches: [main]
+    branches: [main, test/z35-yaw-inertia]
   workflow_dispatch:
 permissions:
   contents: write
