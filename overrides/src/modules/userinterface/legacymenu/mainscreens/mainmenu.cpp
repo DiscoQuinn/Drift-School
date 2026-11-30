@@ -105,26 +105,14 @@ void* MainMenuInit(bool) {
     GfuiComboboxAddText(MenuHandle,cars,"ZEE - rear-wheel drive");
     label(MenuHandle,"Lesson",40,250);
     lessonCombo=GfuiComboboxCreate(MenuHandle,GFUI_FONT_LARGE_C,40,205,560,24,24,"",90,text,text,nullptr,nullptr,nullptr,nullptr,nullptr);
-    // Optional XML lesson definitions. Missing definitions fall back to practice
-    // scenarios on installed tracks, without conflating track and lesson identity.
-    void* lh=GfParmReadFileLocal("config/driftschool/lessons.xml",GFPARM_RMODE_STD);
-    if(lh) {
-        if(GfParmListSeekFirst(lh,"Lessons")==0)do {
-            const char* id=GfParmListGetCurEltName(lh,"Lessons");
-            std::string path=std::string("Lessons/")+id;
-            SchoolLesson l;l.id=id;l.title=GfParmGetStr(lh,path.c_str(),"title",id);
-            l.track=GfParmGetStr(lh,path.c_str(),"track","");
-            l.scenario=GfParmGetStr(lh,path.c_str(),"scenario","free-practice");
-            auto t=GfTracks::self()->getTrack(l.track);
-            if(t && l.scenario=="free-practice") {l.category=t->getCategoryId();lessons.push_back(l);}
-        } while(GfParmListSeekNext(lh,"Lessons")==0);
-        GfParmReleaseHandle(lh);
+    // Only these two venues are available in this build, including with older profiles.
+    for(const auto& venue : {SchoolLesson{"school-skidpad","Skid Pad","school-skidpad","","free-practice"},
+                             SchoolLesson{"summer-olsen","Summer Olsen","Summer-Olsen","","free-practice"}}) {
+        if(auto track=GfTracks::self()->getTrack(venue.track)) {
+            lessons.push_back(venue);
+            lessons.back().category=track->getCategoryId();
+        }
     }
-    if(lessons.empty())for(auto t:GfTracks::self()->getTracksInCategory())
-        lessons.push_back({"practice-"+t->getId(),"Free Practice - "+t->getName(),t->getId(),t->getCategoryId(),"free-practice"});
-    // Always offer the diagnostic pad, including on existing lesson profiles.
-    if(auto pad=GfTracks::self()->getTrack("school-skidpad"))
-        lessons.insert(lessons.begin(),{"school-skidpad","Large Flat Skidpad - 400m wide","school-skidpad",pad->getCategoryId(),"free-practice"});
     for(const auto& l:lessons)GfuiComboboxAddText(MenuHandle,lessonCombo,l.title.c_str());
     button(MenuHandle,"DRIVE",40,115,260,nullptr,drive);
     button(MenuHandle,"Settings",340,115,260,nullptr,settings);

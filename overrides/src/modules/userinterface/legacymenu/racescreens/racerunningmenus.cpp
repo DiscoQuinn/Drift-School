@@ -269,6 +269,22 @@ rmCaptureScreen()
     GfScrCaptureAsPNG(filename);
 }
 
+static const char* schoolPracticeMessage(const char* message)
+{
+    if(!message)return nullptr;
+    std::string lower(message);
+    for(char& ch:lower)ch=static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+    if(lower.find("cutting the track")!=std::string::npos ||
+       lower.find("cut the track")!=std::string::npos ||
+       lower.find("lap invalid")!=std::string::npos ||
+       lower.find("invalid lap")!=std::string::npos ||
+       lower.find("lap time invalid")!=std::string::npos ||
+       lower.find("penalty")!=std::string::npos ||
+       lower.find("disqualified")!=std::string::npos)
+        return nullptr;
+    return message;
+}
+
 static void
 rmUpdateRaceMessages()
 {
@@ -276,7 +292,7 @@ rmUpdateRaceMessages()
 		return;
 
 	// Set the new text for the "message" label if it changed.
-	const char *pszMsg = LmRaceEngine().outData()->_reMessage;
+	const char *pszMsg = schoolPracticeMessage(LmRaceEngine().outData()->_reMessage);
 	if ((pszMsg && rmStrCurMsg != pszMsg) || (!pszMsg && !rmStrCurMsg.empty()))
 	{
 		rmStrCurMsg = pszMsg ? pszMsg : "";
@@ -287,7 +303,7 @@ rmUpdateRaceMessages()
 	}
 
 	// Set the new text for the "big message" label if it changed.
-	const char *pszBigMsg = LmRaceEngine().outData()->_reBigMessage;
+	const char *pszBigMsg = schoolPracticeMessage(LmRaceEngine().outData()->_reBigMessage);
 	if ((pszBigMsg && rmStrCurBigMsg != pszBigMsg) || (!pszBigMsg && !rmStrCurBigMsg.empty()))
 	{
 		rmStrCurBigMsg = pszBigMsg ? pszBigMsg : "";
