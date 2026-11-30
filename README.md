@@ -13,6 +13,48 @@
 | Next decision | Which reference setup feels controllable enough to investigate? |
 | School-ready? | **No.** Teaching suitability has not been established |
 
+## V30.2 Motion Panel
+
+Concept C places the four tire readouts beside their wheels and makes the lower-right panel opaque.
+
+## V30.1 Motion Panel
+
+The smaller driving panel separates tire readings from the car diagram and suppresses the legacy valid-lap warning.
+
+## V30 Training
+
+The Windows package includes ZEE, Skid Pad and Summer Olsen. The skid pad
+has 25 m, 50 m, and 100 m diameter gear circles for donuts and figure eights.
+Yellow lines mark quarter laps and the figure-eight crossover. The cones
+are part of the graphics model. The driving HUD omits the lap timer.
+
+Summer Olsen by Ruediger Weghaupt is distributed under the Free Art License.
+The package uses the original archive from the [Speed Dreams asset catalogue](https://www.speed-dreams.net/assets.json).
+
+## V29.1 Settings
+
+Tools now opens without reading live race data. Recording and reference controls remain available during a drive.
+
+## V29 Settings
+
+Settings is shared by the main menu and the paused drive. Controls groups keyboard bindings, controller labels, action shortcuts and access to device calibration. Graphics groups display and overlays. Tuning puts ZEE controls and tire pressures on one page. Audio and Tools have their own tabs. Focus or hover on a control for an explanation.
+
+Additional keyboard defaults: Left Shift clutch, Z downshift, X upshift, H horn and V reset camera. R3 still resets the camera. The old standard E/Q defaults migrate to X/Z. Custom controls are available through the keyboard cells or the existing controller calibration screen from the Controls tab. Vehicle and tire physics are unchanged.
+
+## V28 ZEE controls and setup
+
+Test Settings > ZEE setup changes cold tire pressure independently (front/rear, 20–50 psi), steering lock (Stock / Stock+ / Pro), and yaw inertia while stopped. Alignment response is 0–60 ms in 5 ms steps. Default settings are 2750 kg·m², gain 0.8, 20 ms, 40/120 deg/s, handbrake 0.4, 35 m yaw plot and fixed 80°C grip.
+
+Keyboard and controller stay active. The existing controls screen sets primary bindings. Record / Logs > Driving keys sets alternate keyboard bindings (arrows, Space, E/Q by default). A standard mapped controller supplies fallback stick, triggers, A handbrake and D-pad right/left for shifts when no controller binding is assigned. R3 resets behind the player's car. The default controller event marker is now D-pad up. Tire-temperature behavior remains a separate investigation.
+
+## V27 ZEE stock reference
+
+ZEE represents the 2003 Canadian Nissan 350Z Performance 6MT. The package calibrates dimensions, mass, weight split, tank, engine output and speed limit, gearbox, final drive, tire sizes, cold pressure, rotor diameters, steering lock and drag coefficient. The engine map is estimated between the published peaks. The game LSD is an approximation for the stock viscous differential. The V26 inertia presets remain available for A/B testing. Tire force curves, suspension, steering linkage and measured yaw inertia remain validation items.
+
+## Z35 yaw inertia test
+
+The experimental **Test Settings > Yaw inertia** control opens while stopped. The scale spans 0–5000 kg·m². Zero selects the configured original (1,137 kg·m² on the reference setup). **Test target (1700)** selects the first comparison value. The CSV `yaw_inertia_kgm2` field reports the inertia used for wheel-force yaw response. Compare the same skidpad entry and handbrake tap at both settings.
+
 ## Download and drive
 
 **[Download the Windows test package (137 MB)](https://github.com/DiscoQuinn/Drift-School/releases/download/windows-test-46200475396-1/Drift-School-Windows.zip)**

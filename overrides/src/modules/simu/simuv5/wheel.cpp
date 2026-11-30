@@ -17,6 +17,7 @@
  ***************************************************************************/
 
 #include <tgf.h>
+#include <cstring>
 #include "sim.h"
 #include "school_tire_probe.h"
 #include <school_temperature.h>
@@ -578,6 +579,20 @@ void SimWheelUpdateForce(tCar *car, int index)
         if(wheel->currentWear>=1.0)wheel->currentGripFactor=school::thermalGrip(wheel->Ttire,Tair,wheel->Topt);
         wheel->currentWear=0;wheel->currentGraining=0;
         if(wheel->currentPressure<=0)wheel->currentPressure=wheel->pressure;
+    }
+    if (car->carElt->_driverType == RM_DRV_HUMAN &&
+        std::strcmp(car->carElt->_carName, "sc-kanagawa-z35gts") == 0) {
+        const tdble pressure = static_cast<tdble>(GfSchoolSetting(index < 2 ? 13 : 14) * 6894.757293);
+        if (wheel->pressure > 0 && wheel->pressure != pressure) {
+            const tdble ratio = pressure / wheel->pressure;
+            wheel->pressure = pressure;
+            wheel->currentPressure *= ratio;
+            wheel->tireGasMass *= ratio;
+            const tdble patch = wheel->weight0 / (car->carElt->_tireWidth(index) * pressure);
+            const tdble patchRatio = MIN(0.99f, patch / (2.0f * wheel->radius));
+            const double compression = wheel->radius * (1.0 - cos(asin(patchRatio)));
+            if (compression > 0.0) wheel->tireSpringRate = wheel->weight0 / compression;
+        }
     }
     tdble axleFz = wheel->axleFz;
     tdble vt, v, v2, wrl; // wheel related velocity
