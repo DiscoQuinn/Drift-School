@@ -13,6 +13,14 @@
 | Next decision | Which reference setup feels controllable enough to investigate? |
 | School-ready? | **No.** Teaching suitability has not been established |
 
+## V27 ZEE stock reference
+
+ZEE represents the 2003 Canadian Nissan 350Z Performance 6MT. The package calibrates dimensions, mass, weight split, tank, engine output and speed limit, gearbox, final drive, tire sizes, cold pressure, rotor diameters, steering lock and drag coefficient. The engine map is estimated between the published peaks. The game LSD is an approximation for the stock viscous differential. The V26 inertia presets remain available for A/B testing. Tire force curves, suspension, steering linkage and measured yaw inertia remain validation items.
+
+## Z35 yaw inertia test
+
+The experimental **Test Settings > Yaw inertia** control opens while stopped. The scale spans 0–5000 kg·m². Zero selects the configured original (1,137 kg·m² on the reference setup). **Test target (1700)** selects the first comparison value. The CSV `yaw_inertia_kgm2` field reports the inertia used for wheel-force yaw response. Compare the same skidpad entry and handbrake tap at both settings.
+
 ## Download and drive
 
 **[Download the Windows test package (137 MB)](https://github.com/DiscoQuinn/Drift-School/releases/download/windows-test-46200475396-1/Drift-School-Windows.zip)**
