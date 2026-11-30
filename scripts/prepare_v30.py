@@ -9,6 +9,7 @@ HUD_NAME = "drift-school-v302-hud.xml"
 HIDDEN_WIDGETS = {"boardWidget", "racelapsWidget", "laptimeWidget", "deltaWidget", "tiresWidget"}
 ZEE = "sc-kanagawa-z35gts"
 OLSEN = "Summer-Olsen"
+OLSEN_SCHOOL = "summer-olsen-school"
 
 
 def prepare_graphics(root):
@@ -54,6 +55,39 @@ def prepare_graphics(root):
     path.write_text(source, encoding="utf-8", errors="surrogateescape")
 
 
+def match_olsen_pavement(track, skidpad):
+    reference = ET.parse(skidpad).getroot().find(
+        "./section[@name='Surfaces']/section[@name='school-asphalt']")
+    properties = ("friction", "rolling resistance", "roughness",
+                  "roughness wavelength", "bump size")
+    settings = {key: reference.find(f"./attnum[@name='{key}']").get("val")
+                for key in properties}
+    # Preserve Olsen's XML doctype and external default-surfaces entity.
+    source = track.read_text(encoding="utf-8")
+    for old, new in (("snowr", "school-asphalt-olsen-road"),
+                     ("snowi", "school-asphalt-olsen-junction")):
+        pattern = rf'(<section\s+name="{old}"\s*>)(.*?)(</section>)'
+        match = re.search(pattern, source, re.DOTALL)
+        if match is None:
+            raise RuntimeError(f"Missing Olsen pavement definition: {old}")
+        surface = match[2]
+        for key, value in settings.items():
+            surface, count = re.subn(
+                rf'(<attnum\s+name="{re.escape(key)}"\s+val=")[^"]+(")',
+                lambda found: found[1] + value + found[2], surface)
+            if count != 1:
+                raise RuntimeError(f"Expected one {key} value for {old}")
+        label = match[1].replace(f'"{old}"', f'"{new}"')
+        source = source[:match.start()] + label + surface + match[3] + source[match.end():]
+        source, references = re.subn(
+            rf'(<attstr\s+name="surface"\s+val="){old}(")',
+            lambda found: found[1] + new + found[2], source)
+        if not references:
+            raise RuntimeError(f"Olsen pavement has no references: {old}")
+        print(f"Summer Olsen: {new}, {references} references, matched skidpad physics")
+    track.write_text(source, encoding="utf-8")
+
+
 def stage(package, upstream, olsen_archive):
     data = package / "share/games/speed-dreams-2"
     cars = data / "cars/models"
@@ -65,12 +99,17 @@ def stage(package, upstream, olsen_archive):
     tracks_found = list(olsen_archive.rglob(f"{OLSEN}.xml"))
     if len(tracks_found) != 1:
         raise RuntimeError("Summer Olsen archive must contain one track descriptor")
-    shutil.copytree(tracks_found[0].parent, tracks / "road" / OLSEN, dirs_exist_ok=True)
+    school_olsen = tracks / "road" / OLSEN_SCHOOL
+    shutil.copytree(tracks_found[0].parent, school_olsen, dirs_exist_ok=True)
+    school_track = school_olsen / f"{OLSEN_SCHOOL}.xml"
+    (school_olsen / f"{OLSEN}.xml").replace(school_track)
+    match_olsen_pavement(school_track,
+                         tracks / "circuit/school-skidpad/school-skidpad.xml")
 
     for model in cars.iterdir():
         if model.is_dir() and model.name != ZEE:
             shutil.rmtree(model)
-    keep_tracks = {("circuit", "school-skidpad"), ("road", OLSEN)}
+    keep_tracks = {("circuit", "school-skidpad"), ("road", OLSEN_SCHOOL)}
     for category in tracks.iterdir():
         if not category.is_dir():
             continue
@@ -88,7 +127,7 @@ def stage(package, upstream, olsen_archive):
     hud.write(data / "config" / HUD_NAME, encoding="utf-8", xml_declaration=True)
 
     required = [cars / ZEE / f"{ZEE}.xml",
-                tracks / "road" / OLSEN / f"{OLSEN}.xml",
+                school_track,
                 tracks / "circuit/school-skidpad/school-skidpad.ac"]
     for path in required:
         if not path.is_file():

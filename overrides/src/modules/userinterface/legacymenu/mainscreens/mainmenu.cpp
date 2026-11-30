@@ -107,7 +107,7 @@ void* MainMenuInit(bool) {
     lessonCombo=GfuiComboboxCreate(MenuHandle,GFUI_FONT_LARGE_C,40,205,560,24,24,"",90,text,text,nullptr,nullptr,nullptr,nullptr,nullptr);
     // Only these two venues are available in this build, including with older profiles.
     for(const auto& venue : {SchoolLesson{"school-skidpad","Skid Pad","school-skidpad","","free-practice"},
-                             SchoolLesson{"summer-olsen","Summer Olsen","Summer-Olsen","","free-practice"}}) {
+                             SchoolLesson{"summer-olsen","Summer Olsen","summer-olsen-school","","free-practice"}}) {
         if(auto track=GfTracks::self()->getTrack(venue.track)) {
             lessons.push_back(venue);
             lessons.back().category=track->getCategoryId();

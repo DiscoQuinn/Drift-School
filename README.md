@@ -13,6 +13,10 @@
 | Next decision | Which reference setup feels controllable enough to investigate? |
 | School-ready? | **No.** Teaching suitability has not been established |
 
+## V30.3 Summer Olsen
+
+Summer Olsen's paved driving line uses the same surface physics as Skid Pad and is classified as asphalt for skid audio. The bundled version has a separate track ID so an installed copy of the original track cannot override it.
+
 ## V30.2 Motion Panel
 
 Concept C places the four tire readouts beside their wheels and makes the lower-right panel opaque.
