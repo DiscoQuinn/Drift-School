@@ -34,10 +34,8 @@
 #include "mainmenu.h"
 #include "optionsmenu.h"
 #include "exitmenu.h"
-#include "school_workshop_ui.h"
 
 static void* MenuHandle = nullptr;
-static void* SettingsHandle = nullptr;
 static int lessonCombo = -1, statusLabel = -1;
 struct SchoolLesson { std::string id, title, track, category, scenario; };
 static std::vector<SchoolLesson> lessons;
@@ -50,27 +48,30 @@ static void label(void* screen, const char* s, int x, int y, int font=GFUI_FONT_
 static void button(void* screen,const char* s,int x,int y,int width,void* data,tfuiCallback fn) {
     GfuiButtonCreate(screen,s,GFUI_FONT_LARGE_C,x,y,width,GFUI_ALIGN_HC,GFUI_MOUSE_UP,data,fn,nullptr,nullptr,nullptr);
 }
-static void options(void*) { GfuiScreenActivate(OptionsMenuInit(SettingsHandle)); }
-static void controls(void*) { GfuiScreenActivate(PlayerConfigMenuInit(SettingsHandle)); }
-static void settings(void*) {
-    if(!SettingsHandle) {
-        SettingsHandle=GfuiScreenCreate(bg);
-        label(SettingsHandle,"Settings",40,410,GFUI_FONT_BIG_C);
-        button(SettingsHandle,"Graphics, sound and options",110,310,420,nullptr,options);
-        button(SettingsHandle,"Controls and input devices",110,245,420,nullptr,controls);
-        button(SettingsHandle,"Back",210,100,220,MenuHandle,GfuiScreenActivate);
-        GfuiMenuDefaultKeysAdd(SettingsHandle);
-        GfuiAddKey(SettingsHandle,GFUIK_ESCAPE,"Back",MenuHandle,GfuiScreenActivate,nullptr);
-    }
-    GfuiScreenActivate(SettingsHandle);
-}
+void SchoolOpenMainSettings(void* returnScreen);
+static void settings(void*) { SchoolOpenMainSettings(MenuHandle); }
 static void quit(void*) { GfuiScreenActivate(ExitMenuInit(MenuHandle)); }
+bool SchoolDriftLivery(){
+    void* prefs=GfParmReadFileLocal("config/drift-school-livery.xml",GFPARM_RMODE_STD);
+    if(!prefs)return false;
+    const bool selected=GfParmGetNum(prefs,"Appearance","drift school",nullptr,0)!=0;
+    GfParmReleaseHandle(prefs);
+    return selected;
+}
+bool SchoolSetDriftLivery(bool selected){
+    void* prefs=GfParmReadFileLocal("config/drift-school-livery.xml",GFPARM_RMODE_CREAT);
+    if(!prefs)return false;
+    GfParmSetNum(prefs,"Appearance","drift school",nullptr,selected?1:0);
+    const bool saved=GfParmWriteFileLocal("config/drift-school-livery.xml",prefs,"Drift School Livery")==0;
+    GfParmReleaseHandle(prefs);
+    return saved;
+}
 static void drive(void*) {
     unsigned pos=GfuiComboboxGetPosition(MenuHandle,lessonCombo);
     if(pos>=lessons.size()) {status("No usable lesson/track is installed.");return;}
     const auto& lesson=lessons[pos];
     auto car=GfCars::self()->getCar("sc-kanagawa-z35gts");
-    if(!car) {status("Install Kanagawa Z35 GT-S (non-GT-R) before driving.");return;}
+    if(!car) {status("Install the ZEE car data before driving.");return;}
     auto humans=GfDrivers::self()->getDriversWithTypeAndCategory("human");
     if(humans.empty()) {status("Create a player under Settings > Controls once.");return;}
     GfDriver* player=humans.front();
@@ -89,6 +90,12 @@ static void drive(void*) {
     GfParmSetNum(h,"Drivers","maximum number",nullptr,1);
     GfParmSetStr(h,"Drivers/1","module",player->getModuleName().c_str());
     GfParmSetStr(h,"Drivers/1","driver name",player->getName().c_str());
+    const bool useDriftLivery=SchoolDriftLivery();
+    GfDriverSkin selectedSkin(useDriftLivery?"drift-school":"");
+    selectedSkin.setTargets(useDriftLivery?RM_CAR_SKIN_TARGET_WHOLE_LIVERY:0);
+    player->setSkin(selectedSkin);
+    GfParmSetStr(h,"Drivers/1",RM_ATTR_SKINNAME,selectedSkin.getName().c_str());
+    GfParmSetNum(h,"Drivers/1",RM_ATTR_SKINTARGETS,nullptr,selectedSkin.getTargets());
     GfParmSetStr(h,"Drivers","focused module",player->getModuleName().c_str());
     GfParmSetStr(h,"Tracks/1","name",lesson.track.c_str());
     GfParmSetStr(h,"Tracks/1","category",lesson.category.c_str());
@@ -116,34 +123,20 @@ void* MainMenuInit(bool) {
     label(MenuHandle,"DRIFT SCHOOL",40,420,GFUI_FONT_BIG_C);
     label(MenuHandle,"Car",40,350);
     int cars=GfuiComboboxCreate(MenuHandle,GFUI_FONT_LARGE_C,40,305,560,24,24,"",80,text,text,nullptr,nullptr,nullptr,nullptr,nullptr);
-    GfuiComboboxAddText(MenuHandle,cars,"Kanagawa Z35 GT-S - rear-wheel drive");
+    GfuiComboboxAddText(MenuHandle,cars,"ZEE - rear-wheel drive");
     label(MenuHandle,"Lesson",40,250);
     lessonCombo=GfuiComboboxCreate(MenuHandle,GFUI_FONT_LARGE_C,40,205,560,24,24,"",90,text,text,nullptr,nullptr,nullptr,nullptr,nullptr);
-    // Optional XML lesson definitions. Missing definitions fall back to practice
-    // scenarios on installed tracks, without conflating track and lesson identity.
-    void* lh=GfParmReadFileLocal("config/driftschool/lessons.xml",GFPARM_RMODE_STD);
-    if(lh) {
-        if(GfParmListSeekFirst(lh,"Lessons")==0)do {
-            const char* id=GfParmListGetCurEltName(lh,"Lessons");
-            std::string path=std::string("Lessons/")+id;
-            SchoolLesson l;l.id=id;l.title=GfParmGetStr(lh,path.c_str(),"title",id);
-            l.track=GfParmGetStr(lh,path.c_str(),"track","");
-            l.scenario=GfParmGetStr(lh,path.c_str(),"scenario","free-practice");
-            auto t=GfTracks::self()->getTrack(l.track);
-            if(t && l.scenario=="free-practice") {l.category=t->getCategoryId();lessons.push_back(l);}
-        } while(GfParmListSeekNext(lh,"Lessons")==0);
-        GfParmReleaseHandle(lh);
+    // Only these two venues are available in this build, including with older profiles.
+    for(const auto& venue : {SchoolLesson{"school-skidpad","Skid Pad","school-skidpad","","free-practice"},
+                             SchoolLesson{"summer-olsen","Summer Olsen","summer-olsen-school","","free-practice"}}) {
+        if(auto track=GfTracks::self()->getTrack(venue.track)) {
+            lessons.push_back(venue);
+            lessons.back().category=track->getCategoryId();
+        }
     }
-    if(lessons.empty())for(auto t:GfTracks::self()->getTracksInCategory())
-        lessons.push_back({"practice-"+t->getId(),"Free Practice - "+t->getName(),t->getId(),t->getCategoryId(),"free-practice"});
-    // Always offer the diagnostic pad, including on existing lesson profiles.
-    if(auto pad=GfTracks::self()->getTrack("school-skidpad"))
-        lessons.insert(lessons.begin(),{"school-skidpad","Large Flat Skidpad - 400m wide","school-skidpad",pad->getCategoryId(),"free-practice"});
     for(const auto& l:lessons)GfuiComboboxAddText(MenuHandle,lessonCombo,l.title.c_str());
     button(MenuHandle,"DRIVE",40,115,260,nullptr,drive);
     button(MenuHandle,"Settings",340,115,260,nullptr,settings);
-    button(MenuHandle,"Workshop",40,25,200,nullptr,schoolOpenWorkshop);
-    button(MenuHandle,"Profile folder",260,25,200,nullptr,schoolOpenWorkshopFolder);
     button(MenuHandle,"Quit",480,25,120,nullptr,quit);
     statusLabel=GfuiLabelCreate(MenuHandle,"Choose a lesson and drive.",GFUI_FONT_MEDIUM_C,40,70,560,GFUI_ALIGN_HL,160,text);
     GfuiMenuDefaultKeysAdd(MenuHandle);

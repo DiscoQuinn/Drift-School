@@ -1,6 +1,8 @@
 name: Windows build
 on:
   push:
+    branches: [main, test/z35-yaw-inertia]
+  pull_request:
     branches: [main]
   workflow_dispatch:
 permissions:
@@ -10,6 +12,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
+    if: github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'test/z35-yaw-inertia')
     runs-on: windows-2022
     timeout-minutes: 120
     defaults:
@@ -34,6 +37,10 @@ jobs:
           New-Item -ItemType Directory -Force upstream/data/data/icons | Out-Null
           Copy-Item upstream/speed-dreams-data/data/data/icons/icon.ico upstream/data/data/icons/icon.ico
           python scripts/prepare_school_ui.py upstream
+          python scripts/prepare_school_camera.py upstream
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python scripts/prepare_v30.py graphics upstream
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           if (!(Test-Path upstream/data/data/icons/icon.ico)) { throw 'Windows resource icon missing' }
           Invoke-WebRequest https://files.speed-dreams.net/public/029b3cbb2a215c7f468d93c5b6c8160e -OutFile z35.zip
@@ -111,6 +118,16 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           cmake --install C:/sd-build --config Release
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Invoke-WebRequest https://files.speed-dreams.net/public/7c1e9fea8dfad964c2fec8c68a29eb4c -OutFile summer-olsen.zip
+          if ((Get-FileHash summer-olsen.zip -Algorithm SHA256).Hash.ToLower() -ne '967cd52e214ff5e2b4f3385ae7b49bf2299fe97fcf7cd2793bde35b476946b12') { throw 'Summer Olsen checksum mismatch' }
+          Expand-Archive summer-olsen.zip olsen-source -Force
+          python scripts/prepare_v30.py stage package upstream olsen-source
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $data = 'package/share/games/speed-dreams-2'
+          & scripts/make-zee-livery.ps1 "$data/cars/models/sc-kanagawa-z35gts"
+          if (!(Test-Path "$data/cars/models/sc-kanagawa-z35gts/sc-kanagawa-z35gts-drift-school.png")) { throw 'ZEE livery missing' }
+          node scripts/olsen-course.cjs "$data/tracks/road/summer-olsen-school/Summer-Olsen.acc" package/Summer-Olsen-course.json --paint
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           Copy-Item upstream/drift-school/BUILD_STATUS.txt package/BUILD_STATUS.txt
       - uses: actions/setup-python@v6
         with:
@@ -138,7 +155,13 @@ jobs:
           # Release assets are durable downloads, separate from Actions artifact quota.
           # A unique tag preserves earlier playable builds and every rerun attempt.
           $tag = "windows-test-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
-          $zip = "Drift-School-Windows.zip"
+          $zip = "Drift-School-V31-Training-Windows.zip"
+          @'
+          @echo off
+          pushd "%~dp0bin" || exit /b 1
+          start "" "speed-dreams-2.exe"
+          popd
+          '@ | Set-Content -Encoding ascii "package/Play Drift School.cmd"
           Compress-Archive -Path package/* -DestinationPath $zip -CompressionLevel Optimal
           if (!(Test-Path $zip)) { throw 'Windows package ZIP missing' }
           $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
@@ -146,14 +169,14 @@ jobs:
           $notes = @(
             "Windows test package from source commit $env:GITHUB_SHA.",
             "",
-            "Extract the complete ZIP before launching the game.",
+            "Extract the complete ZIP, then double-click Play Drift School.cmd.",
             "See BUILD_STATUS.txt and the repository README for version and test instructions.",
             "Compilation and executable self-tests do not establish driving feel or teaching suitability.",
             "",
             "SHA256: $hash"
           )
           $notes | Set-Content -Encoding utf8 release-notes.txt
-          gh release create $tag $zip "$zip.sha256" --repo "$env:GITHUB_REPOSITORY" --target "$env:GITHUB_SHA" --title "Windows test build $env:GITHUB_RUN_NUMBER" --notes-file release-notes.txt --prerelease --latest=false
+          gh release create $tag $zip "$zip.sha256" --repo "$env:GITHUB_REPOSITORY" --target "$env:GITHUB_SHA" --title "Drift School V31 Training (build $env:GITHUB_RUN_NUMBER)" --notes-file release-notes.txt --prerelease --latest=false
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $releaseUrl = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/releases/tag/$tag"
           "## Windows test download" | Add-Content $env:GITHUB_STEP_SUMMARY
