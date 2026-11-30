@@ -10,7 +10,7 @@
 namespace settings {
 enum Page { Controls, Graphics, Tuning, Audio, Tools, AdvancedTuning, AdvancedGraphics, Diagnostics, Yaw, Count };
 struct Help { void* screen; int id; const char* text; };
-struct Row { int id, setting; const char* name; unsigned page; };
+struct Row { int id, setting; const char* name; Page page; };
 static void* screen[Count]={};
 static int help[Count]={}, footer[Count]={}, v23Row=-1, v23Buttons[2]={}, padLabels[9]={};
 static Page current=Controls;
