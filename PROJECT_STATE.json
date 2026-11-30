@@ -3,7 +3,7 @@
   "goal": "Free downloadable companion to Quinn's real-life drift courses",
   "current_step": {
     "id": "05",
-    "title": "Evaluate V29 Settings",
+    "title": "Evaluate V29.1 Tools fix",
     "status": "awaiting_v29_build",
     "last_result": "V28 drove closer to the desired setup, but the menus overlapped and grouped controls incorrectly.",
     "next_action": "Evaluate the Settings tabs, defaults, hover help, and navigation. Keep the tire-temperature investigation separate."

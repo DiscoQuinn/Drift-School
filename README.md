@@ -13,6 +13,10 @@
 | Next decision | Which reference setup feels controllable enough to investigate? |
 | School-ready? | **No.** Teaching suitability has not been established |
 
+## V29.1 Settings
+
+Tools now opens without reading live race data. Recording and reference controls remain available during a drive.
+
 ## V29 Settings
 
 Settings is shared by the main menu and the paused drive. Controls groups keyboard bindings, controller labels, action shortcuts and access to device calibration. Graphics groups display and overlays. Tuning puts ZEE controls and tire pressures on one page. Audio and Tools have their own tabs. Focus or hover on a control for an explanation.

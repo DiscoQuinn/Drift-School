@@ -179,8 +179,8 @@ static void open(Page page){
     GfuiButtonSetText(screen[page],footer[page],sub?"Back":(inRace?"Resume driving":"Back"));
     schoolBindingCapture=schoolDrivingKeyCapture=-1;
     displayRows();
-    if(page==Tools)schoolLogRefresh();
     GfuiScreenActivate(screen[page]);
+    if(page==Tools)schoolLogRefresh();
     if(page==Controls){
         schoolRefreshDrivingKeys();refreshActionCells();refreshControllerCells();
         GfuiApp().eventLoop().setRecomputeCB(controlsIdle,nullptr);
@@ -261,7 +261,6 @@ static void create(){
     schoolLogScreen=screen[Tools];
     schoolLogStatus=label(Tools,"",30,359,575);
     schoolLogReference=label(Tools,"",30,336,575);
-    schoolLogTires=label(Tools,"",30,313,575);
     schoolLogButton=button(Tools,"Start recording",30,275,265,onLog,nullptr,"Start or stop saving driving telemetry.");
     button(Tools,"Replay saved log",330,275,265,onLog,reinterpret_cast<void*>(1),"Open a saved driving session in the replay viewer.");
     button(Tools,"Open logs folder",30,237,265,onLog,reinterpret_cast<void*>(2),"Open the folder containing saved telemetry.");
