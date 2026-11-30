@@ -1,7 +1,5 @@
-Drift School V25 - telemetry replay and numeric body drift angle
-V24 handling/defaults preserved. CSV schema 6 unchanged, filenames V25.
-Record / Logs > Replay saved log stops/saves active recording, then opens native desktop viewer.
-Read-only 2D pose replay, not original 3D gameplay footage. Existing CSV is the source; no additional recording file.
-Space play/pause, arrows step samples, slider seeks, 0.1x/0.25x/0.5x/1x/2x.
-Body drift readout is distinct from individual tire slip. Below 0.5 m/s: unavailable.
-Compilation and render tests do not establish Windows interactive playtesting.
+Drift School V27 - ZEE stock reference
+Reference: 2003 Canadian Nissan 350Z Performance 6MT.
+V27 includes the V26 yaw inertia test and telemetry replay.
+Engine curve interpolates factory peak figures. LSD behavior and yaw inertia are not measured.
+Use Play Drift School.cmd from the extracted folder.
