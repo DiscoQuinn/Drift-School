@@ -917,6 +917,24 @@ static int onKeyAction(int key, int modifier, int state)
 /*
  * Changes from original: none
  */
+static bool schoolHasControllerBinding(const tControlCmd& c)
+{
+    return c.type == GFCTRL_TYPE_JOY_AXIS || c.type == GFCTRL_TYPE_JOY_BUT ||
+           c.type == GFCTRL_TYPE_JOY_ATOB;
+}
+
+static std::map<int, int> schoolShiftHeld;
+static bool schoolAlternateShift(const tControlCmd& cmd, int action, int index)
+{
+    const bool down = (GfSchoolSetting(27 + action) > 0.5)
+        || (!schoolHasControllerBinding(cmd) && GfSchoolSetting(20 + action) > 0.5);
+    int& held = schoolShiftHeld[index];
+    const int mask = 1 << action;
+    const bool pressed = down && !(held & mask);
+    held = down ? held | mask : held & ~mask;
+    return pressed;
+}
+
 static void common_drive(const int index, tCarElt* car, tSituation *s)
 {
     tdble ax0;
@@ -1272,7 +1290,17 @@ static void common_drive(const int index, tCarElt* car, tSituation *s)
         break;
     }
 
-    car->_steerCmd = leftSteer + rightSteer;
+    const bool keyLeft=GfSchoolSetting(22)>0.5;
+    const bool keyRight=GfSchoolSetting(23)>0.5;
+    const bool keyboardSteer=keyLeft || keyRight ||
+        (cmd[CMD_LEFTSTEER].type==GFCTRL_TYPE_KEYBOARD && keyInfo[lookUpKeyMap(cmd[CMD_LEFTSTEER].val)].state) ||
+        (cmd[CMD_RIGHTSTEER].type==GFCTRL_TYPE_KEYBOARD && keyInfo[lookUpKeyMap(cmd[CMD_RIGHTSTEER].val)].state);
+    const bool fallbackPadSteer=!schoolHasControllerBinding(cmd[CMD_LEFTSTEER]) && !schoolHasControllerBinding(cmd[CMD_RIGHTSTEER]);
+    const double padSteer=fallbackPadSteer ? GfSchoolSetting(16) : 0;
+    const double extraSteer=static_cast<int>(keyLeft)-static_cast<int>(keyRight);
+    car->_steerCmd = keyboardSteer
+        ? (keyLeft || keyRight ? extraSteer : (cmd[CMD_LEFTSTEER].type==GFCTRL_TYPE_KEYBOARD ? leftSteer : 0)+(cmd[CMD_RIGHTSTEER].type==GFCTRL_TYPE_KEYBOARD ? rightSteer : 0))
+        : (fallbackPadSteer && std::fabs(padSteer)>0.02 ? padSteer : leftSteer+rightSteer);
     const bool virtualSteering = (GfSchoolAssistMask() & (1u<<11)) != 0;
     if (virtualSteering) {
         auto rawInput = [&](int which) -> double {
@@ -1286,7 +1314,8 @@ static void common_drive(const int index, tCarElt* car, tSituation *s)
             if(c.pow<0) a=1-a;
             return std::max(0.0,std::min(1.0,(a-c.deadZone)/std::max(0.001,1.0-c.deadZone)));
         };
-        const double lock=std::max(0.01,static_cast<double>(car->_steerLock));
+        const int preset=static_cast<int>(GfSchoolSetting(15));
+        const double lock=school::isZee(car->_carName) ? school::zeeLock(preset) : std::max(0.01,static_cast<double>(car->_steerLock));
         if (!HCtx[idx]->schoolSteeringActive) {
             HCtx[idx]->schoolSteering.angle=school::clamp(schoolPreviousSteer,-1,1)*lock;
             HCtx[idx]->schoolSteering.rate=0;
@@ -1301,7 +1330,7 @@ static void common_drive(const int index, tCarElt* car, tSituation *s)
         const double rear=.5*(car->priv.wheel[2].relPos.x+car->priv.wheel[3].relPos.x);
         steering.wheelbase=std::max(.1,front-rear);
         steering.track=fr.relPos.y-fl.relPos.y; // Speed Dreams uses signed track
-        steering.ackermannGap=school::driftAckermannGap(car->_carName);
+        steering.ackermannGap=school::isZee(car->_carName) ? school::zeeGap(preset) : -1;
         school::RoadContact* contacts[]={&steering.right,&steering.left};
         for(int i=0;i<2;++i) {
             const auto& w=car->priv.wheel[i];auto& contact=*contacts[i];
@@ -1309,8 +1338,8 @@ static void common_drive(const int index, tCarElt* car, tSituation *s)
             contact.load=w.Fz;contact.valid=w.contactValid;
             contact.toe=w.relPos.az-school::linkedWheel(schoolPreviousSteer*lock,i,steering.wheelbase,steering.track,lock,steering.ackermannGap);
         }
-        steering.input=rawInput(CMD_LEFTSTEER)-rawInput(CMD_RIGHTSTEER);
-        steering.analog=cmd[CMD_LEFTSTEER].type==GFCTRL_TYPE_JOY_AXIS;
+        steering.input=keyboardSteer ? ((keyLeft || keyRight) ? extraSteer : (cmd[CMD_LEFTSTEER].type==GFCTRL_TYPE_KEYBOARD ? rawInput(CMD_LEFTSTEER) : 0)-(cmd[CMD_RIGHTSTEER].type==GFCTRL_TYPE_KEYBOARD ? rawInput(CMD_RIGHTSTEER) : 0)) : (fallbackPadSteer && std::fabs(padSteer)>0.02 ? padSteer : rawInput(CMD_LEFTSTEER)-rawInput(CMD_RIGHTSTEER));
+        steering.analog=!keyboardSteer && (cmd[CMD_LEFTSTEER].type==GFCTRL_TYPE_JOY_AXIS || std::fabs(padSteer)>0.02);
         steering.gain=GfSchoolSetting(0);steering.responseMs=GfSchoolSetting(1);
         steering.trimDegrees=GfSchoolSetting(2);
         steering.forwardSpeed=car->_speed_x;
@@ -1612,12 +1641,17 @@ static void common_drive(const int index, tCarElt* car, tSituation *s)
         break;
     }
 
+    if (GfSchoolSetting(30)>0.5)
+        car->_clutchCmd=1;
+
     // if player's used the clutch manually then we dispense with autoClutch
     if (car->_clutchCmd != 0.0f)
         HCtx[idx]->autoClutch = false;
 
     // Ebrake here so that it can override the clutch control
-    if ((cmd[CMD_EBRAKE].type == GFCTRL_TYPE_JOY_BUT && joyInfo->levelup[cmd[CMD_EBRAKE].val])
+    if ((GfSchoolSetting(26)>0.5)
+            || (!schoolHasControllerBinding(cmd[CMD_EBRAKE]) && GfSchoolSetting(19)>0.5)
+            || (cmd[CMD_EBRAKE].type == GFCTRL_TYPE_JOY_BUT && joyInfo->levelup[cmd[CMD_EBRAKE].val])
             || (cmd[CMD_EBRAKE].type == GFCTRL_TYPE_MOUSE_BUT && mouseInfo->button[cmd[CMD_EBRAKE].val])
             || (cmd[CMD_EBRAKE].type == GFCTRL_TYPE_KEYBOARD && keyInfo[lookUpKeyMap(cmd[CMD_EBRAKE].val)].state == GFUI_KEY_DOWN)
             || (cmd[CMD_EBRAKE].type == GFCTRL_TYPE_JOY_ATOB && cmd[CMD_EBRAKE].deadZone != 0))
@@ -1693,6 +1727,16 @@ static void common_drive(const int index, tCarElt* car, tSituation *s)
         car->_accelCmd = 0;
         break;
     }
+    if (!schoolHasControllerBinding(cmd[CMD_THROTTLE]))
+        car->_accelCmd=std::max(car->_accelCmd,static_cast<tdble>(GfSchoolSetting(17)));
+    if (!schoolHasControllerBinding(cmd[CMD_BRAKE]))
+        car->_brakeCmd=std::max(car->_brakeCmd,static_cast<tdble>(GfSchoolSetting(18)));
+    if (GfSchoolSetting(24)>0.5) {
+        car->_accelCmd=1;
+        car->priv.schoolThrottleAxisValid=0;
+    }
+    if (GfSchoolSetting(25)>0.5)
+        car->_brakeCmd=1;
     car->priv.schoolThrottleMapped=car->_accelCmd;
 
 
@@ -1992,7 +2036,8 @@ void HumanDriver::drive_mt(int index, tCarElt* car, tSituation *s)
     if (HCtx[idx]->transmission == GEAR_MODE_SEQ)
     {
         /* Up shifting command */
-        if ((cmd[CMD_UP_SHFT].type == GFCTRL_TYPE_JOY_BUT && joyInfo->edgeup[cmd[CMD_UP_SHFT].val])
+        if (schoolAlternateShift(cmd[CMD_UP_SHFT], 0, index)
+                || (cmd[CMD_UP_SHFT].type == GFCTRL_TYPE_JOY_BUT && joyInfo->edgeup[cmd[CMD_UP_SHFT].val])
                 || (cmd[CMD_UP_SHFT].type == GFCTRL_TYPE_MOUSE_BUT && mouseInfo->edgeup[cmd[CMD_UP_SHFT].val])
                 || (cmd[CMD_UP_SHFT].type == GFCTRL_TYPE_KEYBOARD && keyInfo[lookUpKeyMap(cmd[CMD_UP_SHFT].val)].edgeUp)
                 || (cmd[CMD_UP_SHFT].type == GFCTRL_TYPE_JOY_ATOB && cmd[CMD_UP_SHFT].deadZone == 1))
@@ -2007,7 +2052,8 @@ void HumanDriver::drive_mt(int index, tCarElt* car, tSituation *s)
         }
 
         /* Down shifting command */
-        if ((cmd[CMD_DN_SHFT].type == GFCTRL_TYPE_JOY_BUT && joyInfo->edgeup[cmd[CMD_DN_SHFT].val])
+        if (schoolAlternateShift(cmd[CMD_DN_SHFT], 1, index)
+                || (cmd[CMD_DN_SHFT].type == GFCTRL_TYPE_JOY_BUT && joyInfo->edgeup[cmd[CMD_DN_SHFT].val])
                 || (cmd[CMD_DN_SHFT].type == GFCTRL_TYPE_MOUSE_BUT && mouseInfo->edgeup[cmd[CMD_DN_SHFT].val])
                 || (cmd[CMD_DN_SHFT].type == GFCTRL_TYPE_KEYBOARD && keyInfo[lookUpKeyMap(cmd[CMD_DN_SHFT].val)].edgeUp)
                 || (cmd[CMD_DN_SHFT].type == GFCTRL_TYPE_JOY_ATOB && cmd[CMD_DN_SHFT].deadZone == 1))
@@ -2160,7 +2206,8 @@ void HumanDriver::drive_at(int index, tCarElt* car, tSituation *s)
 
     if (!HCtx[idx]->autoReverse) {
         /* manual shift */
-        if ((cmd[CMD_UP_SHFT].type == GFCTRL_TYPE_JOY_BUT && joyInfo->edgeup[cmd[CMD_UP_SHFT].val])
+        if (schoolAlternateShift(cmd[CMD_UP_SHFT], 0, index)
+                || (cmd[CMD_UP_SHFT].type == GFCTRL_TYPE_JOY_BUT && joyInfo->edgeup[cmd[CMD_UP_SHFT].val])
                 || (cmd[CMD_UP_SHFT].type == GFCTRL_TYPE_MOUSE_BUT && mouseInfo->edgeup[cmd[CMD_UP_SHFT].val])
                 || (cmd[CMD_UP_SHFT].type == GFCTRL_TYPE_KEYBOARD && keyInfo[lookUpKeyMap(cmd[CMD_UP_SHFT].val)].edgeUp)
                 || (cmd[CMD_UP_SHFT].type == GFCTRL_TYPE_JOY_ATOB && cmd[CMD_UP_SHFT].deadZone == 1))
@@ -2177,7 +2224,8 @@ void HumanDriver::drive_at(int index, tCarElt* car, tSituation *s)
                 car->_gearCmd++;
         }//CMD_UP_SHFT
 
-        if ((cmd[CMD_DN_SHFT].type == GFCTRL_TYPE_JOY_BUT && joyInfo->edgeup[cmd[CMD_DN_SHFT].val])
+        if (schoolAlternateShift(cmd[CMD_DN_SHFT], 1, index)
+                || (cmd[CMD_DN_SHFT].type == GFCTRL_TYPE_JOY_BUT && joyInfo->edgeup[cmd[CMD_DN_SHFT].val])
                 || (cmd[CMD_DN_SHFT].type == GFCTRL_TYPE_MOUSE_BUT && mouseInfo->edgeup[cmd[CMD_DN_SHFT].val])
                 || (cmd[CMD_DN_SHFT].type == GFCTRL_TYPE_KEYBOARD && keyInfo[lookUpKeyMap(cmd[CMD_DN_SHFT].val)].edgeUp)
                 || (cmd[CMD_DN_SHFT].type == GFCTRL_TYPE_JOY_ATOB && cmd[CMD_DN_SHFT].deadZone == 1))
