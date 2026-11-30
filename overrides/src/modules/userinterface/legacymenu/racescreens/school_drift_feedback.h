@@ -23,10 +23,15 @@ static void emit(int tier,double time,const tCarElt& car,const char* reason)
     schoolLog.note(event);
 }
 
+static double bound(double value,double lo,double hi)
+{
+    return std::max(lo,std::min(hi,value));
+}
+
 static void update(const tCarElt& car,double time)
 {
     if(!std::isfinite(time))return;
-    const double speed=std::hypot(car._speed_x,car._speed_y);
+    const double speed=SchoolPlanSpeed(car._speed_x,car._speed_y);
     const double angle=std::atan2(car._speed_y,car._speed_x)*180/3.141592653589793;
     if(!std::isfinite(speed)||!std::isfinite(angle))return;
     if(state.lastTime<0 || time<state.lastTime){
@@ -87,8 +92,8 @@ static void update(const tCarElt& car,double time)
     state.neutralSince=-1;
     state.transition=false;
     state.driftTime+=dt;
-    const double speedQuality=std::clamp((speed-7)/17,0.0,1.0);
-    const double angleQuality=std::clamp((magnitude-10)/24,0.0,1.0);
+    const double speedQuality=bound((speed-7)/17,0.0,1.0);
+    const double angleQuality=bound((magnitude-10)/24,0.0,1.0);
     const double deceleration=std::max(0.0,(oldSpeed-speed)/dt);
     const double flowLoss=std::max(0.0,deceleration-5);
     const double edge=std::min(double(car._trkPos.toLeft),double(car._trkPos.toRight));
@@ -96,7 +101,7 @@ static void update(const tCarElt& car,double time)
                               magnitude>=16 && deceleration<7;
     if(controlledEdge)state.edgeTime+=dt;
     const double edgeBonus=controlledEdge?8.0:0.0;
-    state.score=std::clamp(state.score+dt*(8+13*speedQuality+12*angleQuality+edgeBonus-4*flowLoss),0.0,100.0);
+    state.score=bound(state.score+dt*(8+13*speedQuality+12*angleQuality+edgeBonus-4*flowLoss),0.0,100.0);
     const int tier=state.score>=76 && state.driftTime>=2?3:
                    state.score>=43 && state.driftTime>=1.1?2:
                    state.score>=17 && state.driftTime>=.45?1:0;
