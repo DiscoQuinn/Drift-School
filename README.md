@@ -13,6 +13,12 @@
 | Next decision | Which reference setup feels controllable enough to investigate? |
 | School-ready? | **No.** Teaching suitability has not been established |
 
+## V28 ZEE controls and setup
+
+Test Settings > ZEE setup changes cold tire pressure independently (front/rear, 20–50 psi), steering lock (Stock / Stock+ / Pro), and yaw inertia while stopped. Alignment response is 0–60 ms in 5 ms steps. Default settings are 2750 kg·m², gain 0.8, 20 ms, 40/120 deg/s, handbrake 0.4, 35 m yaw plot and fixed 80°C grip.
+
+Keyboard and controller stay active. The existing controls screen sets primary bindings. Record / Logs > Driving keys sets alternate keyboard bindings (arrows, Space, E/Q by default). A standard mapped controller supplies fallback stick, triggers, A handbrake and D-pad right/left for shifts when no controller binding is assigned. R3 resets behind the player's car. The default controller event marker is now D-pad up. Tire-temperature behavior remains a separate investigation.
+
 ## V27 ZEE stock reference
 
 ZEE represents the 2003 Canadian Nissan 350Z Performance 6MT. The package calibrates dimensions, mass, weight split, tank, engine output and speed limit, gearbox, final drive, tire sizes, cold pressure, rotor diameters, steering lock and drag coefficient. The engine map is estimated between the published peaks. The game LSD is an approximation for the stock viscous differential. The V26 inertia presets remain available for A/B testing. Tire force curves, suspension, steering linkage and measured yaw inertia remain validation items.

@@ -89,11 +89,12 @@ inline LeadingDiagnostic stepLeading(SteeringState& s,const LeadingInput& in,dou
         const double driverTarget=influence*authority*in.lock;
         const double driverLimit=(s.angle*(driverTarget-s.angle)<0?in.outRate:in.inRate)*h;
         const double driverMove=clamp(driverTarget-s.angle,-driverLimit,driverLimit);
-        const double tau=std::max(.02,in.responseMs*.001);
+        const double tau=in.responseMs*.001;
         const double centering=center+engagement*clamp(1-in.gain,0,1);
         const double autoStrength=roadStrength+centering;
+        const double response=autoStrength<=0 ? 0 : (tau>0 ? 1-std::exp(-h*autoStrength/tau) : 1.0);
         const double autoTarget=autoStrength>0?(road*roadStrength+centering*driverTarget)/autoStrength:s.angle;
-        double autoMove=(autoTarget-s.angle)*(1-std::exp(-h*autoStrength/tau));
+        double autoMove=(autoTarget-s.angle)*response;
         // Explicit alignment safety ceiling; independent of driver IN/OUT.
         const double autoLimit=12.5663706144*h; // 720 road-wheel degrees/s
         autoMove=clamp(autoMove,-autoLimit,autoLimit);
@@ -106,7 +107,7 @@ inline LeadingDiagnostic stepLeading(SteeringState& s,const LeadingInput& in,dou
         s.trim+=clamp(desiredTrim-s.trim,-trimLimit,trimLimit);
         s.driftBlend+=(desiredBlend-s.driftBlend)*(1-std::exp(-h/.12));
         const double trimTarget=clamp((autoStrength>0?road*roadStrength/autoStrength:s.angle)+s.trim,-in.lock,in.lock);
-        const double trimMove=clamp((trimTarget-s.angle)*(1-std::exp(-h*autoStrength/tau)),-autoLimit,autoLimit);
+        const double trimMove=clamp((trimTarget-s.angle)*response,-autoLimit,autoLimit);
         move=(1-s.driftBlend)*move+s.driftBlend*trimMove;
         target=(1-s.driftBlend)*target+s.driftBlend*trimTarget;
         s.angle=clamp(s.angle+move,-in.lock,in.lock);s.rate=move/h;

@@ -1,5 +1,5 @@
-Drift School V27 - ZEE stock reference
-Reference: 2003 Canadian Nissan 350Z Performance 6MT.
-V27 includes the V26 yaw inertia test and telemetry replay.
-Engine curve interpolates factory peak figures. LSD behavior and yaw inertia are not measured.
-Use Play Drift School.cmd from the extracted folder.
+Drift School V28 - ZEE controls and setup
+Dual keyboard/controller input, R3 chase camera reset, independent cold tire pressure, and Stock/Stock+/Pro steering lock.
+Defaults: yaw inertia 2750 kg.m2, 0.8 gain, 20 ms, 40/120 deg/s, handbrake 0.4, 35 m yaw plot, fixed grip at 80 C.
+Alignment response adjustable 0-60 ms in 5 ms steps.
+Extract the ZIP and use Play Drift School.cmd.
