@@ -13,6 +13,16 @@
 | Next decision | Which reference setup feels controllable enough to investigate? |
 | School-ready? | **No.** Teaching suitability has not been established |
 
+## V30 Training
+
+The Windows package includes ZEE, Skid Pad and Summer Olsen. The skid pad
+has 25 m, 50 m, and 100 m diameter gear circles for donuts and figure eights.
+Yellow lines mark quarter laps and the figure-eight crossover. The cones
+are part of the graphics model. The driving HUD omits the lap timer.
+
+Summer Olsen by Ruediger Weghaupt is distributed under the Free Art License.
+The package uses the original archive from the [Speed Dreams asset catalogue](https://www.speed-dreams.net/assets.json).
+
 ## V29.1 Settings
 
 Tools now opens without reading live race data. Recording and reference controls remain available during a drive.
