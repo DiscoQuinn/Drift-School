@@ -7,6 +7,17 @@ inline double driftAckermannGap(const char* carName) {
     return carName && std::strcmp(carName,"sc-kanagawa-z35gts")==0
         ? 4.5*3.14159265358979323846/180.0 : -1.0;
 }
+inline bool isZee(const char* name) {
+    return name && std::strcmp(name, "sc-kanagawa-z35gts") == 0;
+}
+inline double zeeLock(int preset) {
+    const double degrees[] = {38.9166667, 51.95833335, 65.0};
+    return degrees[preset] * 3.14159265358979323846 / 180.0;
+}
+inline double zeeGap(int preset) {
+    const double degrees[] = {8.25, 5.125, 2.0};
+    return degrees[preset] * 3.14159265358979323846 / 180.0;
+}
 inline double ackermannOther(double angle,double base,double track,double lock,double gap=-1) {
     const double t=std::fabs(std::tan(angle));
     const double original=std::atan2(base*t,base-t*track);
