@@ -22,11 +22,22 @@ static double schoolDisplaySpeed(double value)
     return std::abs(value)<.5?0:value;
 }
 
+// Keep the font legible vertically while opening space for the car diagram.
+static void schoolMotionText(const char* text,float* color,int font,float x,float y)
+{
+    glMatrixMode(GL_MODELVIEW);
+    glPushMatrix();
+    glTranslatef(x,y,0);
+    glScalef(.86f,1,1);
+    GfuiDrawString(text,color,font,0,0);
+    glPopMatrix();
+}
+
 static void schoolDrawMotionPanel(const tCarElt* car)
 {
     if(!car)return;
-    constexpr float width=312,height=184,scale=.70f;
-    constexpr float cx=270,frontY=94,rearY=42;
+    constexpr float width=362,height=178,scale=.70f;
+    constexpr float cx=180,frontY=105,rearY=49;
     float white[]={.94f,.95f,1,1},muted[]={.66f,.72f,.81f,1};
     float cyan[]={.1f,.85f,1,1},gold[]={1,.76f,.15f,1},alert[]={1,.5f,.25f,1};
 
@@ -35,7 +46,7 @@ static void schoolDrawMotionPanel(const tCarElt* car)
     glTranslatef(638-width*scale,8,0);glScalef(scale,scale,1);
     glDisable(GL_TEXTURE_2D);glDisable(GL_DEPTH_TEST);glDisable(GL_LIGHTING);
     glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
-    glColor4f(.025f,.035f,.055f,.90f);
+    glColor4f(.025f,.035f,.055f,1.f);
     glBegin(GL_QUADS);
     glVertex2f(0,0);glVertex2f(width,0);glVertex2f(width,height);glVertex2f(0,height);
     glEnd();
@@ -48,46 +59,37 @@ static void schoolDrawMotionPanel(const tCarElt* car)
         snprintf(text,sizeof(text),"Drift Angle %.1f\xB0 %s",std::abs(drift),drift>=0?"L":"R");
     else
         snprintf(text,sizeof(text),"Drift Angle --");
-    GfuiDrawString(text,haveDrift&&std::abs(drift)>45?alert:gold,GFUI_FONT_MEDIUM_C,8,163);
+    schoolMotionText(text,haveDrift&&std::abs(drift)>45?alert:gold,GFUI_FONT_MEDIUM_C,8,156);
     snprintf(text,sizeof(text),"Road Speed %.1f km/h",speed*3.6);
-    GfuiDrawString(text,white,GFUI_FONT_SMALL_C,177,163);
+    schoolMotionText(text,white,GFUI_FONT_SMALL_C,234,156);
 
     if(GfSchoolAssistMask()&(1u<<11)){
         const bool original=static_cast<int>(GfSchoolSetting(11))==0;
         const double adjustment=original?GfSchoolSteeringDiagnostic(7):GfSchoolSteeringDetail(2);
         snprintf(text,sizeof(text),"Steering Adjustment %+.1f\xB0",adjustment);
-        GfuiDrawString(text,white,GFUI_FONT_SMALL_C,8,143);
+        schoolMotionText(text,white,GFUI_FONT_SMALL_C,8,138);
         snprintf(text,sizeof(text),"Steering Angle %+.1f\xB0",GfSchoolSteeringDiagnostic(3));
-        GfuiDrawString(text,white,GFUI_FONT_SMALL_C,177,143);
+        schoolMotionText(text,white,GFUI_FONT_SMALL_C,234,138);
     }
 
     glDisable(GL_TEXTURE_2D);glColor4f(.45f,.53f,.63f,.42f);
     glBegin(GL_LINES);
-    glVertex2f(8,134);glVertex2f(width-8,134);
-    glVertex2f(8,24);glVertex2f(width-8,24);
-    glVertex2f(240,31);glVertex2f(240,127);
+    glVertex2f(8,130);glVertex2f(width-8,130);
+    glVertex2f(8,21);glVertex2f(width-8,21);
     glEnd();
-
-    GfuiDrawString("Tire",muted,GFUI_FONT_SMALL_C,8,115);
-    GfuiDrawString("Temp",muted,GFUI_FONT_SMALL_C,35,115);
-    GfuiDrawString("Slip",muted,GFUI_FONT_SMALL_C,75,115);
-    GfuiDrawString("Wheel Speed",muted,GFUI_FONT_SMALL_C,98,115);
-    GfuiDrawString("Road Speed",muted,GFUI_FONT_SMALL_C,171,115);
-    GfuiDrawString("km/h",muted,GFUI_FONT_SMALL_C,98,103);
-    GfuiDrawString("km/h",muted,GFUI_FONT_SMALL_C,171,103);
 
     const int thermal=static_cast<int>(GfSchoolSetting(7));
     if(thermal==1)
         snprintf(text,sizeof(text),"Grip @ %.0f\xB0""C",GfSchoolSetting(8));
     else
         snprintf(text,sizeof(text),"Temp %s",thermal==2?"BYPASS":"NORMAL");
-    GfuiDrawString(text,muted,GFUI_FONT_SMALL_C,8,8);
+    schoolMotionText(text,muted,GFUI_FONT_SMALL_C,8,8);
 
     if(GfSchoolAssistMask()&(1u<<13)){
         const auto balance=SchoolBalanceMeasure(car->_speed_x,car->_speed_y,car->_yaw_rate,car->_accel_x,car->_accel_y);
         const auto g=SchoolBalancePlot(balance.gForward,balance.gLeft,2);
         const auto yaw=SchoolBalancePlot(balance.yawForward,balance.yawLeft,GfSchoolSetting(6));
-        constexpr float plotRadius=25,plotY=68;
+        constexpr float plotRadius=32,plotY=73;
         float grid[]={.37f,.43f,.52f,.25f};
         float orange[]={1,.65f,.15f,.9f};
         float yawColor[]={.1f,.85f,1,.8f};
@@ -99,10 +101,10 @@ static void schoolDrawMotionPanel(const tCarElt* car)
     // Symmetric nose, sides and tail, all centered on the same line as the axles.
     glDisable(GL_TEXTURE_2D);glColor4f(.55f,.64f,.75f,.85f);
     glBegin(GL_LINE_LOOP);
-    glVertex2f(cx-10,112);glVertex2f(cx+10,112);
-    glVertex2f(cx+16,103);glVertex2f(cx+16,37);
-    glVertex2f(cx+11,29);glVertex2f(cx-11,29);
-    glVertex2f(cx-16,37);glVertex2f(cx-16,103);
+    glVertex2f(cx-18,121);glVertex2f(cx+18,121);
+    glVertex2f(cx+30,110);glVertex2f(cx+30,34);
+    glVertex2f(cx+19,23);glVertex2f(cx-19,23);
+    glVertex2f(cx-30,34);glVertex2f(cx-30,110);
     glEnd();
 
     const int order[]={1,0,3,2};
@@ -110,8 +112,9 @@ static void schoolDrawMotionPanel(const tCarElt* car)
     for(int row=0;row<4;++row){
         const int i=order[row];
         const auto& wheel=car->priv.wheel[i];
-        const float y=87-18*row;
-        const float wheelX=cx+((i%2)?-20:20),wheelY=i<2?frontY:rearY;
+        const float wheelX=cx+((i%2)?-35:35),wheelY=i<2?frontY:rearY;
+        const float x=(i%2)?8:234;
+        const float y=wheelY+10;
         const double heading=wheel.relPos.az;
         const auto motion=SchoolWheelMotion(wheel.contactVelocityX,wheel.contactVelocityY,0,0,0,heading);
         const bool loaded=wheel.contactValid&&std::isfinite(wheel.Fz)&&wheel.Fz>20;
@@ -125,27 +128,27 @@ static void schoolDrawMotionPanel(const tCarElt* car)
             tempColor[1]=static_cast<float>(.95-.48*std::fmax(cold,hot));
             tempColor[2]=static_cast<float>(.24+.76*cold);
         }
-        GfuiDrawString(names[row],white,GFUI_FONT_SMALL_C,8,y);
-        if(haveTemp)snprintf(text,sizeof(text),"%.0f\xB0""C",wheel.temp_mid-273.15);
-        else snprintf(text,sizeof(text),"--");
-        GfuiDrawString(text,tempColor,GFUI_FONT_SMALL_C,35,y);
-        if(loaded&&motion.valid)snprintf(text,sizeof(text),"%+.0f\xB0",motion.slip*180/3.141592653589793);
-        else snprintf(text,sizeof(text),"--");
-        GfuiDrawString(text,white,GFUI_FONT_SMALL_C,75,y);
+        if(haveTemp)snprintf(text,sizeof(text),"%s  %.0f\xB0""C",names[row],wheel.temp_mid-273.15);
+        else snprintf(text,sizeof(text),"%s  --",names[row]);
+        schoolMotionText(text,tempColor,GFUI_FONT_MEDIUM_C,x,y);
+        if(loaded&&motion.valid)
+            snprintf(text,sizeof(text),"Slip %+.0f\xB0",motion.slip*180/3.141592653589793);
+        else snprintf(text,sizeof(text),"Slip --");
+        schoolMotionText(text,muted,GFUI_FONT_SMALL_C,x,y-13);
         const double tread=wheel.spinVel*car->_wheelRadius(i)*3.6;
         const double road=(wheel.contactVelocityX*std::cos(heading)+wheel.contactVelocityY*std::sin(heading))*3.6;
-        if(std::isfinite(tread))snprintf(text,sizeof(text),"%.0f",schoolDisplaySpeed(tread));
-        else snprintf(text,sizeof(text),"--");
-        GfuiDrawString(text,white,GFUI_FONT_SMALL_C,98,y);
-        if(loaded&&std::isfinite(road))snprintf(text,sizeof(text),"%.0f",schoolDisplaySpeed(road));
-        else snprintf(text,sizeof(text),"--");
-        GfuiDrawString(text,white,GFUI_FONT_SMALL_C,171,y);
+        if(std::isfinite(tread))snprintf(text,sizeof(text),"Wheel Speed %.0f km/h",schoolDisplaySpeed(tread));
+        else snprintf(text,sizeof(text),"Wheel Speed --");
+        schoolMotionText(text,white,GFUI_FONT_SMALL_C,x,y-25);
+        if(loaded&&std::isfinite(road))snprintf(text,sizeof(text),"Road Speed %.0f km/h",schoolDisplaySpeed(road));
+        else snprintf(text,sizeof(text),"Road Speed --");
+        schoolMotionText(text,white,GFUI_FONT_SMALL_C,x,y-37);
 
         glMatrixMode(GL_MODELVIEW);glPushMatrix();glTranslatef(wheelX,wheelY,0);
         glRotatef(static_cast<float>(heading*180/3.141592653589793),0,0,1);
         glDisable(GL_TEXTURE_2D);glColor4fv(tempColor);
         glBegin(GL_QUADS);
-        glVertex2f(-3,-7);glVertex2f(3,-7);glVertex2f(3,7);glVertex2f(-3,7);
+        glVertex2f(-5,-8);glVertex2f(5,-8);glVertex2f(5,8);glVertex2f(-5,8);
         glEnd();glPopMatrix();
         schoolMotionArrow(wheelX,wheelY,heading,12,white);
         if(loaded&&motion.valid)schoolMotionArrow(wheelX,wheelY,motion.heading,16,cyan);
@@ -153,7 +156,7 @@ static void schoolDrawMotionPanel(const tCarElt* car)
 
     const double front=.5*(car->priv.wheel[0].relPos.x+car->priv.wheel[1].relPos.x);
     const double rear=.5*(car->priv.wheel[2].relPos.x+car->priv.wheel[3].relPos.x);
-    const float cy=std::abs(front-rear)>.01?static_cast<float>(rearY+(frontY-rearY)*(car->_statGC_x-rear)/(front-rear)):68;
+    const float cy=std::abs(front-rear)>.01?static_cast<float>(rearY+(frontY-rearY)*(car->_statGC_x-rear)/(front-rear)):73;
     const auto center=SchoolWheelMotion(car->_speed_x,car->_speed_y,0,0,0,0);
     schoolBalanceCircle(cx,cy,3,gold);
     if(center.valid)schoolMotionArrow(cx,cy,center.heading,17,gold);

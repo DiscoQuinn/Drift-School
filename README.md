@@ -13,6 +13,10 @@
 | Next decision | Which reference setup feels controllable enough to investigate? |
 | School-ready? | **No.** Teaching suitability has not been established |
 
+## V30.2 Motion Panel
+
+Concept C places the four tire readouts beside their wheels and makes the lower-right panel opaque.
+
 ## V30.1 Motion Panel
 
 The smaller driving panel separates tire readings from the car diagram and suppresses the legacy valid-lap warning.

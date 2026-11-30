@@ -5,8 +5,8 @@ import shutil
 import sys
 import xml.etree.ElementTree as ET
 
-HUD_NAME = "drift-school-hud.xml"
-HIDDEN_WIDGETS = {"boardWidget", "racelapsWidget", "laptimeWidget", "deltaWidget"}
+HUD_NAME = "drift-school-v302-hud.xml"
+HIDDEN_WIDGETS = {"boardWidget", "racelapsWidget", "laptimeWidget", "deltaWidget", "tiresWidget"}
 ZEE = "sc-kanagawa-z35gts"
 OLSEN = "Summer-Olsen"
 
@@ -31,6 +31,13 @@ def prepare_graphics(root):
             source, count=1)
         if count != 1 and function == "grDispCarBoard":
             raise RuntimeError(f"Could not locate {function}")
+    source, debug_count = re.subn(
+        r"(cGrBoard::grDispDebug\s*\([^)]*\)\s*\{)",
+        r"\1\n    if (!GfSchoolAssistDisabled(1u<<12)) return;",
+        source, count=1)
+    if debug_count != 1:
+        raise RuntimeError("Could not locate the legacy debug HUD")
+    source = "#include <tgf.hpp>\n" + source
     banner = '"Waiting for valid lap"'
     if banner not in source:
         raise RuntimeError("Could not find the SSG valid-lap banner")
