@@ -41,7 +41,7 @@ inline ContinuousDiagnostic stepContinuous(SteeringState& s,const LeadingInput& 
   const double move=clamp(d.request-old,-std::max(0.0,driverRate)*h,std::max(0.0,driverRate)*h);
   s.continuousOffset=clamp(old+move,-lock,lock);
   d.driverLimited=d.driverLimited||std::fabs(d.request-old)>std::max(0.0,driverRate)*h+1e-12;
-  const double roadChange=(desiredRoad-s.continuousRoad)*(1-std::exp(-h/std::max(.02,in.responseMs*.001)));
+  const double roadChange=(desiredRoad-s.continuousRoad)*((in.responseMs>0 ? 1-std::exp(-h/(in.responseMs*.001)) : 1.0));
   s.continuousRoad+=clamp(roadChange,-12.5663706144*h,12.5663706144*h);
   d.unclipped=s.continuousRoad+s.continuousOffset;
   d.target=clamp(d.unclipped,-lock,lock);d.clip=d.unclipped-d.target;
