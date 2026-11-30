@@ -39,6 +39,7 @@
 #include "legacymenu.h"
 #include "racescreens.h"
 #include "school_motion_panel.h"
+#include "school_drift_feedback.h"
 
 
 static void	*rmScreenHandle = 0;
@@ -380,7 +381,11 @@ rmRedisplay()
         GfuiVisibilitySet(rmScreenHandle, schoolHelpId, slow ? GFUI_VISIBLE : GFUI_INVISIBLE);
     }
     if(!schoolPanelOpen)schoolActionsTick();
-    if(const auto* c=schoolLogPlayer()) schoolLogCapture(c,LmRaceEngine().outData()->s->currentTime);
+    if(const auto* c=schoolLogPlayer()){
+        const double time=LmRaceEngine().outData()->s->currentTime;
+        schoolLogCapture(c,time);
+        if(!schoolPanelOpen)schoolDrift::update(*c,time);
+    }
     // Synchronize the menu with the race messages if any changed.
 	rmUpdateRaceMessages();
 
@@ -397,6 +402,7 @@ rmRedisplay()
         if(situation) for(int i=0;i<situation->_ncars;++i)
             if(situation->cars[i]->_driverType==RM_DRV_HUMAN){player=situation->cars[i];break;}
         schoolDrawMotionPanel(player);
+        if(player)schoolDrift::draw();
     }
 	// Really do the display work.
 	if (bUpdateGraphics || rmbMenuChanged)
@@ -716,6 +722,7 @@ RmScreenInit()
     RmScreenShutdown();
 
     // Create screen, load menu XML descriptor and create static controls.
+    schoolDrift::state=schoolDrift::Feedback{};
     rmScreenHandle = GfuiScreenCreate(black, 0, rmScreenActivate, 0, [](void*){schoolHornHeld=false;}, 0);
     schoolActionsInit();
     schoolHelpId = GfuiLabelCreate(rmScreenHandle, "F1 - Controls & Help", GFUI_FONT_MEDIUM_C, 12, 450, 360, GFUI_ALIGN_HL, 80);

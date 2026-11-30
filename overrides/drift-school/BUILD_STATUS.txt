@@ -1,4 +1,4 @@
-Drift School V31 - Training
+Drift School V32 - Training
 ZEE, Skid Pad and Summer Olsen are included.
 Summer Olsen pavement uses the skidpad surface settings and paved-road audio classification.
 Skid Pad has gear circles, visual cones, quarter-lap lines and a figure-eight crossover.
@@ -6,5 +6,7 @@ Compact motion panel with corner readouts beside the matching wheels. Lap timing
 Extract the ZIP and use Play Drift School.cmd.
 
 Tuning > Livery offers Stock Grey and Drift School for the next drive.
-Summer Olsen has blue handbrake and pink flick guides, estimated from the road mesh.
-Summer-Olsen-course.json gives world coordinates, paved edges and guide lines in metres.
+Summer Olsen uses the authored yellow Fast Lines, blue Pro Lines and pink flick cues, baked onto road textures.
+Summer-Olsen-course.json gives world coordinates and paved edges in metres.
+
+Solo drift feedback appears above the motion panel. Callouts save to telemetry only in Record mode.

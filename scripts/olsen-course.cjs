@@ -71,7 +71,7 @@ for(let j=0;j<patches.length;j++){
         if(path.length>1)guides[name].push(path);
     }
 }
-const result={track:"summer-olsen-school",units:"m",length,coordinates:"Simulation world X/Y, Z up; s from start along driving direction; positive d toward left road edge.",rows,guides};
+const result={track:"summer-olsen-school",units:"m",length,coordinates:"Simulation world X/Y, Z up; s from start along driving direction; positive d toward left road edge.",rows};
 fs.writeFileSync(outputPath,JSON.stringify(result));
 if(process.argv.includes('--paint')){
     const materials = ['MATERIAL "DS handbrake blue" rgb .03 .51 1 amb .03 .51 1 emis .03 .25 .7 spec 0 0 0 shi 0 trans 0',
