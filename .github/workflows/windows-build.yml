@@ -2,6 +2,8 @@ name: Windows build
 on:
   push:
     branches: [main, test/z35-yaw-inertia]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: write
@@ -10,6 +12,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
+    if: github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'test/z35-yaw-inertia')
     runs-on: windows-2022
     timeout-minutes: 120
     defaults:
