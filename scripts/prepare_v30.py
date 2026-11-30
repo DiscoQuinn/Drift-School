@@ -31,6 +31,18 @@ def prepare_graphics(root):
             source, count=1)
         if count != 1 and function == "grDispCarBoard":
             raise RuntimeError(f"Could not locate {function}")
+    banner = '"Waiting for valid lap"'
+    if banner not in source:
+        raise RuntimeError("Could not find the SSG valid-lap banner")
+    banner_offset = source.index(banner)
+    print("SSG valid-lap warning source:", source[max(0, banner_offset - 400):banner_offset + 260])
+    # A standalone lap/delta display can be skipped in its entirety.
+    functions = list(re.finditer(r"(?:cGrBoard::)(\w+)\s*\([^)]*\)\s*\{", source[:banner_offset]))
+    if functions and any(topic in functions[-1][1].lower() for topic in ("lap", "delta")):
+        index = functions[-1].end()
+        source = source[:index] + "\n    return; // Lap timing remains internal.\n" + source[index:]
+    else:
+        source = source.replace(banner, '""')
     path.write_text(source, encoding="utf-8", errors="surrogateescape")
 
 

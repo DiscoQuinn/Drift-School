@@ -277,6 +277,7 @@ static const char* schoolPracticeMessage(const char* message)
     if(lower.find("cutting the track")!=std::string::npos ||
        lower.find("cut the track")!=std::string::npos ||
        lower.find("lap invalid")!=std::string::npos ||
+       lower.find("waiting for valid lap")!=std::string::npos ||
        lower.find("invalid lap")!=std::string::npos ||
        lower.find("lap time invalid")!=std::string::npos ||
        lower.find("penalty")!=std::string::npos ||
