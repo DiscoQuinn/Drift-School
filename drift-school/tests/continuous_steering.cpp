@@ -4,7 +4,15 @@
 static school::LeadingInput input(){school::LeadingInput x;x.analog=true;x.lock=.785398163397;x.input=.3;x.right.vx=x.left.vx=20;x.right.vy=x.left.vy=-8;x.right.load=x.left.load=3000;x.right.valid=x.left.valid=true;x.ackermannGap=4.5*3.141592653589793/180;return x;}
 static school::SteeringState run(school::LeadingInput in,double dt,bool direct=false){school::SteeringState s;for(int k=0;k<int(std::round(2/dt));++k)school::stepContinuous(s,in,dt,direct);return s;}
 int main(){
+ for(int preset=0;preset<3;++preset){
+  const double lock=school::zeeLock(preset),gap=school::zeeGap(preset);
+  assert(std::fabs(school::linkedWheel(lock,0,2.649,-1.534,lock,gap)-(lock-gap))<1e-9);
+  assert(std::fabs(school::linkedWheel(-lock,1,2.649,-1.534,lock,gap)+(lock-gap))<1e-9);
+ }
  auto in=input();const auto base=run(in,.001);
+ in.responseMs=0;school::SteeringState quick;auto q=school::stepContinuous(quick,in,.001);
+ in.responseMs=60;school::SteeringState slow;auto p=school::stepContinuous(slow,in,.001);
+ assert(std::isfinite(q.baseline) && std::fabs(q.baseline)>std::fabs(p.baseline));
  // Driver authority cannot depend on body angle or old trim limit.
  for(double angle:{0.,.14,.25,.35,.7,1.2}){in.bodySlip=angle;in.trimDegrees=0;const auto a=run(in,.001);assert(std::fabs(a.angle-base.angle)<1e-12);assert(std::fabs(a.continuousOffset-base.continuousOffset)<1e-12);}
  in=input();assert(std::fabs(base.continuousOffset-school::continuousAxis(in.input)*in.lock)<1e-10);

@@ -1,7 +1,7 @@
-Drift School V25 - telemetry replay and numeric body drift angle
-V24 handling/defaults preserved. CSV schema 6 unchanged, filenames V25.
-Record / Logs > Replay saved log stops/saves active recording, then opens native desktop viewer.
-Read-only 2D pose replay, not original 3D gameplay footage. Existing CSV is the source; no additional recording file.
-Space play/pause, arrows step samples, slider seeks, 0.1x/0.25x/0.5x/1x/2x.
-Body drift readout is distinct from individual tire slip. Below 0.5 m/s: unavailable.
-Compilation and render tests do not establish Windows interactive playtesting.
+Drift School V29.1 - Settings
+One Settings screen with Controls, Graphics, Tuning, Audio and Tools tabs.
+Keyboard defaults: Left Shift clutch, Z downshift, X upshift, H horn, V camera reset.
+R3 still resets the controller camera. Tire physics unchanged from V28.
+Extract the ZIP and use Play Drift School.cmd.
+
+V29.1 keeps Tools entry independent of live vehicle data.

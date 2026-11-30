@@ -3,11 +3,16 @@
 #include <SDL.h>
 static SchoolLog schoolLog;
 static void* schoolLogScreen=nullptr;
-static int schoolLogStatus=-1,schoolLogReference=-1,schoolLogButton=-1,schoolLogTires=-1;
+static int schoolLogStatus=-1,schoolLogReference=-1,schoolLogButton=-1;
 static unsigned schoolLogSerial=0;
 static const tCarElt* schoolLogPlayer(){
-    const auto* s=LmRaceEngine().outData()->s;
-    if(s)for(int i=0;i<s->_ncars;++i)if(s->cars[i]->_driverType==RM_DRV_HUMAN)return s->cars[i];
+    const auto* data=LmRaceEngine().outData();
+    const auto* s=data?data->s:nullptr;
+    if(!s || !s->cars)return nullptr;
+    for(int i=0;i<s->_ncars;++i){
+        const auto* car=s->cars[i];
+        if(car && car->_driverType==RM_DRV_HUMAN)return car;
+    }
     return nullptr;
 }
 #include <school_log_format.h>
@@ -21,14 +26,11 @@ static void schoolLogStop(){
     schoolLog.note("# dropped_physics_samples="+std::to_string(GfSchoolTraceDropped()));schoolLog.stop();
 }
 static void schoolLogRefresh(){
+    if(!schoolLogScreen)return;
     GfuiLabelSetText(schoolLogScreen,schoolLogStatus,schoolLog.status.c_str());
     char b[180];snprintf(b,sizeof(b),"Center %.1f, %.1f m / target radius %.0f m",schoolLog.referenceX,schoolLog.referenceY,schoolLog.targetRadius);
     GfuiLabelSetText(schoolLogScreen,schoolLogReference,b);
     GfuiButtonSetText(schoolLogScreen,schoolLogButton,schoolLog.active()?"Stop and save recording":"Start recording");
-    if(const auto* c=schoolLogPlayer()){
-        snprintf(b,sizeof(b),"Runtime tires F %.0f / R %.0f mm",1000*GfParmGetNum(c->_carHandle,SECT_FRNTRGTWHEEL,PRM_TIREWIDTH,"m",0),1000*GfParmGetNum(c->_carHandle,SECT_REARRGTWHEEL,PRM_TIREWIDTH,"m",0));
-        GfuiLabelSetText(schoolLogScreen,schoolLogTires,b);
-    }
 }
 static void schoolLogToggle(void*){
     if(schoolLog.active())schoolLogStop();
