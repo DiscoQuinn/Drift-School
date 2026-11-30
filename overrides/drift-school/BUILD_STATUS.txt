@@ -1,5 +1,5 @@
-Drift School V28 - ZEE controls and setup
-Dual keyboard/controller input, R3 chase camera reset, independent cold tire pressure, and Stock/Stock+/Pro steering lock.
-Defaults: yaw inertia 2750 kg.m2, 0.8 gain, 20 ms, 40/120 deg/s, handbrake 0.4, 35 m yaw plot, fixed grip at 80 C.
-Alignment response adjustable 0-60 ms in 5 ms steps.
+Drift School V29 - Settings
+One Settings screen with Controls, Graphics, Tuning, Audio and Tools tabs.
+Keyboard defaults: Left Shift clutch, Z downshift, X upshift, H horn, V camera reset.
+R3 still resets the controller camera. Tire physics unchanged from V28.
 Extract the ZIP and use Play Drift School.cmd.

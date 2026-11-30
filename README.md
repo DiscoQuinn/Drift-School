@@ -13,6 +13,12 @@
 | Next decision | Which reference setup feels controllable enough to investigate? |
 | School-ready? | **No.** Teaching suitability has not been established |
 
+## V29 Settings
+
+Settings is shared by the main menu and the paused drive. Controls groups keyboard bindings, controller labels, action shortcuts and access to device calibration. Graphics groups display and overlays. Tuning puts ZEE controls and tire pressures on one page. Audio and Tools have their own tabs. Focus or hover on a control for an explanation.
+
+Additional keyboard defaults: Left Shift clutch, Z downshift, X upshift, H horn and V reset camera. R3 still resets the camera. The old standard E/Q defaults migrate to X/Z. Custom controls are available through the keyboard cells or the existing controller calibration screen from the Controls tab. Vehicle and tire physics are unchanged.
+
 ## V28 ZEE controls and setup
 
 Test Settings > ZEE setup changes cold tire pressure independently (front/rear, 20–50 psi), steering lock (Stock / Stock+ / Pro), and yaw inertia while stopped. Alignment response is 0–60 ms in 5 ms steps. Default settings are 2750 kg·m², gain 0.8, 20 ms, 40/120 deg/s, handbrake 0.4, 35 m yaw plot and fixed 80°C grip.

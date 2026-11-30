@@ -2,11 +2,11 @@
   "updated_on": "2026-11-29",
   "goal": "Free downloadable companion to Quinn's real-life drift courses",
   "current_step": {
-    "id": "04",
-    "title": "Evaluate V28 ZEE controls and setup",
-    "status": "awaiting_v28_build",
-    "last_result": "Quinn found the V27 stock calibration closer to the real Z33.",
-    "next_action": "Check control handoff, R3 camera reset and setup presets in V28. Discuss tire temperatures separately."
+    "id": "05",
+    "title": "Evaluate V29 Settings",
+    "status": "awaiting_v29_build",
+    "last_result": "V28 drove closer to the desired setup, but the menus overlapped and grouped controls incorrectly.",
+    "next_action": "Evaluate the Settings tabs, defaults, hover help, and navigation. Keep the tire-temperature investigation separate."
   },
   "baseline": {
     "handling_version": "V24 continuous steering retained in V25",

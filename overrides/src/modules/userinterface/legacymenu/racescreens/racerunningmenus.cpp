@@ -42,12 +42,7 @@
 
 
 static void	*rmScreenHandle = 0;
-static void* schoolSettingsScreen = nullptr;
-static void* schoolYawScreen = nullptr;
-static int schoolYawValueLabel, schoolPressureLabels[2], schoolLockLabel;
-static int schoolYawTicks[21];
 static void schoolClosePanel(void*);
-static void schoolCycleSteering(void*);
 static const char* schoolAssistNames[] = {
  "Physics ESP", "Physics TCS", "Physics ABS", "Driver ESP",
  "Speed steering", "Analog curve", "Digital pedal ramp", "Shift throttle",
@@ -60,137 +55,7 @@ static bool schoolPanelOpen=false;
 #include "../mainscreens/school_workshop_ui.h"
 static void schoolReplaySaved(void*){if(schoolLog.active())schoolLogStop();schoolOpenReplay(nullptr);schoolLogRefresh();}
 #include "school_actions.h"
-static const char* schoolSettingNames[9]={"Road follow gain", "Align response ms", "Slide trim +/- deg", "Player IN deg/s", "Player OUT deg/s", "Handbrake strength", "Yaw plot range m", "Temperature grip", "Fixed grip temp C"};
-static const double schoolSteps[9]={0.1,5,1,30,30,0.1,5,1,10};
-static void schoolRefreshAssists() {
-    for(unsigned i=0;i<11;++i) {
-        char text[96];
-        const bool virtualMode=(GfSchoolAssistMask()&(1u<<11))!=0;
-        const char* state=GfSchoolAssistDisabled(1u<<i)?"BYPASS":"CAR/INPUT";
-        if(virtualMode && (i==4 || i==5 || i==8)) state="VIRTUAL MODE";
-        snprintf(text,sizeof(text),"%s: %s",schoolAssistNames[i],state);
-        GfuiButtonSetText(schoolSettingsScreen,schoolAssistButtons[i],text);
-        GfuiVisibilitySet(schoolSettingsScreen,schoolAssistButtons[i],schoolPanelOpen?GFUI_VISIBLE:GFUI_INVISIBLE);
-    }
-    for(unsigned i=0;i<9;++i) {
-        char text[96]; snprintf(text,sizeof(text),"%s: %.1f",schoolSettingNames[i],GfSchoolSetting(i));
-        if(i==7) {
-            const char* modes[]={"NORMAL","FIXED TEMP","BYPASS"};
-            snprintf(text,sizeof(text),"Temp grip: %s",modes[static_cast<int>(GfSchoolSetting(7))]);
-        }
-        if(i==8 && static_cast<int>(GfSchoolSetting(7))!=1)
-            snprintf(text,sizeof(text),"Fixed C: %.0f (inactive)",GfSchoolSetting(8));
-        if(i==2 && static_cast<int>(GfSchoolSetting(11))!=0)
-            snprintf(text,sizeof(text),"V23 trim: inactive (new full span)");
-        if((i==0||i==1) && static_cast<int>(GfSchoolSetting(11))==2)
-            snprintf(text,sizeof(text),"%s: inactive (DIRECT)",schoolSettingNames[i]);
-        if(i<5 && !(GfSchoolAssistMask()&(1u<<11)))
-            snprintf(text,sizeof(text),"%s: inactive",schoolSettingNames[i]);
-        GfuiLabelSetText(schoolSettingsScreen,schoolValueLabels[i],text);
-        GfuiVisibilitySet(schoolSettingsScreen,schoolValueLabels[i],schoolPanelOpen?GFUI_VISIBLE:GFUI_INVISIBLE);
-        for(unsigned j=0;j<2;++j) GfuiVisibilitySet(schoolSettingsScreen,schoolValueButtons[2*i+j],schoolPanelOpen?GFUI_VISIBLE:GFUI_INVISIBLE);
-    }
-    const char* steeringModes[]={"V23 ORIGINAL","NEW CONTINUOUS","DIRECT"};
-    char steeringText[96];snprintf(steeringText,sizeof(steeringText),"Steering: %s (stop)",steeringModes[static_cast<int>(GfSchoolSetting(11))]);
-    GfuiButtonSetText(schoolSettingsScreen,schoolModeButton,steeringText);
-    GfuiVisibilitySet(schoolSettingsScreen,schoolModeButton,schoolPanelOpen?GFUI_VISIBLE:GFUI_INVISIBLE);
-    GfuiVisibilitySet(schoolSettingsScreen,schoolPanelTitle,schoolPanelOpen?GFUI_VISIBLE:GFUI_INVISIBLE);
-    GfuiButtonSetText(schoolSettingsScreen,schoolTelemetryButton,GfSchoolAssistDisabled(1u<<12)?"Motion panel: OFF":"Motion panel: ON");
-    GfuiVisibilitySet(schoolSettingsScreen,schoolTelemetryButton,schoolPanelOpen?GFUI_VISIBLE:GFUI_INVISIBLE);
-    GfuiButtonSetText(schoolSettingsScreen,schoolSnapButton,GfSchoolAssistDisabled(1u<<14)?"Wheel-speed snap: BYPASS":"Wheel-speed snap: ORIGINAL");
-    const char* diffModes[]={"OPEN","LSD (original)","LOCKED"};
-    char diffText[96];snprintf(diffText,sizeof(diffText),"Rear diff: %s (stop to change)",diffModes[static_cast<int>(GfSchoolSetting(9))]);
-    GfuiButtonSetText(schoolSettingsScreen,schoolDiffButton,diffText);
-    GfuiButtonSetText(schoolSettingsScreen,schoolViewButton,(GfSchoolAssistMask()&(1u<<13))?"G / Yaw overlay: ON":"G / Yaw overlay: OFF");
-    GfuiVisibilitySet(schoolSettingsScreen,schoolViewButton,schoolPanelOpen?GFUI_VISIBLE:GFUI_INVISIBLE);
-}
-static void schoolRefreshYaw() {
-    const char* presets[]={"Stock","Stock+","Pro"};
-    char setup[80];
-    snprintf(setup,sizeof(setup),"Steering lock: %s",presets[static_cast<int>(GfSchoolSetting(15))]);
-    GfuiButtonSetText(schoolYawScreen,schoolLockLabel,setup);
-    for(unsigned axle=0;axle<2;++axle){
-        snprintf(setup,sizeof(setup),"%s cold tire pressure: %.0f psi",axle?"Rear":"Front",GfSchoolSetting(13+axle));
-        GfuiLabelSetText(schoolYawScreen,schoolPressureLabels[axle],setup);
-    }
-    const int value = static_cast<int>(GfSchoolSetting(12));
-    char text[96];
-    if (value == 0)
-        snprintf(text, sizeof(text), "Yaw inertia: Original (Z35 baseline 1137 kg.m2)");
-    else
-        snprintf(text, sizeof(text), "Yaw inertia: %d kg.m2", value);
-    GfuiLabelSetText(schoolYawScreen, schoolYawValueLabel, text);
-    const int selected = (value + 125) / 250;
-    for (int i = 0; i <= 20; ++i)
-        GfuiButtonSetText(schoolYawScreen, schoolYawTicks[i], i == selected ? "|" : "-");
-}
-static void schoolPressureAdjust(void* value) {
-    const auto code=reinterpret_cast<size_t>(value);
-    GfSchoolSettingAdjust(13+static_cast<unsigned>(code/2),code%2?1:-1);
-    schoolRefreshYaw();
-}
-static void schoolCycleLock(void*) {
-    GfSchoolSettingAdjust(15,GfSchoolSetting(15)>=2?-2:1);
-    schoolRefreshYaw();
-}
-static void schoolYawChoose(void* data) {
-    const double value = static_cast<double>(reinterpret_cast<size_t>(data));
-    GfSchoolSettingAdjust(12, value - GfSchoolSetting(12));
-    schoolRefreshYaw();
-}
-static void schoolYawStep(void* data) {
-    const double current = GfSchoolSetting(12);
-    const double delta = data ? 50 : -50;
-    GfSchoolSettingAdjust(12, delta + (current == 0 ? 1137 : current) - current);
-    schoolRefreshYaw();
-}
-static void schoolYawOpen(void*) {
-    const tCarElt* car = schoolLogPlayer();
-    if (!car || fabs(car->_speed_x) > .35 || fabs(car->_speed_y) > .35 ||
-        std::strcmp(car->_carName, "sc-kanagawa-z35gts") != 0) return;
-    schoolRefreshYaw();
-    GfuiScreenActivate(schoolYawScreen);
-}
-static void schoolYawReturn(void*) {
-    GfuiScreenActivate(schoolSettingsScreen);
-}
-static void schoolCycleSteering(void*) {
-    const tCarElt* car=schoolLogPlayer();
-    if(!car || fabs(car->_speed_x)>.35 || fabs(car->_speed_y)>.35)return;
-    const int mode=static_cast<int>(GfSchoolSetting(11));
-    GfSchoolSettingAdjust(11,mode==2?-2:1);
-    if(!(GfSchoolAssistMask()&(1u<<11)))GfSchoolAssistToggle(1u<<11);
-    schoolRefreshAssists();
-}
-static void schoolRunRig(void*) {
-    GfSchoolSettingAdjust(10,1);
-    schoolClosePanel(nullptr);
-}
-static void schoolCycleDiff(void*) {
-    const tCarElt* car=schoolLogPlayer();
-    if(!car || (fabs(car->_speed_x)>0.35 || fabs(car->_speed_y)>0.35)) return;
-    const int mode=static_cast<int>(GfSchoolSetting(9));
-    GfSchoolSettingAdjust(9,mode==2?-2:1);
-    schoolRefreshAssists();
-}
-static void schoolToggleAssist(void* value) {
-    GfSchoolAssistToggle(1u<<static_cast<unsigned>(reinterpret_cast<size_t>(value)));
-    schoolRefreshAssists();
-}
-static void schoolAdjustValue(void* value) {
-    unsigned code=static_cast<unsigned>(reinterpret_cast<size_t>(value));
-    GfSchoolSettingAdjust(code/2,schoolSteps[code/2]*(code%2?1:-1)); schoolRefreshAssists();
-    GfLogInfo("School setting %u changed to %.3f\n",code/2,GfSchoolSetting(code/2));
-}
-static void schoolTogglePanel(void*) {
-    schoolHornHeld=false;
-    schoolPanelOpen=true;
-    LmRaceEngine().stop();
-    if(LegacyMenu::self().soundEngine()) LegacyMenu::self().soundEngine()->mute(true);
-    schoolRefreshAssists();
-    GfuiScreenActivate(schoolSettingsScreen);
-    GfuiMouseShow();
-}
+#include "school_settings.h"
 
 static int schoolHelpId = -1;
 static int	rmPauseId;
@@ -579,7 +444,9 @@ rmScreenActivate(void * /* dummy */)
 
 static void schoolClosePanel(void*) {
     schoolPanelOpen=false;
-    GfuiScreenActivate(rmScreenHandle); // normal activation respects existing pause state
+    schoolBindingCapture=schoolDrivingKeyCapture=-1;
+    GfuiApp().eventLoop().setRecomputeCB(nullptr,nullptr);
+    if(schoolSettingsReturn)GfuiScreenActivate(schoolSettingsReturn);
 }
 
 static void
@@ -837,88 +704,7 @@ RmScreenInit()
     schoolHelpId = GfuiLabelCreate(rmScreenHandle, "F1 - Controls & Help", GFUI_FONT_MEDIUM_C, 12, 450, 360, GFUI_ALIGN_HL, 80);
     GfuiVisibilitySet(rmScreenHandle, schoolHelpId, GFUI_INVISIBLE);
     schoolPanelOpen=false;
-    GfuiButtonCreate(rmScreenHandle,"Test Settings",GFUI_FONT_MEDIUM_C,440,450,185,GFUI_ALIGN_HC,GFUI_MOUSE_UP,nullptr,schoolTogglePanel,nullptr,nullptr,nullptr);
-    GfuiButtonCreate(rmScreenHandle,"Record / Logs",GFUI_FONT_SMALL_C,440,422,185,GFUI_ALIGN_HC,GFUI_MOUSE_UP,nullptr,schoolLogOpen,nullptr,nullptr,nullptr);
-    static float schoolBackground[]={.035f,.05f,.07f,1};
-    schoolSettingsScreen=GfuiScreenCreate(schoolBackground);
-    schoolYawScreen=GfuiScreenCreate(schoolBackground);
-    GfuiLabelCreate(schoolYawScreen, "ZEE SETUP", GFUI_FONT_MEDIUM_C, 32, 414, 570, GFUI_ALIGN_HL, 80);
-    schoolYawValueLabel=GfuiLabelCreate(schoolYawScreen, "", GFUI_FONT_MEDIUM_C, 32, 362, 570, GFUI_ALIGN_HL, 96);
-    for (int i = 0; i <= 20; ++i)
-        schoolYawTicks[i]=GfuiButtonCreate(schoolYawScreen, "-", GFUI_FONT_SMALL_C, 54+i*26, 308, 25, GFUI_ALIGN_HC, GFUI_MOUSE_UP, reinterpret_cast<void*>(static_cast<size_t>(i*250)), schoolYawChoose, nullptr, nullptr, nullptr);
-    GfuiLabelCreate(schoolYawScreen, "0 = Original", GFUI_FONT_SMALL_C, 42, 277, 160, GFUI_ALIGN_HL, 32);
-    GfuiLabelCreate(schoolYawScreen, "5000 kg.m2", GFUI_FONT_SMALL_C, 520, 277, 110, GFUI_ALIGN_HL, 32);
-    GfuiButtonCreate(schoolYawScreen, "Original (1137)", GFUI_FONT_SMALL_C, 112, 225, 160, GFUI_ALIGN_HC, GFUI_MOUSE_UP, nullptr, schoolYawChoose, nullptr, nullptr, nullptr);
-    GfuiButtonCreate(schoolYawScreen, "Default (2750)", GFUI_FONT_SMALL_C, 286, 225, 170, GFUI_ALIGN_HC, GFUI_MOUSE_UP, reinterpret_cast<void*>(static_cast<size_t>(2750)), schoolYawChoose, nullptr, nullptr, nullptr);
-    GfuiButtonCreate(schoolYawScreen, "-50", GFUI_FONT_SMALL_C, 430, 225, 65, GFUI_ALIGN_HC, GFUI_MOUSE_UP, nullptr, schoolYawStep, nullptr, nullptr, nullptr);
-    GfuiButtonCreate(schoolYawScreen, "+50", GFUI_FONT_SMALL_C, 510, 225, 65, GFUI_ALIGN_HC, GFUI_MOUSE_UP, reinterpret_cast<void*>(static_cast<size_t>(1)), schoolYawStep, nullptr, nullptr, nullptr);
-    schoolLockLabel=GfuiButtonCreate(schoolYawScreen,"",GFUI_FONT_SMALL_C,40,175,400,GFUI_ALIGN_HL,GFUI_MOUSE_UP,nullptr,schoolCycleLock,nullptr,nullptr,nullptr);
-    for(unsigned axle=0;axle<2;++axle){
-        const int y=140-static_cast<int>(axle)*34;
-        schoolPressureLabels[axle]=GfuiLabelCreate(schoolYawScreen,"",GFUI_FONT_SMALL_C,40,y,340,GFUI_ALIGN_HL,80);
-        for(unsigned op=0;op<2;++op)
-            GfuiButtonCreate(schoolYawScreen,op?"+":"-",GFUI_FONT_SMALL_C,390+op*45,y-4,35,GFUI_ALIGN_HC,GFUI_MOUSE_UP,reinterpret_cast<void*>(static_cast<size_t>(axle*2+op)),schoolPressureAdjust,nullptr,nullptr,nullptr);
-    }
-    GfuiButtonCreate(schoolYawScreen, "Back to Test Settings", GFUI_FONT_MEDIUM_C, 170, 35, 300, GFUI_ALIGN_HC, GFUI_MOUSE_UP, nullptr, schoolYawReturn, nullptr, nullptr, nullptr);
-    GfuiAddKey(schoolYawScreen, GFUIK_ESCAPE, "Back to Test Settings", nullptr, schoolYawReturn, nullptr);
-    schoolLogStop();
-    schoolLogScreen=GfuiScreenCreate(schoolBackground);
-    schoolDrivingKeysScreen=GfuiScreenCreate(schoolBackground);
-    GfuiLabelCreate(schoolDrivingKeysScreen,"ALTERNATE DRIVING KEYS",GFUI_FONT_MEDIUM_C,20,430,600,GFUI_ALIGN_HL,80);
-    for(size_t i=0;i<7;++i)
-        schoolDrivingKeyButtons[i]=GfuiButtonCreate(schoolDrivingKeysScreen,"",GFUI_FONT_SMALL_C,20,390-static_cast<int>(i)*42,400,GFUI_ALIGN_HL,GFUI_MOUSE_UP,reinterpret_cast<void*>(i),schoolDrivingKeyBegin,nullptr,nullptr,nullptr);
-    GfuiButtonCreate(schoolDrivingKeysScreen,"Return",GFUI_FONT_SMALL_C,20,40,230,GFUI_ALIGN_HL,GFUI_MOUSE_UP,nullptr,schoolDrivingKeysReturn,nullptr,nullptr,nullptr);
-    GfuiAddKey(schoolDrivingKeysScreen,GFUIK_ESCAPE,"Return",nullptr,schoolDrivingKeysReturn,nullptr);
-    schoolBindingsScreen=GfuiScreenCreate(schoolBackground);
-    GfuiLabelCreate(schoolBindingsScreen,"SCHOOL BUTTON BINDINGS",GFUI_FONT_MEDIUM_C,20,430,600,GFUI_ALIGN_HL,100);
-    for(int a=0;a<3;++a){int y=355-a*75;
-        schoolBindingLabels[a]=GfuiLabelCreate(schoolBindingsScreen,"",GFUI_FONT_SMALL_C,20,y+25,590,GFUI_ALIGN_HL,150);
-        for(int c=0;c<2;++c)GfuiButtonCreate(schoolBindingsScreen,c?"Set controller":"Set keyboard",GFUI_FONT_SMALL_C,20+c*300,y-10,280,GFUI_ALIGN_HL,GFUI_MOUSE_UP,reinterpret_cast<void*>(static_cast<size_t>(a*2+c)),schoolBindingBegin,nullptr,nullptr,nullptr);
-    }
-    schoolBindingStatus=GfuiLabelCreate(schoolBindingsScreen,"L3 horn / RB record / D-pad up marker. H / F12 / Insert on keyboard.",GFUI_FONT_SMALL_C,20,110,600,GFUI_ALIGN_HL,180);
-    GfuiLabelCreate(schoolBindingsScreen,"School bindings take priority over matching driver assignments.",GFUI_FONT_SMALL_C,20,85,600,GFUI_ALIGN_HL,140);
-    GfuiButtonCreate(schoolBindingsScreen,"Return",GFUI_FONT_MEDIUM_C,170,30,300,GFUI_ALIGN_HC,GFUI_MOUSE_UP,nullptr,schoolBindingsReturn,nullptr,nullptr,nullptr);
-    GfuiAddKey(schoolBindingsScreen,GFUIK_ESCAPE,"Cancel / return",nullptr,schoolBindingsReturn,nullptr);
-
-    GfuiLabelCreate(schoolLogScreen,"DRIFT RECORDING - simulation paused",GFUI_FONT_MEDIUM_C,20,430,600,GFUI_ALIGN_HL,100);
-    schoolLogStatus=GfuiLabelCreate(schoolLogScreen,"Ready",GFUI_FONT_SMALL_C,20,390,600,GFUI_ALIGN_HL,200);
-    schoolLogReference=GfuiLabelCreate(schoolLogScreen,"",GFUI_FONT_SMALL_C,20,355,600,GFUI_ALIGN_HL,200);
-    schoolLogButton=GfuiButtonCreate(schoolLogScreen,"Start recording",GFUI_FONT_MEDIUM_C,20,305,280,GFUI_ALIGN_HL,GFUI_MOUSE_UP,nullptr,schoolLogToggle,nullptr,nullptr,nullptr);
-    GfuiButtonCreate(schoolLogScreen,"Use skidpad circle center",GFUI_FONT_SMALL_C,20,255,280,GFUI_ALIGN_HL,GFUI_MOUSE_UP,reinterpret_cast<void*>(1),schoolLogCenter,nullptr,nullptr,nullptr);
-    GfuiButtonCreate(schoolLogScreen,"Set center at parked car",GFUI_FONT_SMALL_C,320,255,290,GFUI_ALIGN_HL,GFUI_MOUSE_UP,nullptr,schoolLogCenter,nullptr,nullptr,nullptr);
-    GfuiButtonCreate(schoolLogScreen,"Cycle target radius",GFUI_FONT_SMALL_C,20,210,280,GFUI_ALIGN_HL,GFUI_MOUSE_UP,nullptr,schoolLogRadius,nullptr,nullptr,nullptr);
-    GfuiButtonCreate(schoolLogScreen,"Open logs folder",GFUI_FONT_SMALL_C,320,210,290,GFUI_ALIGN_HL,GFUI_MOUSE_UP,nullptr,schoolLogOpenFolder,nullptr,nullptr,nullptr);
-    schoolLogTires=GfuiLabelCreate(schoolLogScreen,"",GFUI_FONT_SMALL_C,20,185,600,GFUI_ALIGN_HL,160);
-    GfuiLabelCreate(schoolLogScreen,"Stop before changing center/radius. Maximum 5 simulation minutes.",GFUI_FONT_SMALL_C,20,165,600,GFUI_ALIGN_HL,120);
-    GfuiLabelCreate(schoolLogScreen,"Compressed CSV saved in your user settings folder / telemetry.",GFUI_FONT_SMALL_C,20,140,600,GFUI_ALIGN_HL,120);
-    GfuiLabelCreate(schoolLogScreen,"Attach the .csv.gz file to chat and describe the lap.",GFUI_FONT_SMALL_C,20,115,600,GFUI_ALIGN_HL,120);
-    GfuiButtonCreate(schoolLogScreen,"Replay saved log",GFUI_FONT_SMALL_C,320,75,290,GFUI_ALIGN_HL,GFUI_MOUSE_UP,nullptr,schoolReplaySaved,nullptr,nullptr,nullptr);
-    GfuiButtonCreate(schoolLogScreen,"Driving keys",GFUI_FONT_SMALL_C,335,75,250,GFUI_ALIGN_HL,GFUI_MOUSE_UP,nullptr,schoolDrivingKeysOpen,nullptr,nullptr,nullptr);
-    GfuiButtonCreate(schoolLogScreen,"Button bindings",GFUI_FONT_SMALL_C,20,75,280,GFUI_ALIGN_HL,GFUI_MOUSE_UP,nullptr,schoolBindingsOpen,nullptr,nullptr,nullptr);
-    GfuiButtonCreate(schoolLogScreen,"Return to driving",GFUI_FONT_MEDIUM_C,170,40,300,GFUI_ALIGN_HC,GFUI_MOUSE_UP,nullptr,schoolLogReturn,nullptr,nullptr,nullptr);
-    GfuiAddKey(schoolLogScreen,GFUIK_ESCAPE,"Return to driving",nullptr,schoolLogReturn,nullptr);
-
-    schoolPanelOpen=true;
-    schoolPanelTitle=GfuiLabelCreate(schoolSettingsScreen,"TEST SETTINGS - simulation paused",GFUI_FONT_MEDIUM_C,12,424,600,GFUI_ALIGN_HL,96);
-    for(unsigned i=0;i<11;++i)
-        schoolAssistButtons[i]=GfuiButtonCreate(schoolSettingsScreen,"",GFUI_FONT_SMALL_C,12,394-static_cast<int>(i)*25,255,GFUI_ALIGN_HL,GFUI_MOUSE_UP,reinterpret_cast<void*>(static_cast<size_t>(i)),schoolToggleAssist,nullptr,nullptr,nullptr);
-    schoolModeButton=GfuiButtonCreate(schoolSettingsScreen,"",GFUI_FONT_SMALL_C,290,394,325,GFUI_ALIGN_HL,GFUI_MOUSE_UP,nullptr,schoolCycleSteering,nullptr,nullptr,nullptr);
-    for(unsigned i=0;i<9;++i) {
-        const int y=350-static_cast<int>(i)*25;
-        schoolValueLabels[i]=GfuiLabelCreate(schoolSettingsScreen,"",GFUI_FONT_SMALL_C,290,y,240,GFUI_ALIGN_HL,96);
-        for(unsigned j=0;j<2;++j)
-            schoolValueButtons[2*i+j]=GfuiButtonCreate(schoolSettingsScreen,j?"+":"-",GFUI_FONT_MEDIUM_C,540+static_cast<int>(j)*40,y-4,32,GFUI_ALIGN_HC,GFUI_MOUSE_UP,reinterpret_cast<void*>(static_cast<size_t>(2*i+j)),schoolAdjustValue,nullptr,nullptr,nullptr);
-    }
-    schoolTelemetryButton=GfuiButtonCreate(schoolSettingsScreen,"",GFUI_FONT_SMALL_C,290,115,325,GFUI_ALIGN_HL,GFUI_MOUSE_UP,reinterpret_cast<void*>(static_cast<size_t>(12)),schoolToggleAssist,nullptr,nullptr,nullptr);
-    schoolViewButton=GfuiButtonCreate(schoolSettingsScreen,"",GFUI_FONT_SMALL_C,290,80,325,GFUI_ALIGN_HL,GFUI_MOUSE_UP,reinterpret_cast<void*>(static_cast<size_t>(13)),schoolToggleAssist,nullptr,nullptr,nullptr);
-    GfuiButtonCreate(schoolSettingsScreen,"Run tow carriage / save CSV",GFUI_FONT_SMALL_C,12,140,255,GFUI_ALIGN_HL,GFUI_MOUSE_UP,nullptr,schoolRunRig,nullptr,nullptr,nullptr);
-    schoolDiffButton=GfuiButtonCreate(schoolSettingsScreen,"",GFUI_FONT_SMALL_C,12,70,255,GFUI_ALIGN_HL,GFUI_MOUSE_UP,nullptr,schoolCycleDiff,nullptr,nullptr,nullptr);
-    schoolSnapButton=GfuiButtonCreate(schoolSettingsScreen,"",GFUI_FONT_SMALL_C,12,105,255,GFUI_ALIGN_HL,GFUI_MOUSE_UP,reinterpret_cast<void*>(static_cast<size_t>(14)),schoolToggleAssist,nullptr,nullptr,nullptr);
-    schoolRefreshAssists();
-    GfuiButtonCreate(schoolSettingsScreen,"ZEE setup...",GFUI_FONT_SMALL_C,480,46,135,GFUI_ALIGN_HL,GFUI_MOUSE_UP,nullptr,schoolYawOpen,nullptr,nullptr,nullptr);
-    GfuiButtonCreate(schoolSettingsScreen,"Apply / Return to driving",GFUI_FONT_MEDIUM_C,170,35,300,GFUI_ALIGN_HC,GFUI_MOUSE_UP,nullptr,schoolClosePanel,nullptr,nullptr,nullptr);
-    GfuiAddKey(schoolSettingsScreen,GFUIK_ESCAPE,"Return to driving",nullptr,schoolClosePanel,nullptr);
-    schoolPanelOpen=false;
+    GfuiButtonCreate(rmScreenHandle,"Settings",GFUI_FONT_MEDIUM_C,440,450,185,GFUI_ALIGN_HC,GFUI_MOUSE_UP,nullptr,schoolTogglePanel,nullptr,nullptr,nullptr);
     void *menuXMLDescHdle = GfuiMenuLoad("raceglscreen.xml");
     GfuiMenuCreateStaticControls(rmScreenHandle, menuXMLDescHdle);
 
@@ -953,11 +739,7 @@ RmScreenShutdown()
 {
     schoolLogStop();
     schoolActionsStop();
-    if(schoolDrivingKeysScreen){GfuiScreenRelease(schoolDrivingKeysScreen);schoolDrivingKeysScreen=nullptr;}
-    if (schoolYawScreen) { GfuiScreenRelease(schoolYawScreen); schoolYawScreen=nullptr; }
-    if(schoolBindingsScreen){GfuiScreenRelease(schoolBindingsScreen);schoolBindingsScreen=nullptr;}
-    if(schoolLogScreen){GfuiScreenRelease(schoolLogScreen);schoolLogScreen=nullptr;}
-    if(schoolSettingsScreen) {GfuiScreenRelease(schoolSettingsScreen);schoolSettingsScreen=nullptr;}
+    schoolReleaseSettings();
 
     if (rmScreenHandle) {
 		GfuiScreenRelease(rmScreenHandle);

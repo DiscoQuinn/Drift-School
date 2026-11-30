@@ -926,7 +926,7 @@ static bool schoolHasControllerBinding(const tControlCmd& c)
 static std::map<int, int> schoolShiftHeld;
 static bool schoolAlternateShift(const tControlCmd& cmd, int action, int index)
 {
-    const bool down = (cmd.type != GFCTRL_TYPE_KEYBOARD && GfSchoolSetting(27 + action) > 0.5)
+    const bool down = (GfSchoolSetting(27 + action) > 0.5)
         || (!schoolHasControllerBinding(cmd) && GfSchoolSetting(20 + action) > 0.5);
     int& held = schoolShiftHeld[index];
     const int mask = 1 << action;
@@ -1290,8 +1290,8 @@ static void common_drive(const int index, tCarElt* car, tSituation *s)
         break;
     }
 
-    const bool keyLeft=cmd[CMD_LEFTSTEER].type!=GFCTRL_TYPE_KEYBOARD && GfSchoolSetting(22)>0.5;
-    const bool keyRight=cmd[CMD_RIGHTSTEER].type!=GFCTRL_TYPE_KEYBOARD && GfSchoolSetting(23)>0.5;
+    const bool keyLeft=GfSchoolSetting(22)>0.5;
+    const bool keyRight=GfSchoolSetting(23)>0.5;
     const bool keyboardSteer=keyLeft || keyRight ||
         (cmd[CMD_LEFTSTEER].type==GFCTRL_TYPE_KEYBOARD && keyInfo[lookUpKeyMap(cmd[CMD_LEFTSTEER].val)].state) ||
         (cmd[CMD_RIGHTSTEER].type==GFCTRL_TYPE_KEYBOARD && keyInfo[lookUpKeyMap(cmd[CMD_RIGHTSTEER].val)].state);
@@ -1641,12 +1641,15 @@ static void common_drive(const int index, tCarElt* car, tSituation *s)
         break;
     }
 
+    if (GfSchoolSetting(30)>0.5)
+        car->_clutchCmd=1;
+
     // if player's used the clutch manually then we dispense with autoClutch
     if (car->_clutchCmd != 0.0f)
         HCtx[idx]->autoClutch = false;
 
     // Ebrake here so that it can override the clutch control
-    if ((cmd[CMD_EBRAKE].type != GFCTRL_TYPE_KEYBOARD && GfSchoolSetting(26)>0.5)
+    if ((GfSchoolSetting(26)>0.5)
             || (!schoolHasControllerBinding(cmd[CMD_EBRAKE]) && GfSchoolSetting(19)>0.5)
             || (cmd[CMD_EBRAKE].type == GFCTRL_TYPE_JOY_BUT && joyInfo->levelup[cmd[CMD_EBRAKE].val])
             || (cmd[CMD_EBRAKE].type == GFCTRL_TYPE_MOUSE_BUT && mouseInfo->button[cmd[CMD_EBRAKE].val])
@@ -1728,11 +1731,11 @@ static void common_drive(const int index, tCarElt* car, tSituation *s)
         car->_accelCmd=std::max(car->_accelCmd,static_cast<tdble>(GfSchoolSetting(17)));
     if (!schoolHasControllerBinding(cmd[CMD_BRAKE]))
         car->_brakeCmd=std::max(car->_brakeCmd,static_cast<tdble>(GfSchoolSetting(18)));
-    if (cmd[CMD_THROTTLE].type!=GFCTRL_TYPE_KEYBOARD && GfSchoolSetting(24)>0.5) {
+    if (GfSchoolSetting(24)>0.5) {
         car->_accelCmd=1;
         car->priv.schoolThrottleAxisValid=0;
     }
-    if (cmd[CMD_BRAKE].type!=GFCTRL_TYPE_KEYBOARD && GfSchoolSetting(25)>0.5)
+    if (GfSchoolSetting(25)>0.5)
         car->_brakeCmd=1;
     car->priv.schoolThrottleMapped=car->_accelCmd;
 

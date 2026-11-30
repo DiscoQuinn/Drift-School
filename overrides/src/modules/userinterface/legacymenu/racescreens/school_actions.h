@@ -26,10 +26,10 @@ static int schoolBindingLabels[3],schoolBindingStatus=-1,schoolBindingCapture=-1
 static bool schoolBindingArmed=false;
 static bool schoolCameraHeld=false;
 static void* schoolDrivingKeysScreen=nullptr;
-static int schoolDrivingKeyButtons[7], schoolDrivingKeyCapture=-1;
+static int schoolDrivingKeyButtons[9], schoolDrivingKeyCapture=-1;
 static bool schoolDrivingKeyArmed=false;
-static int schoolDrivingKeys[]={SDL_SCANCODE_LEFT,SDL_SCANCODE_RIGHT,SDL_SCANCODE_UP,SDL_SCANCODE_DOWN,SDL_SCANCODE_SPACE,SDL_SCANCODE_E,SDL_SCANCODE_Q};
-static const char* schoolDrivingNames[]={"Steer left","Steer right","Throttle","Brake","Handbrake","Shift up","Shift down"};
+static int schoolDrivingKeys[]={SDL_SCANCODE_LEFT,SDL_SCANCODE_RIGHT,SDL_SCANCODE_UP,SDL_SCANCODE_DOWN,SDL_SCANCODE_SPACE,SDL_SCANCODE_X,SDL_SCANCODE_Z,SDL_SCANCODE_LSHIFT,SDL_SCANCODE_V};
+static const char* schoolDrivingNames[]={"Steer left","Steer right","Throttle","Brake","Handbrake","Shift up","Shift down","Clutch","Reset camera"};
 
 static void schoolSetLiveInput(unsigned slot,double value) {
     const double old=GfSchoolSetting(slot);
@@ -40,9 +40,9 @@ static void schoolPollDriving() {
     int count=0;
     const auto* keys=SDL_GetKeyboardState(&count);
     const bool focused=SDL_GetKeyboardFocus()!=nullptr;
-    for(int i=0;i<7;++i) {
+    for(int i=0;i<9;++i) {
         const int k=schoolDrivingKeys[i];
-        schoolSetLiveInput(22+i,focused && k>0 && k<count && keys[k] &&
+        schoolSetLiveInput(i<7?22+i:30+i-7,focused && k>0 && k<count && keys[k] &&
             !GfSchoolControlReserved(true,SDL_GetKeyFromScancode(static_cast<SDL_Scancode>(k))));
     }
     double steer=0,throttle=0,brake=0;
@@ -62,6 +62,7 @@ static void schoolPollDriving() {
     }
     schoolSetLiveInput(16,steer);schoolSetLiveInput(17,throttle);schoolSetLiveInput(18,brake);
     schoolSetLiveInput(19,handbrake);schoolSetLiveInput(20,up);schoolSetLiveInput(21,down);
+    reset=reset || GfSchoolSetting(31)>0.5;
     if(reset && !schoolCameraHeld)schoolSetLiveInput(29,1);
     schoolCameraHeld=reset;
 }
@@ -103,9 +104,12 @@ static void schoolActionSave(){
 }
 static void schoolActionsInit(){
     SDL_InitSubSystem(SDL_INIT_GAMECONTROLLER|SDL_INIT_AUDIO);
-    if(!schoolActionLoaded){void* config=GfParmReadFileLocal("config/school-controls.xml",GFPARM_RMODE_CREAT);for(int a=0;a<3;++a){std::string path="actions/"+std::to_string(a);auto& b=schoolActions[a];b.key=static_cast<int>(GfParmGetNum(config,path.c_str(),"key",nullptr,b.key));b.button=static_cast<int>(GfParmGetNum(config,path.c_str(),"button",nullptr,b.button));b.raw=GfParmGetNum(config,path.c_str(),"raw",nullptr,0)!=0;}for(int i=0;i<7;++i){
+    if(!schoolActionLoaded){void* config=GfParmReadFileLocal("config/school-controls.xml",GFPARM_RMODE_CREAT);for(int a=0;a<3;++a){std::string path="actions/"+std::to_string(a);auto& b=schoolActions[a];b.key=static_cast<int>(GfParmGetNum(config,path.c_str(),"key",nullptr,b.key));b.button=static_cast<int>(GfParmGetNum(config,path.c_str(),"button",nullptr,b.button));b.raw=GfParmGetNum(config,path.c_str(),"raw",nullptr,0)!=0;}for(int i=0;i<9;++i){
         const int key=static_cast<int>(GfParmGetNum(config,"driving keys",schoolDrivingNames[i],nullptr,schoolDrivingKeys[i]));
-        if(key>0 && key<SDL_NUM_SCANCODES)schoolDrivingKeys[i]=key;
+        if(key>0 && key<SDL_NUM_SCANCODES){
+            const bool oldDefault=(i==5 && key==SDL_SCANCODE_E)||(i==6 && key==SDL_SCANCODE_Q);
+            if(!oldDefault)schoolDrivingKeys[i]=key;
+        }
     }
     auto& marker=schoolActions[2];
     if(!marker.raw && marker.button==SDL_CONTROLLER_BUTTON_RIGHTSTICK)marker.button=SDL_CONTROLLER_BUTTON_DPAD_UP;
@@ -115,7 +119,7 @@ static void schoolActionsInit(){
     if(!schoolHornDevice){schoolHornDevice=SDL_OpenAudioDevice(nullptr,0,&wanted,nullptr,0);if(schoolHornDevice)SDL_PauseAudioDevice(schoolHornDevice,0);else GfLogWarning("School horn audio unavailable: %s\n",SDL_GetError());}
 }
 static void schoolActionsStop(){
-    for(unsigned i=16;i<30;++i)schoolSetLiveInput(i,0);
+    for(unsigned i=16;i<32;++i)schoolSetLiveInput(i,0);
     schoolCameraHeld=false;
     schoolHornHeld=false;if(schoolHornDevice){SDL_CloseAudioDevice(schoolHornDevice);schoolHornDevice=0;}
     for(auto& p:schoolPads){if(p.controller)SDL_GameControllerClose(p.controller);else SDL_JoystickClose(p.joystick);}schoolPads.clear();GfSchoolReserveControls(nullptr,0,nullptr,0);
@@ -133,9 +137,9 @@ static void schoolActionsTick(){
 }
 static void schoolBindingsRefresh(){
     for(int a=0;a<3;++a){const auto& b=schoolActions[a];const char* logical=b.button==SDL_CONTROLLER_BUTTON_LEFTSTICK?"L3":b.button==SDL_CONTROLLER_BUTTON_RIGHTSTICK?"R3":b.button==SDL_CONTROLLER_BUTTON_RIGHTSHOULDER?"RB":SDL_GameControllerGetStringForButton(static_cast<SDL_GameControllerButton>(b.button));
-        std::string text=std::string(schoolActionNames[a])+": "+SDL_GetScancodeName(static_cast<SDL_Scancode>(b.key))+" / "+(b.raw?"button "+std::to_string(b.button):logical?logical:"unmapped");GfuiLabelSetText(schoolBindingsScreen,schoolBindingLabels[a],text.c_str());}
+        std::string text=std::string(SDL_GetScancodeName(static_cast<SDL_Scancode>(b.key)))+" / "+(b.raw?"button "+std::to_string(b.button):logical?logical:"unmapped");GfuiLabelSetText(schoolBindingsScreen,schoolBindingLabels[a],text.c_str());}
 }
-static void schoolBindingBegin(void* code){schoolBindingCapture=static_cast<int>(reinterpret_cast<size_t>(code));schoolBindingArmed=false;GfuiLabelSetText(schoolBindingsScreen,schoolBindingStatus,schoolBindingCapture%2?"Release buttons, then press the desired controller button":"Release keys, then press the desired keyboard key");}
+static void schoolBindingBegin(void* code){schoolDrivingKeyCapture=-1;schoolBindingCapture=static_cast<int>(reinterpret_cast<size_t>(code));schoolBindingArmed=false;GfuiLabelSetText(schoolBindingsScreen,schoolBindingStatus,schoolBindingCapture%2?"Release buttons, then press the desired controller button":"Release keys, then press the desired keyboard key");}
 static void schoolBindingsReturn(void*){schoolBindingCapture=-1;schoolHornHeld=false;for(int a=0;a<3;++a)schoolActionPrevious[a]=schoolActionDown(a);GfuiScreenActivate(schoolLogScreen);}
 static void schoolBindingsDraw(){GfuiRedraw();GfuiSwapBuffers();}
 static void schoolBindingsIdle(unsigned,void*){
@@ -161,13 +165,13 @@ static void schoolBindingsOpen(void*){
 }
 
 static void schoolRefreshDrivingKeys() {
-    for(int i=0;i<7;++i) {
-        const std::string label=std::string(schoolDrivingNames[i])+": "+
-            (i==schoolDrivingKeyCapture?"press a key":SDL_GetScancodeName(static_cast<SDL_Scancode>(schoolDrivingKeys[i])));
+    for(int i=0;i<9;++i) {
+        const std::string label=std::string(i==schoolDrivingKeyCapture?"press a key":SDL_GetScancodeName(static_cast<SDL_Scancode>(schoolDrivingKeys[i])));
         GfuiButtonSetText(schoolDrivingKeysScreen,schoolDrivingKeyButtons[i],label.c_str());
     }
 }
 static void schoolDrivingKeyBegin(void* value) {
+    schoolBindingCapture=-1;
     schoolDrivingKeyCapture=static_cast<int>(reinterpret_cast<size_t>(value));
     schoolDrivingKeyArmed=false;
     schoolRefreshDrivingKeys();
@@ -182,11 +186,11 @@ static void schoolDrivingKeysIdle(unsigned,void*) {
                 !(key>=SDL_SCANCODE_F1 && key<=SDL_SCANCODE_F11) &&
                 !GfSchoolControlReserved(true,SDL_GetKeyFromScancode(static_cast<SDL_Scancode>(key)))) {
             bool duplicate=false;
-            for(int i=0;i<7;++i)if(i!=schoolDrivingKeyCapture && schoolDrivingKeys[i]==key)duplicate=true;
+            for(int i=0;i<9;++i)if(i!=schoolDrivingKeyCapture && schoolDrivingKeys[i]==key)duplicate=true;
             if(!duplicate){
                 schoolDrivingKeys[schoolDrivingKeyCapture]=key;
                 void* config=GfParmReadFileLocal("config/school-controls.xml",GFPARM_RMODE_CREAT);
-                for(int i=0;i<7;++i)GfParmSetNum(config,"driving keys",schoolDrivingNames[i],nullptr,schoolDrivingKeys[i]);
+                for(int i=0;i<9;++i)GfParmSetNum(config,"driving keys",schoolDrivingNames[i],nullptr,schoolDrivingKeys[i]);
                 GfParmWriteFileLocal("config/school-controls.xml",config,"Drift School controls");
                 GfParmReleaseHandle(config);
                 schoolDrivingKeyCapture=-1;
