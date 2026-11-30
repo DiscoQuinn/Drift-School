@@ -633,9 +633,19 @@ SimCarReConfig(tCar *car)
     }
 }
 
+tdble SchoolEffectiveYawInverse(const tCar* car)
+{
+    const double requested = GfSchoolSetting(12);
+    if (requested > 0 && car->carElt->_driverType == RM_DRV_HUMAN &&
+        std::strcmp(car->carElt->_carName, "sc-kanagawa-z35gts") == 0)
+        return static_cast<tdble>(1.0 / requested);
+    return car->Iinv.z;
+}
+
 static void
 SimCarUpdateForces(tCar *car)
 {
+    const tdble inverseYawInertia = SchoolEffectiveYawInverse(car);
     tForces	F;
     int		i;
     tdble	m, w, minv;
@@ -719,8 +729,8 @@ SimCarUpdateForces(tCar *car)
     F.F.x -= Rx;
     F.F.y -= Ry;
 
-    if ((R * car->wheelbase / 2.0 * car->Iinv.z) > fabs(car->DynGCg.vel.az)) {
-        Rm = car->DynGCg.vel.az / car->Iinv.z;
+    if ((R * car->wheelbase / 2.0 * inverseYawInertia) > fabs(car->DynGCg.vel.az)) {
+        Rm = car->DynGCg.vel.az / inverseYawInertia;
     } else {
         Rm = (tdble) (SIGN(car->DynGCg.vel.az) * R * car->wheelbase / 2.0);
     }
@@ -746,7 +756,7 @@ SimCarUpdateForces(tCar *car)
         }
 
         /* desired torque to stop yaw */
-        desiredTq = - car->DynGC.vel.az / ( SimDeltaTime * car->Iinv.z );
+        desiredTq = - car->DynGC.vel.az / ( SimDeltaTime * inverseYawInertia );
         if ( (fabs(desiredTq - F.M.z)) < 0.5 * w * car->wheelbase) {F.M.z = desiredTq;}
         else if ( (desiredTq - F.M.z) > 0.0 ) {F.M.z += 0.5f * w * car->wheelbase;}
         else {F.M.z -= 0.5f * w * car->wheelbase;}
@@ -773,7 +783,7 @@ SimCarUpdateForces(tCar *car)
 
     car->DynGCg.acc.ax = car->DynGC.acc.ax = F.M.x * car->Iinv.x;
     car->DynGCg.acc.ay = car->DynGC.acc.ay = F.M.y * car->Iinv.y;
-    car->DynGCg.acc.az = car->DynGC.acc.az = F.M.z * car->Iinv.z;
+    car->DynGCg.acc.az = car->DynGC.acc.az = F.M.z * inverseYawInertia;
 }
 
 static void

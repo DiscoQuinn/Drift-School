@@ -71,6 +71,11 @@ SimSteerUpdate(tCar *car)
 	tdble stdelta;
 
 
+	if (car->carElt->_driverType == RM_DRV_HUMAN && school::isZee(car->carElt->_carName)) {
+        car->steer.steerLock = school::zeeLock(static_cast<int>(GfSchoolSetting(15)));
+        car->carElt->_steerLock = car->steer.steerLock;
+    }
+
 	/* input control */
 	steer = car->ctrl->steer;
 	steer *= car->steer.steerLock;
@@ -82,7 +87,7 @@ SimSteerUpdate(tCar *car)
 
 	car->steer.steer = steer;
     const double gap=car->carElt->_driverType==RM_DRV_HUMAN
-        ? school::driftAckermannGap(car->carElt->_carName) : -1.0;
+        && school::isZee(car->carElt->_carName) ? school::zeeGap(static_cast<int>(GfSchoolSetting(15))) : -1.0;
     steer2=school::ackermannOther(steer,car->wheelbase,car->wheeltrack,car->steer.steerLock,gap);
 
 	if (steer > 0) {

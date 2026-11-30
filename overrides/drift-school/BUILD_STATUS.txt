@@ -1,7 +1,5 @@
-Drift School V25 - telemetry replay and numeric body drift angle
-V24 handling/defaults preserved. CSV schema 6 unchanged, filenames V25.
-Record / Logs > Replay saved log stops/saves active recording, then opens native desktop viewer.
-Read-only 2D pose replay, not original 3D gameplay footage. Existing CSV is the source; no additional recording file.
-Space play/pause, arrows step samples, slider seeks, 0.1x/0.25x/0.5x/1x/2x.
-Body drift readout is distinct from individual tire slip. Below 0.5 m/s: unavailable.
-Compilation and render tests do not establish Windows interactive playtesting.
+Drift School V28 - ZEE controls and setup
+Dual keyboard/controller input, R3 chase camera reset, independent cold tire pressure, and Stock/Stock+/Pro steering lock.
+Defaults: yaw inertia 2750 kg.m2, 0.8 gain, 20 ms, 40/120 deg/s, handbrake 0.4, 35 m yaw plot, fixed grip at 80 C.
+Alignment response adjustable 0-60 ms in 5 ms steps.
+Extract the ZIP and use Play Drift School.cmd.
