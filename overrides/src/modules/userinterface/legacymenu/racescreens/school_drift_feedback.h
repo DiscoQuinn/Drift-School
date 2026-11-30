@@ -5,7 +5,7 @@
 namespace schoolDrift {
 struct Feedback {
     double lastTime=-1, score=0, driftTime=0, neutralSince=-1, noticeUntil=-1;
-    double previousSpeed=0, previousAngle=0;
+    double previousSpeed=0, previousAngle=0, edgeTime=0;
     int side=0, tier=0, notice=0, links=0;
     bool active=false, transition=false;
 };
@@ -69,6 +69,7 @@ static void update(const tCarElt& car,double time)
         state.active=true;
         state.score=0;
         state.driftTime=0;
+        state.edgeTime=0;
         state.links=0;
         state.side=direction;
     }
@@ -90,14 +91,19 @@ static void update(const tCarElt& car,double time)
     const double angleQuality=std::clamp((magnitude-10)/24,0.0,1.0);
     const double deceleration=std::max(0.0,(oldSpeed-speed)/dt);
     const double flowLoss=std::max(0.0,deceleration-5);
-    state.score=std::clamp(state.score+dt*(8+13*speedQuality+12*angleQuality-4*flowLoss),0.0,100.0);
+    const double edge=std::min(double(car._trkPos.toLeft),double(car._trkPos.toRight));
+    const bool controlledEdge=car._trkPos.seg && edge>=0 && edge<1.9 &&
+                              magnitude>=16 && deceleration<7;
+    if(controlledEdge)state.edgeTime+=dt;
+    const double edgeBonus=controlledEdge?8.0:0.0;
+    state.score=std::clamp(state.score+dt*(8+13*speedQuality+12*angleQuality+edgeBonus-4*flowLoss),0.0,100.0);
     const int tier=state.score>=76 && state.driftTime>=2?3:
                    state.score>=43 && state.driftTime>=1.1?2:
                    state.score>=17 && state.driftTime>=.45?1:0;
     if(tier>state.tier && time>=state.noticeUntil-.75){
         state.tier=tier;
         emit(tier,time,car,tier==1?"controlled_slide":tier==2?"sustained_speed_angle":
-             state.links?"linked_flow":"sustained_flow");
+             state.links?"linked_flow":state.edgeTime>.5?"controlled_edge_line":"sustained_flow");
     }
 }
 
