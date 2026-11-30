@@ -1042,12 +1042,12 @@ unsigned GfSchoolAssistMask() { return schoolAssistMask.load(); }
 void GfSchoolAssistToggle(unsigned bit) { schoolAssistMask.fetch_xor(bit); }
 bool GfSchoolAssistDisabled(unsigned bit) { return (GfSchoolAssistMask() & bit) != 0; }
 
-static std::atomic<double> schoolSettings[12] = {{1.0}, {60.0}, {5.0}, {180.0}, {360.0}, {1.0}, {25.0}, {1.0}, {80.0}, {1.0}, {0.0}, {1.0}};
-static const double schoolMin[12] = {0,20,0,10,10,0,5,0,0,0,0,0};
-static const double schoolMax[12] = {4,500,15,1440,1440,1,100,2,160,2,1,2};
-double GfSchoolSetting(unsigned i) { return i<12 ? schoolSettings[i].load() : 0; }
+static std::atomic<double> schoolSettings[13] = {{1.0}, {60.0}, {5.0}, {180.0}, {360.0}, {1.0}, {25.0}, {1.0}, {80.0}, {1.0}, {0.0}, {1.0}, {0.0}};
+static const double schoolMin[13] = {0,20,0,10,10,0,5,0,0,0,0,0,0};
+static const double schoolMax[13] = {4,500,15,1440,1440,1,100,2,160,2,1,2,5000};
+double GfSchoolSetting(unsigned i) { return i<13 ? schoolSettings[i].load() : 0; }
 void GfSchoolSettingAdjust(unsigned i, double delta) {
-    if(i>=12 || !std::isfinite(delta)) return;
+    if(i>=13 || !std::isfinite(delta)) return;
     double old=schoolSettings[i].load(), next;
     do { next=std::fmax(schoolMin[i],std::fmin(schoolMax[i],old+delta)); }
     while(!schoolSettings[i].compare_exchange_weak(old,next));

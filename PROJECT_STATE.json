@@ -1,12 +1,12 @@
 {
-  "updated_on": "2026-11-28",
+  "updated_on": "2026-11-29",
   "goal": "Free downloadable companion to Quinn's real-life drift courses",
   "current_step": {
-    "id": "01",
-    "title": "Confirm a repeatable driving baseline",
-    "status": "awaiting_quinn_baseline_drive",
-    "last_result": "Download restored successfully: Windows compilation, 13 helpers, 4 replay tests and packaged viewer checks passed; Release ZIP uploaded.",
-    "next_action": "Quinn drives the restored V25/V25.1 candidate freely, confirms the V24 improvement, and chooses one reference setup before further physics changes."
+    "id": "02",
+    "title": "Compare Z35 yaw inertia",
+    "status": "awaiting_test_build",
+    "last_result": "The handbrake run turned the body 46 degrees in 0.5 seconds. Reconstructed wheel torque accounts for the recorded yaw acceleration.",
+    "next_action": "Compare the original 1137 kg m2 setting to the provisional 1700 kg m2 test target on matched handbrake taps."
   },
   "baseline": {
     "handling_version": "V24 continuous steering retained in V25",
