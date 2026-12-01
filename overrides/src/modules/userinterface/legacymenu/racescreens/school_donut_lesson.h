@@ -93,7 +93,7 @@ static void init(void* screen)
     lesson = Lesson{};
     shownCue = false;
     shownNote = nullptr;
-    button = GfuiButtonCreate(screen, "Coach (F9)", GFUI_FONT_SMALL_C, 535, 365, 120,
+    button = GfuiButtonCreate(screen, "Coach (Ctrl+K)", GFUI_FONT_SMALL_C, 535, 365, 120,
                               GFUI_ALIGN_HC, GFUI_MOUSE_UP, nullptr, review,
                               nullptr, nullptr, nullptr);
     label = GfuiLabelCreate(screen, "", GFUI_FONT_SMALL_C, 15, 341, 590, GFUI_ALIGN_HL, 100);

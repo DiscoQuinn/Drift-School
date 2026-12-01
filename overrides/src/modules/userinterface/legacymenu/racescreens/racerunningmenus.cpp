@@ -699,7 +699,7 @@ static void
 rmAddKeys()
 {
     GfuiMenuDefaultKeysAdd(rmScreenHandle);
-    GfuiAddKey(rmScreenHandle, GFUIK_F9, "Review donut coach", nullptr, schoolDonut::review, nullptr);
+    GfuiAddKey(rmScreenHandle, 'k', KMOD_CTRL, "Review donut coach", nullptr, schoolDonut::review, nullptr);
 
     GfuiAddKey(rmScreenHandle, GFUIK_F1,  "Help", NULL, rmOpenHelpScreen, NULL);
 

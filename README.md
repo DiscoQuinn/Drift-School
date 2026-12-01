@@ -15,7 +15,7 @@
 
 ## V32 Donut Coach test
 
-On Skid Pad, drift around the cone on the inner circle marked 1ST. The Coach button appears when there is a cue. Stop and click Coach or press F9 to read one note. Repeat to review any remaining cues.
+On Skid Pad, drift around the cone on the inner circle marked 1ST. The Coach button appears when there is a cue. Stop and click Coach or press Ctrl+K to read one note. Repeat to review any remaining cues.
 
 ## V30.3 Summer Olsen
 
