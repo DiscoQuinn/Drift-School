@@ -84,9 +84,12 @@ struct Lesson {
         if (!stopped) note = nullptr;
 
         // A lap queues the cue. Keep observing the exit until the driver reviews it.
-        if (pending & Lap) {
-            if (stopped) exitFinished = true;
-            if (exitFinished) return;
+        if ((pending & Lap) && !exitFinished) {
+            if (stopped) {
+                exitFinished = true;
+                orbit = false;
+                angle = 0;
+            }
             constexpr double alignedSlip = .12; // About seven degrees.
             if (speed >= 2.0 && slip <= alignedSlip) {
                 alignedTime += dt;
@@ -143,7 +146,16 @@ struct Lesson {
         const bool onRing = std::abs(radius - 12.5) <= 4;
         if (onRing && orbit) angle += std::remainder(next - bearing, 2 * pi);
         if (!onRing) angle = 0;
-        if (std::abs(angle) >= 2 * pi) queue(Lap);
+        if (std::abs(angle) >= 2 * pi) {
+            if (exitFinished) {
+                alignedTime = 0;
+                alignedExit = lostExit = exitFinished = false;
+            }
+            queue(Lap);
+            orbit = false;
+            angle = 0;
+            return;
+        }
         orbit = onRing;
         bearing = next;
     }
@@ -166,8 +178,7 @@ struct Lesson {
             orbit = false;
             angle = wideTime = gearTime = 0;
         }
-        pending &= ~cue;
-        if (!pending) seen = 0;
+        pending = seen = 0;
     }
 };
 
