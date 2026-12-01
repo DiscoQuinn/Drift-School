@@ -62,7 +62,7 @@ static bool schoolCoachRecordToggle()
         return false;
     schoolDonut::available = true;
     schoolDonut::toggle(nullptr);
-    schoolLog.status = schoolDonut::enabled ? "Record / Coach started" : "Record / Coach stopped";
+    schoolLog.status = schoolDonut::enabled ? "Coach ON" : "Coach OFF";
     return true;
 }
 #include "../mainscreens/school_workshop_ui.h"
@@ -711,8 +711,7 @@ static void
 rmAddKeys()
 {
     GfuiMenuDefaultKeysAdd(rmScreenHandle);
-    GfuiAddKey(rmScreenHandle, 'j', GFUIM_CTRL, "Toggle Record / Coach", nullptr, schoolLogToggle, nullptr);
-    GfuiAddKey(rmScreenHandle, 'k', GFUIM_CTRL, "Review Skid Pad coach", nullptr, schoolDonut::review, nullptr);
+    GfuiAddKey(rmScreenHandle, 'j', GFUIM_CTRL, "Toggle coaching", nullptr, schoolLogToggle, nullptr);
 
     GfuiAddKey(rmScreenHandle, GFUIK_F1,  "Help", NULL, rmOpenHelpScreen, NULL);
 

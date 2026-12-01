@@ -203,7 +203,7 @@ def self_test(args):
 
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--car',default='');p.add_argument('--profile',default='');p.add_argument('--self-test',action='store_true');p.add_argument('--result-file',default='');p.add_argument('--replay',action='store_true');p.add_argument('--log',default='');args=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('--car',default='');p.add_argument('--profile',default='');p.add_argument('--self-test',action='store_true');p.add_argument('--result-file',default='');p.add_argument('--replay',action='store_true');p.add_argument('--log',default='');p.add_argument('--skills',action='store_true');args=p.parse_args()
     if not args.car and getattr(sys,'frozen',False):
         package=pathlib.Path(sys.executable).parent.parent
         candidates=list(package.glob('**/cars/models/sc-kanagawa-z35gts/sc-kanagawa-z35gts.xml'))
@@ -213,6 +213,12 @@ def main():
         except Exception:result={'passed':False,'error':traceback.format_exc()}
         if args.result_file:pathlib.Path(args.result_file).write_text(json.dumps(result,indent=2))
         return 0 if result['passed'] else 1
+    if args.skills:
+        from skills_tree import SkillsTree
+        root=tk.Tk()
+        SkillsTree(root,args.profile)
+        root.mainloop()
+        return 0
     if args.replay:
         from replay import Replay
         root=tk.Tk();Replay(root,args.profile,args.log);root.mainloop();return 0

@@ -66,3 +66,16 @@ static void schoolOpenReplay(void*){
  schoolWorkshopProblem("The native telemetry replay viewer is provided in the Windows package.");
 #endif
 }
+
+static void schoolOpenSkills(void*){
+#ifdef _WIN32
+ wchar_t buffer[32768];const DWORD size=GetModuleFileNameW(nullptr,buffer,32768);
+ if(!size||size>=32768){schoolWorkshopProblem("Could not locate the game executable folder.");return;}
+ std::wstring exe(buffer,size);const auto slash=exe.find_last_of(L"\\/");
+ if(slash==std::wstring::npos){schoolWorkshopProblem("Invalid game executable path.");return;}
+ exe.resize(slash+1);exe+=L"Drift-School-Workshop.exe";
+ schoolWorkshopLaunch(exe,L"--skills --profile "+schoolWorkshopArg(schoolWorkshopWide(GfLocalDir())));
+#else
+ schoolWorkshopProblem("The Skills Tree viewer is provided in the Windows package.");
+#endif
+}
