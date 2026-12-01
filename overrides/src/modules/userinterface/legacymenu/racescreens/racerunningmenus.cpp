@@ -53,6 +53,7 @@ static int schoolModeButton, schoolPanelTitle, schoolTelemetryButton, schoolView
 static bool schoolPanelOpen=false;
 #include "school_log_panel.h"
 #include "school_drift_feedback.h"
+#include "school_donut_lesson.h"
 #include "../mainscreens/school_workshop_ui.h"
 static void schoolReplaySaved(void*){if(schoolLog.active())schoolLogStop();schoolOpenReplay(nullptr);schoolLogRefresh();}
 #include "school_actions.h"
@@ -384,10 +385,16 @@ rmRedisplay()
     if(const auto* c=schoolLogPlayer()){
         const double time=LmRaceEngine().outData()->s->currentTime;
         schoolLogCapture(c,time);
-        if(!schoolPanelOpen)schoolDrift::update(*c,time);
+        if (!schoolPanelOpen) {
+            const auto* track = LmRaceEngine().outData()->track;
+            if (track && track->internalname && std::strcmp(track->internalname, "school-skidpad") == 0)
+                schoolDonut::lesson.sample(time, *c);
+            schoolDrift::update(*c,time);
+        }
     }
     // Synchronize the menu with the race messages if any changed.
 	rmUpdateRaceMessages();
+    if (rmScreenHandle && !schoolPanelOpen) schoolDonut::refresh(rmScreenHandle);
 
 	// Redraw the menu part of the GUI
 	// (always necessary if the graphics were redrawn first).
@@ -692,6 +699,7 @@ static void
 rmAddKeys()
 {
     GfuiMenuDefaultKeysAdd(rmScreenHandle);
+    GfuiAddKey(rmScreenHandle, GFUIK_F9, "Review donut coach", nullptr, schoolDonut::review, nullptr);
 
     GfuiAddKey(rmScreenHandle, GFUIK_F1,  "Help", NULL, rmOpenHelpScreen, NULL);
 
@@ -725,6 +733,7 @@ RmScreenInit()
     schoolDrift::state=schoolDrift::Feedback{};
     rmScreenHandle = GfuiScreenCreate(black, 0, rmScreenActivate, 0, [](void*){schoolHornHeld=false;}, 0);
     schoolActionsInit();
+    schoolDonut::init(rmScreenHandle);
     schoolHelpId = GfuiLabelCreate(rmScreenHandle, "F1 - Controls & Help", GFUI_FONT_MEDIUM_C, 12, 450, 360, GFUI_ALIGN_HL, 80);
     GfuiVisibilitySet(rmScreenHandle, schoolHelpId, GFUI_INVISIBLE);
     schoolPanelOpen=false;

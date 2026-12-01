@@ -1,0 +1,102 @@
+#pragma once
+#include <algorithm>
+#include <cmath>
+#include <cstring>
+
+namespace schoolDonut {
+constexpr double pi = 3.141592653589793;
+enum Cue : unsigned { Gear = 1, Wide = 2, Lap = 4 };
+
+struct Lesson {
+    double time = -1, gearTime = 0, wideTime = 0, angle = 0, bearing = 0;
+    unsigned pending = 0, seen = 0;
+    bool orbit = false, stopped = true;
+    const char* note = nullptr;
+
+    void queue(Cue cue)
+    {
+        if (!(seen & cue)) pending |= cue;
+        seen |= cue;
+    }
+
+    void sample(double now, const tCarElt& car)
+    {
+        const double speed = std::hypot(car._speed_x, car._speed_y);
+        const double slip = std::abs(std::atan2(car._speed_y, car._speed_x));
+        // The center cone and 25 m diameter match scripts/create_skidpad.py.
+        const double x = car._pos_X - 800, y = car._pos_Y - 200;
+        const double radius = std::hypot(x, y);
+        if (!std::isfinite(now) || !std::isfinite(radius) || !std::isfinite(speed)) return;
+        if (now < time) *this = Lesson{};
+        const double dt = time < 0 ? 0 : std::min(now - time, .1);
+        time = now;
+        stopped = speed < .7;
+        if (!stopped) note = nullptr;
+
+        const bool sliding = radius >= 5 && radius <= 22 && speed >= 2 &&
+                             slip >= .16 && slip <= 1.2;
+        gearTime = sliding && car._gear != 1 ? gearTime + dt : 0;
+        if (gearTime >= .6) queue(Gear);
+        if (!sliding || car._gear != 1) {
+            orbit = false;
+            angle = wideTime = 0;
+            return;
+        }
+        wideTime = radius > 16.5 ? wideTime + dt : 0;
+        if (wideTime >= .8) queue(Wide);
+
+        const double next = std::atan2(y, x);
+        const bool onRing = std::abs(radius - 12.5) <= 4;
+        if (onRing && orbit) angle += std::remainder(next - bearing, 2 * pi);
+        if (!onRing) angle = 0;
+        if (std::abs(angle) >= 2 * pi) queue(Lap);
+        orbit = onRing;
+        bearing = next;
+    }
+
+    void review()
+    {
+        if (!stopped || !pending) return;
+        const unsigned cue = pending & Gear ? Gear : pending & Wide ? Wide : Lap;
+        if (cue == Gear) note = "Stay in first gear for the inner circle.";
+        if (cue == Wide) note = "Aim to hold your distance from the center cone.";
+        if (cue == Lap) note = "Full circle. Now practice a smooth exit.";
+        pending &= ~cue;
+        if (!pending) seen = 0;
+    }
+};
+
+static Lesson lesson;
+static int button = -1, label = -1;
+static const char* shownNote = nullptr;
+static bool shownCue = false;
+
+static void review(void*) { lesson.review(); }
+
+static void refresh(void* screen)
+{
+    const bool cue = lesson.pending != 0;
+    if (cue != shownCue) {
+        shownCue = cue;
+        GfuiVisibilitySet(screen, button, cue ? GFUI_VISIBLE : GFUI_INVISIBLE);
+    }
+    if (shownNote != lesson.note) {
+        shownNote = lesson.note;
+        if (shownNote) GfuiLabelSetText(screen, label, shownNote);
+        GfuiVisibilitySet(screen, label, shownNote ? GFUI_VISIBLE : GFUI_INVISIBLE);
+    }
+}
+
+static void init(void* screen)
+{
+    lesson = Lesson{};
+    shownCue = false;
+    shownNote = nullptr;
+    button = GfuiButtonCreate(screen, "Coach (F9)", GFUI_FONT_SMALL_C, 535, 365, 120,
+                              GFUI_ALIGN_HC, GFUI_MOUSE_UP, nullptr, review,
+                              nullptr, nullptr, nullptr);
+    label = GfuiLabelCreate(screen, "", GFUI_FONT_SMALL_C, 15, 341, 590, GFUI_ALIGN_HL, 100);
+    GfuiVisibilitySet(screen, button, GFUI_INVISIBLE);
+    GfuiVisibilitySet(screen, label, GFUI_INVISIBLE);
+}
+}

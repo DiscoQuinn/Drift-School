@@ -10,3 +10,5 @@ Summer Olsen uses the authored yellow Fast Lines, blue Pro Lines and pink flick 
 Summer-Olsen-course.json gives world coordinates and paved edges in metres.
 
 Solo drift feedback appears above the motion panel. Callouts save to telemetry only in Record mode.
+
+On Skid Pad, drift around the cone on the inner circle marked 1ST. The Coach button appears when there is a cue. Stop and click Coach or press F9 to read one note. Repeat to review any remaining cues.

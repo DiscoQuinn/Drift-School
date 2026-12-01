@@ -13,6 +13,10 @@
 | Next decision | Which reference setup feels controllable enough to investigate? |
 | School-ready? | **No.** Teaching suitability has not been established |
 
+## V32 Donut Coach test
+
+On Skid Pad, drift around the cone on the inner circle marked 1ST. The Coach button appears when there is a cue. Stop and click Coach or press F9 to read one note. Repeat to review any remaining cues.
+
 ## V30.3 Summer Olsen
 
 Summer Olsen's paved driving line uses the same surface physics as Skid Pad and is classified as asphalt for skid audio. The bundled version has a separate track ID so an installed copy of the original track cannot override it.

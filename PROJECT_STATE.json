@@ -2,11 +2,11 @@
   "updated_on": "2026-11-29",
   "goal": "Free downloadable companion to Quinn's real-life drift courses",
   "current_step": {
-    "id": "05",
-    "title": "Evaluate V30.1 compact motion panel",
-    "status": "awaiting_v29_build",
-    "last_result": "V28 drove closer to the desired setup, but the menus overlapped and grouped controls incorrectly.",
-    "next_action": "Evaluate the Settings tabs, defaults, hover help, and navigation. Keep the tire-temperature investigation separate."
+    "id": "06",
+    "title": "Test the first-gear donut coach",
+    "status": "windows_build_pending",
+    "last_result": "First-gear lesson wired to the existing Skid Pad.",
+    "next_action": "Check that the cue appears during an attempt and feedback opens after stopping."
   },
   "baseline": {
     "handling_version": "V24 continuous steering retained in V25",

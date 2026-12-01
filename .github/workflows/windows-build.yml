@@ -1,7 +1,7 @@
 name: Windows build
 on:
   push:
-    branches: [main, test/z35-yaw-inertia]
+    branches: [main, test/z35-yaw-inertia, test/v32-donut-coach]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -156,7 +156,7 @@ jobs:
           # Release assets are durable downloads, separate from Actions artifact quota.
           # A unique tag preserves earlier playable builds and every rerun attempt.
           $tag = "windows-test-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
-          $zip = "Drift-School-V32-Training-Windows.zip"
+          $zip = if ($env:GITHUB_REF_NAME -eq "test/v32-donut-coach") { "Drift-School-V32-Donut-Coach-Windows.zip" } else { "Drift-School-V32-Training-Windows.zip" }
           @'
           @echo off
           pushd "%~dp0bin" || exit /b 1
@@ -177,7 +177,8 @@ jobs:
             "SHA256: $hash"
           )
           $notes | Set-Content -Encoding utf8 release-notes.txt
-          gh release create $tag $zip "$zip.sha256" --repo "$env:GITHUB_REPOSITORY" --target "$env:GITHUB_SHA" --title "Drift School V32 Training (build $env:GITHUB_RUN_NUMBER)" --notes-file release-notes.txt --prerelease --latest=false
+          $title = if ($env:GITHUB_REF_NAME -eq "test/v32-donut-coach") { "Drift School V32 Donut Coach" } else { "Drift School V32 Training" }
+          gh release create $tag $zip "$zip.sha256" --repo "$env:GITHUB_REPOSITORY" --target "$env:GITHUB_SHA" --title "$title (build $env:GITHUB_RUN_NUMBER)" --notes-file release-notes.txt --prerelease --latest=false
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $releaseUrl = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/releases/tag/$tag"
           "## Windows test download" | Add-Content $env:GITHUB_STEP_SUMMARY
