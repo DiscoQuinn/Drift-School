@@ -21,11 +21,12 @@ struct Lesson {
 
     void sample(double now, const tCarElt& car)
     {
-        const double speed = std::hypot(car._speed_x, car._speed_y);
+        const double vx = car._speed_x, vy = car._speed_y;
+        const double speed = std::sqrt(vx * vx + vy * vy);
         const double slip = std::abs(std::atan2(car._speed_y, car._speed_x));
         // The center cone and 25 m diameter match scripts/create_skidpad.py.
         const double x = car._pos_X - 800, y = car._pos_Y - 200;
-        const double radius = std::hypot(x, y);
+        const double radius = std::sqrt(x * x + y * y);
         if (!std::isfinite(now) || !std::isfinite(radius) || !std::isfinite(speed)) return;
         if (now < time) *this = Lesson{};
         const double dt = time < 0 ? 0 : std::min(now - time, .1);
