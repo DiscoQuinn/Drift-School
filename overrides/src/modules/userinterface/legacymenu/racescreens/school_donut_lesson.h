@@ -18,6 +18,12 @@ struct Lesson {
     int lapDirection = 0;
     double frontTime = 0, frontMiss = 0, pushTime = 0;
     double steerSteps = 0, gasSteps = 0, previousSteer = 0, pedalTime = -1;
+    double handbrakeAt = -10, footbrakeAt = -10, lastLateCatch = -10;
+    double catchStart = -10, whipAt = -10, lastRapidFlip = -10;
+    bool lateCatchOnSpin = false, whipOnSpin = false, quickReversal = false;
+    bool earlyCatch = false, caught = false;
+    int lastDriftSide = 0, flips = 0;
+    double previousRear = 0;
     double preClutch = -1, preRear = 0, preBrake = 0;
     const char* entry = "The rear stepped out sideways.";
     bool running = false, spun = false, droveTooHard = false, liftedHard = false;
@@ -62,8 +68,9 @@ struct Lesson {
             retain(figure ? "figure-eight-1" : "donut-"+std::to_string(ring)+"-"+direction,
                    score, clean, recording) : Saved{};
         report[9] = frontTime > .3 ?
-            "Front tires: Away from the next bit of arc for " +
-            std::to_string(int(100*frontMiss/frontTime))+"% of the measured slide." : "";
+            (frontMiss > frontTime*.5 ? "Front tires: Aimed away from the next bit of arc for much of the run." :
+             frontMiss > frontTime*.2 ? "Front tires: Wandering off the arc in spots. Look a little farther ahead." :
+             "Front tires: Nice job keeping them aimed along the arc.") : "";
         if (pushTime > .3)
             report[9] = "Front push: The nose went wide while the loaded fronts scrubbed. Try less steering.";
         report[10] = steerSteps > .12 ? "Hands: Quick steering corrections stacked up. Try one catch, then smaller changes." : "";
@@ -79,12 +86,13 @@ struct Lesson {
             complete ? "Control: Nice work holding the slide around the ring." :
             "Control: You got it sliding. Try holding the same arc a bit longer.";
         report[4] = spun || lostExit ?
-            (droveTooHard ? "Rear wheel speed jumped first. Try a smaller squeeze on the gas." :
+            (droveTooHard ? "The rears were spinning much faster than the road. Try less gas before it comes around." :
+             lateCatchOnSpin ? "The front wheels were late catching it. Aim them down the next bit of road sooner." :
              liftedHard ? "The gas dropped fast before the spin. Try easing out of it." :
-             "The cause wasn't clear. Try catching the steering earlier and keeping the gas steadier.") :
+             "The cause wasn't clear. Reminder: catch the front wheels and keep the gas steady.") :
             (yawChange / elapsedSlide > 3 ? "The body kept swinging. Try smaller steering and gas corrections." :
              driftWide > .2 ? "Look a quarter-circle ahead and make small corrections to hold the line." :
-             "Keep enough gas to spin the rears and still push the car around.");
+             "");
         if (!figure) {
             report[5] = spun || lostExit ? "Exit: Settle the car before you try to drive away." :
                         alignedExit ? "Exit: Good rolling exit. You let the angle come out before stopping." :
@@ -99,9 +107,17 @@ struct Lesson {
             if (movedThroughGate && gateSpeed > 0 && sampledTransitionSpeed < gateSpeed * .7)
                 report[7] = "You gave up speed in the switch. Try a shorter lift, then get back on drive.";
             else if (movedThroughGate && flipDelay > 0)
-                report[7] = "Crossover to opposite slide: " +
-                    std::to_string(int(flipDelay * 1000)) + " ms. Catch it, then settle onto the new ring.";
+                report[7] = lateFlip ? "After the transition, the second slide took a while to settle." :
+                    "After the transition, you got it sliding the other way. Now settle into the new ring.";
         }
+        if (lateCatchOnSpin && droveTooHard)
+            report[2] = "The front wheels were also late catching the slide. Point them down the next arc sooner.";
+        else if (earlyCatch && !(spun || lostExit))
+            report[2] = "The front wheels caught early and the slide faded. Let the rear come around a touch more.";
+        if (quickReversal)
+            report[10] = "The car snapped back and forth. Catch the new slide once, then settle your hands.";
+        if (whipOnSpin)
+            report[11] = "The body was already whipping around as it spun. Try a smaller flick next run.";
         report[8] = saved.passed ? "Passed: Your successful replay is saved." :
                     clean ? "Good run. Repeat it to show you can do it consistently." :
                     saved.kept ? "Replay kept with your best attempts." : "";
@@ -196,6 +212,8 @@ struct Lesson {
         const double rear = (car._wheelSpinVel(REAR_RGT)*car._wheelRadius(REAR_RGT) +
                             car._wheelSpinVel(REAR_LFT)*car._wheelRadius(REAR_LFT)) * .5 - vx;
         const double clutch = car._clutchCmd;
+        if (!running && car._ebrakeCmd) handbrakeAt = now;
+        if (!running && car._brakeCmd > .15) footbrakeAt = now;
         if (!running) {
             if (!activeSlide || (!inFigure && !inDonut) || stopped) {
                 preClutch = clutch;
@@ -204,6 +222,9 @@ struct Lesson {
                 return;
             }
             const char* detected =
+                now-handbrakeAt < .4 && rear < -1 ? "Handbrake. You pulled it and the rear wheels slowed down." :
+                now-footbrakeAt < .4 && rear < .5 ? "Foot brake. You were on the pedal when the rear came around." :
+                now-handbrakeAt < .4 ? "You pulled the handbrake at entry. The rear slowdown was unclear." :
                 rear > 2 && preClutch > .45 && clutch < .3 ? "Looks like a clutch kick. The rears sped up as the clutch came in." :
                 rear > 2 && car._accelCmd > .3 ? "Power start. The rear tires spun faster than the road." :
                 rear < -2 && (car._brakeCmd > .1 || preBrake > .1) ? "Brake-type start. The rears slowed before the car rotated." :
@@ -224,6 +245,8 @@ struct Lesson {
             pedalTime = now;
             lastYaw = car._yaw_rate;
             previousGas = car._accelCmd;
+            previousRear = rear;
+            catchStart = now;
             recording.reset(now);
         }
         recording.sample(now, car);
@@ -283,15 +306,42 @@ struct Lesson {
             slipSide = sideNow;
             yawChange += std::abs(car._yaw_rate-lastYaw);
         }
+        const double frontSteer = .5*(car.priv.wheel[FRNT_RGT].relPos.az +
+                                      car.priv.wheel[FRNT_LFT].relPos.az);
+        const double frontTravelError = std::abs(std::remainder(frontSteer-signedSlip,2*pi));
+        if (speed > 2.5 && slip > .21 && slip < 1.2) {
+            const int currentSide = signedSlip > 0 ? 1 : -1;
+            if (lastDriftSide && currentSide != lastDriftSide) {
+                if (now-lastRapidFlip < 1 && ++flips >= 2) quickReversal = true;
+                else if (now-lastRapidFlip >= 1) flips = 1;
+                lastRapidFlip = now;
+                catchStart = now;
+                caught = false;
+            }
+            lastDriftSide = currentSide;
+            if (frontTravelError < .28 && !caught) {
+                caught = true;
+                if (now-catchStart < .16 && slip < .30) earlyCatch = true;
+            }
+            const bool buildingYaw = dt > .005 && std::abs(car._yaw_rate)-std::abs(lastYaw) > .8*dt;
+            if (!caught && now-catchStart > .22 && frontTravelError > .34 && buildingYaw)
+                lastLateCatch = now;
+            if (buildingYaw && std::abs(car._yaw_rate) > 1.3 && std::abs(rear) < 2.5)
+                whipAt = now;
+        }
+        if (!spun && rear > std::max(4.0,std::abs(vx)*.5) &&
+            (car._accelCmd > .55 || rear-previousRear > .5)) powerSurgeAt = now;
+        previousRear = rear;
         if (elapsedSlide > .3 && speed > 2.5 && slip > 1.35 && std::abs(car._yaw_rate) > .5) {
             if (!spun) {
                 droveTooHard = now-powerSurgeAt < .5;
                 liftedHard = now-liftAt < .5;
+                lateCatchOnSpin = now-lastLateCatch < .55;
+                whipOnSpin = now-whipAt < .55 && !droveTooHard;
             }
             spun = true;
             queue(Wide);
         }
-        if (!spun && rear > 4 && car._accelCmd > .65) powerSurgeAt = now;
         if (!spun && previousGas - car._accelCmd > .22) liftAt = now;
         lastYaw = car._yaw_rate;
         previousGas = car._accelCmd;
@@ -369,6 +419,7 @@ static bool enabled = false, available = false;
 static int toggleButton = -1;
 static int button = -1;
 static std::array<int, 12> labels;
+static std::array<int, 4> headings;
 static const char* shownNote = nullptr;
 static bool shownCue = false;
 
@@ -397,6 +448,8 @@ static void refresh(void* screen)
     static const char* on = "Coach ON";
     static const char* off = "Coach OFF";
     GfuiButtonSetText(screen, toggleButton, enabled ? on : off);
+    const auto ink = GfuiColor::build(enabled ? "0xFF6666" : "0x78B7FF");
+    GfuiButtonSetColors(screen, toggleButton, ink, ink, ink);
     GfuiVisibilitySet(screen, toggleButton, available ? GFUI_VISIBLE : GFUI_INVISIBLE);
     const bool cue = available && enabled && lesson.pending != 0;
     if (cue != shownCue) {
@@ -405,6 +458,8 @@ static void refresh(void* screen)
     }
     if (shownNote != lesson.note) {
         shownNote = lesson.note;
+        for (const int id : headings)
+            GfuiVisibilitySet(screen,id,shownNote?GFUI_VISIBLE:GFUI_INVISIBLE);
         for (unsigned i=0; i<labels.size(); ++i) {
             const bool visible = shownNote && !lesson.report[i].empty();
             if (visible) GfuiLabelSetText(screen, labels[i], lesson.report[i].c_str());
@@ -419,16 +474,22 @@ static void init(void* screen)
     available = false;
     enabled = false;
     toggleButton = GfuiButtonCreate(screen, "Coach OFF", GFUI_FONT_SMALL_C,
-                                    535, 390, 165, GFUI_ALIGN_HC, GFUI_MOUSE_UP,
+                                    458, 390, 145, GFUI_ALIGN_HC, GFUI_MOUSE_UP,
                                     nullptr, toggle, nullptr, nullptr, nullptr);
     GfuiVisibilitySet(screen, toggleButton, GFUI_INVISIBLE);
     shownCue = false;
     shownNote = nullptr;
-    button = GfuiButtonCreate(screen, "Feedback ready", GFUI_FONT_SMALL_C, 535, 365, 120,
+    button = GfuiButtonCreate(screen, "Feedback ready", GFUI_FONT_SMALL_C, 458, 365, 145,
                               GFUI_ALIGN_HC, GFUI_MOUSE_UP, nullptr, toggle,
                               nullptr, nullptr, nullptr);
+    headings[0] = GfuiLabelCreate(screen,"Four parts of the drift",GFUI_FONT_MEDIUM_C,15,354,280,GFUI_ALIGN_HL,48);
+    headings[1] = GfuiLabelCreate(screen,"____________________",GFUI_FONT_SMALL_C,15,349,280,GFUI_ALIGN_HL,48);
+    headings[2] = GfuiLabelCreate(screen,"General driving feedback",GFUI_FONT_MEDIUM_C,15,189,300,GFUI_ALIGN_HL,48);
+    headings[3] = GfuiLabelCreate(screen,"_______________________",GFUI_FONT_SMALL_C,15,184,300,GFUI_ALIGN_HL,48);
+    for (const int id : headings) GfuiVisibilitySet(screen,id,GFUI_INVISIBLE);
     for (unsigned i=0; i<labels.size(); ++i) {
-        labels[i] = GfuiLabelCreate(screen, "", GFUI_FONT_SMALL_C, 15, 345-17*i, 605, GFUI_ALIGN_HL, 128);
+        const int y = i < 9 ? 331-15*int(i) : 166-16*int(i-9);
+        labels[i] = GfuiLabelCreate(screen, "", GFUI_FONT_SMALL_C, 15, y, 605, GFUI_ALIGN_HL, 128);
         GfuiVisibilitySet(screen, labels[i], GFUI_INVISIBLE);
     }
     GfuiVisibilitySet(screen, button, GFUI_INVISIBLE);

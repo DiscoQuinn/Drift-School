@@ -2,7 +2,18 @@
 from pathlib import Path
 import struct,zlib,sys
 
+def narrow_fonts(root):
+    font = Path(root)/"src/libs/tgfclient/guifont.cpp"
+    source = font.read_text(encoding="latin-1")
+    import re
+    # Narrow glyph geometry and measured advance together. Leave UVs and height alone.
+    source, count = re.subn(r'Char->dx\s*\*\s*size', r'Char->dx * size * .84f', source)
+    if count != 4:
+        raise RuntimeError(f"Expected four glyph width operations, found {count}")
+    font.write_text(source, encoding="latin-1")
+
 def prepare(root):
+    narrow_fonts(root)
     size=64;rows=[]
     for y in range(size):
         row=bytearray([0])
