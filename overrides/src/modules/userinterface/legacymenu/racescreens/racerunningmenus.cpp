@@ -387,8 +387,9 @@ rmRedisplay()
         schoolLogCapture(c,time);
         if (!schoolPanelOpen) {
             const auto* track = LmRaceEngine().outData()->track;
-            if (track && track->internalname && std::strcmp(track->internalname, "school-skidpad") == 0)
-                schoolDonut::lesson.sample(time, *c);
+            schoolDonut::available = track && track->internalname &&
+                std::strcmp(track->internalname, "school-skidpad") == 0;
+            if (schoolDonut::available) schoolDonut::sample(time, *c);
             schoolDrift::update(*c,time);
         }
     }
@@ -699,7 +700,8 @@ static void
 rmAddKeys()
 {
     GfuiMenuDefaultKeysAdd(rmScreenHandle);
-    GfuiAddKey(rmScreenHandle, 'k', GFUIM_CTRL, "Review donut coach", nullptr, schoolDonut::review, nullptr);
+    GfuiAddKey(rmScreenHandle, 'j', GFUIM_CTRL, "Toggle Skid Pad coaching", nullptr, schoolDonut::toggle, nullptr);
+    GfuiAddKey(rmScreenHandle, 'k', GFUIM_CTRL, "Review Skid Pad coach", nullptr, schoolDonut::review, nullptr);
 
     GfuiAddKey(rmScreenHandle, GFUIK_F1,  "Help", NULL, rmOpenHelpScreen, NULL);
 

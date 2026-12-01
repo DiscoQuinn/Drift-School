@@ -15,7 +15,7 @@
 
 ## V32 Donut Coach test
 
-On Skid Pad, drift around the cone on the inner circle marked 1ST. The Coach button appears when there is a cue. Stop and click Coach or press Ctrl+K to read one note. Repeat to review any remaining cues.
+On Skid Pad, click Coaching Off or press Ctrl+J to enable coaching. Use the first-gear donut ring or link the two first-gear figure-eight loops through the crossover. The cue appears when the coach has an observation and the assessment keeps updating as you drive. Stop and click Coach or press Ctrl+K for feedback.
 
 ## V30.3 Summer Olsen
 

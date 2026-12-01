@@ -5,10 +5,14 @@
 
 namespace schoolDonut {
 constexpr double pi = 3.141592653589793;
-enum Cue : unsigned { Gear = 1, Wide = 2, Lap = 4 };
+enum Cue : unsigned { Gear = 1, Wide = 2, Lap = 4, Lobe = 8, Eight = 16 };
+constexpr double crossoverX = 985.0, centerY = 200.0, radiusFirst = 12.5;
 
 struct Lesson {
     double time = -1, gearTime = 0, wideTime = 0, angle = 0, bearing = 0;
+    double figureAngle = 0, figureBearing = 0, crossTime = -1;
+    int side = 0, firstSide = 0, firstTurn = 0;
+    bool figure = false, previousLobeSample = false;
     double alignedTime = 0;
     bool alignedExit = false, lostExit = false, exitFinished = false;
     unsigned pending = 0, seen = 0;
@@ -19,6 +23,49 @@ struct Lesson {
     {
         if (!(seen & cue)) pending |= cue;
         seen |= cue;
+    }
+
+    void sampleFigure(double x, double y, double speed, double slip, int gear)
+    {
+        const double offset = x - crossoverX;
+        const bool insideCrossover = std::abs(offset) < 3 && std::abs(y - centerY) < 5;
+        if (insideCrossover) crossTime = time;
+        const int nextSide = offset < -1 ? -1 : offset > 1 ? 1 : side;
+        const double dx = offset - nextSide * radiusFirst;
+        const double dy = y - centerY;
+        const double radius = std::sqrt(dx * dx + dy * dy);
+        const bool onLobe = nextSide && std::abs(radius - radiusFirst) <= 4 &&
+                            speed >= 2 && slip >= .16 && slip <= 1.2 && gear == 1;
+        if (nextSide != side) {
+            if (time - crossTime > 1 || crossTime < 0) firstSide = firstTurn = 0;
+            side = nextSide;
+            figureAngle = 0;
+            previousLobeSample = false;
+        }
+        if (!onLobe) {
+            previousLobeSample = false;
+            if (!insideCrossover) {
+                figureAngle = 0;
+                if (time - crossTime > 1) firstSide = firstTurn = 0;
+            }
+            return;
+        }
+        const double nextBearing = std::atan2(dy, dx);
+        if (previousLobeSample)
+            figureAngle += std::remainder(nextBearing - figureBearing, 2 * pi);
+        figureBearing = nextBearing;
+        previousLobeSample = true;
+        // The crossover corridor is shared. Allow for its width at each end.
+        if (std::abs(figureAngle) < 5.25 || !insideCrossover) return;
+        const int turn = figureAngle < 0 ? -1 : 1;
+        if (firstSide == -side && firstTurn == -turn) {
+            pending &= ~Lobe;
+            queue(Eight);
+        } else {
+            firstSide = side;
+            firstTurn = turn;
+            queue(Lobe);
+        }
     }
 
     void sample(double now, const tCarElt& car)
@@ -51,6 +98,35 @@ struct Lesson {
             return;
         }
 
+        if (stopped) {
+            previousLobeSample = false;
+            firstSide = firstTurn = side = 0;
+            figureAngle = 0;
+            crossTime = -1;
+        }
+        const double worldX = car._pos_X, worldY = car._pos_Y;
+        if (std::abs(worldX - crossoverX) <= 32 && std::abs(worldY - centerY) <= 20) {
+            if (!figure) {
+                pending = seen = 0;
+                angle = gearTime = wideTime = 0;
+                orbit = false;
+            }
+            figure = true;
+            sampleFigure(worldX, worldY, speed, slip, car._gear);
+            return;
+        }
+        if (figure && radius > 22) {
+            previousLobeSample = false;
+            figureAngle = 0;
+            return;
+        }
+        if (figure) {
+            pending = seen = 0;
+            firstSide = firstTurn = side = 0;
+            crossTime = -1;
+            figure = false;
+        }
+
         const bool sliding = radius >= 5 && radius <= 22 && speed >= 2 &&
                              slip >= .16 && slip <= 1.2;
         gearTime = sliding && car._gear != 1 ? gearTime + dt : 0;
@@ -75,7 +151,10 @@ struct Lesson {
     void review()
     {
         if (!stopped || !pending) return;
-        const unsigned cue = pending & Gear ? Gear : pending & Wide ? Wide : Lap;
+        const unsigned cue = pending & Eight ? Eight : pending & Lobe ? Lobe :
+                             pending & Lap ? Lap : pending & Gear ? Gear : Wide;
+        if (cue == Eight) note = "You linked both loops through the crossover in opposite directions.";
+        if (cue == Lobe) note = "One loop completed. Link the other side through the crossover.";
         if (cue == Gear) note = "Stay in first gear for the inner circle.";
         if (cue == Wide) note = "Aim to hold your distance from the center cone.";
         if (cue == Lap) {
@@ -93,15 +172,33 @@ struct Lesson {
 };
 
 static Lesson lesson;
+static bool enabled = false, available = false;
+static int toggleButton = -1;
 static int button = -1, label = -1;
 static const char* shownNote = nullptr;
 static bool shownCue = false;
 
-static void review(void*) { lesson.review(); }
+static void review(void*) { if (available && enabled) lesson.review(); }
+
+static void toggle(void*)
+{
+    if (!available) return;
+    enabled = !enabled;
+    lesson = Lesson{};
+}
+
+static void sample(double time, const tCarElt& car)
+{
+    if (enabled) lesson.sample(time, car);
+}
 
 static void refresh(void* screen)
 {
-    const bool cue = lesson.pending != 0;
+    static const char* on = "Coaching on (Ctrl+J)";
+    static const char* off = "Coaching off (Ctrl+J)";
+    GfuiButtonSetText(screen, toggleButton, enabled ? on : off);
+    GfuiVisibilitySet(screen, toggleButton, available ? GFUI_VISIBLE : GFUI_INVISIBLE);
+    const bool cue = available && enabled && lesson.pending != 0;
     if (cue != shownCue) {
         shownCue = cue;
         GfuiVisibilitySet(screen, button, cue ? GFUI_VISIBLE : GFUI_INVISIBLE);
@@ -116,6 +213,12 @@ static void refresh(void* screen)
 static void init(void* screen)
 {
     lesson = Lesson{};
+    available = false;
+    enabled = false;
+    toggleButton = GfuiButtonCreate(screen, "Coaching off (Ctrl+J)", GFUI_FONT_SMALL_C,
+                                    535, 390, 165, GFUI_ALIGN_HC, GFUI_MOUSE_UP,
+                                    nullptr, toggle, nullptr, nullptr, nullptr);
+    GfuiVisibilitySet(screen, toggleButton, GFUI_INVISIBLE);
     shownCue = false;
     shownNote = nullptr;
     button = GfuiButtonCreate(screen, "Coach (Ctrl+K)", GFUI_FONT_SMALL_C, 535, 365, 120,
