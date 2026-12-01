@@ -11,4 +11,4 @@ Summer-Olsen-course.json gives world coordinates and paved edges in metres.
 
 Solo drift feedback appears above the motion panel. Callouts save to telemetry only in Record mode.
 
-On Skid Pad, click Coaching Off or press Ctrl+J to enable coaching. Use the first-gear donut ring or link the two first-gear figure-eight loops through the crossover. The cue appears when the coach has an observation and the assessment keeps updating as you drive. Stop and click Coach or press Ctrl+K for feedback.
+On Skid Pad, use Record / Coach (the existing recording control, or Ctrl+J). Stop and press Ctrl+K for feedback. The coach recognizes the three donut sizes and the first-gear figure eight. It keeps up to ten ranked attempts per maneuver in the Telemetry folder. Two qualifying runs earn a pass and replace that maneuver's practice files with one successful replay. Open a coach CSV in Workshop's Replay viewer.

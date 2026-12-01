@@ -16,11 +16,12 @@ struct Lesson {
     bool figure = false, previousLobeSample = false;
     Run recording;
     bool running = false, spun = false, droveTooHard = false, liftedHard = false;
+    double powerSurgeAt = -10, liftAt = -10;
     bool earlyFlip = false, lateFlip = false, movedThroughGate = false;
     int ring = 1, startGear = 0, slipSide = 0;
     double elapsedSlide = 0, outside = 0, yawChange = 0, lastYaw = 0;
     double entryRear = 0, previousGas = 0, gateTime = -1, gateSpeed = 0, flipDelay = 0;
-    double firstSlipTime = -1, sampledTransitionSpeed = 0;
+    double sampledTransitionSpeed = 0;
     std::array<std::string, 9> report;
     double alignedTime = 0;
     bool alignedExit = false, lostExit = false, exitFinished = false;
@@ -173,7 +174,6 @@ struct Lesson {
             running = true;
             figure = inFigure;
             ring = selectedRing;
-            firstSlipTime = now;
             startGear = car._gear;
             entryRear = rear;
             lastYaw = car._yaw_rate;
@@ -208,11 +208,15 @@ struct Lesson {
             yawChange += std::abs(car._yaw_rate-lastYaw);
         }
         if (elapsedSlide > .3 && speed > 2.5 && slip > 1.35 && std::abs(car._yaw_rate) > .5) {
+            if (!spun) {
+                droveTooHard = now-powerSurgeAt < .5;
+                liftedHard = now-liftAt < .5;
+            }
             spun = true;
             queue(Wide);
         }
-        if (!spun && rear > 4 && car._accelCmd > .65) droveTooHard = true;
-        if (!spun && previousGas - car._accelCmd > .22) liftedHard = true;
+        if (!spun && rear > 4 && car._accelCmd > .65) powerSurgeAt = now;
+        if (!spun && previousGas - car._accelCmd > .22) liftAt = now;
         lastYaw = car._yaw_rate;
         previousGas = car._accelCmd;
 
@@ -310,6 +314,7 @@ static void toggle(void*)
 static void sample(double time, const tCarElt& car)
 {
     if (enabled) lesson.sample(time, car);
+    else lesson.stopped = car._speed_x*car._speed_x + car._speed_y*car._speed_y < .49;
 }
 
 static void refresh(void* screen)

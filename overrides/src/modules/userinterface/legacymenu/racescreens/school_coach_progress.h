@@ -69,7 +69,7 @@ static Saved retain(const std::string& maneuver, int score, bool clean, const Ru
         std::ofstream file(staging, std::ios::trunc);
         file << "# coach_score=" << score << " clean=" << int(clean) << '\n'
              << "# track=school-skidpad; maneuver=" << maneuver << '\n'
-             << "sim_s,x_m,y_m,body_heading_rad,vx_body_m_s,vy_body_m_s,throttle,brake,steer,gear\n"
+             << "sim_s,x_m,y_m,body_heading_rad,vx_body_m_s,vy_body_m_s,throttle,brake,steer_cmd,gear\n"
              << run.csv.str();
         file.close();
         if (!file) { std::remove(staging.c_str()); return {}; }
