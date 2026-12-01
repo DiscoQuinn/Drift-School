@@ -9,6 +9,8 @@ enum Cue : unsigned { Gear = 1, Wide = 2, Lap = 4 };
 
 struct Lesson {
     double time = -1, gearTime = 0, wideTime = 0, angle = 0, bearing = 0;
+    double alignedTime = 0;
+    bool alignedExit = false, lostExit = false;
     unsigned pending = 0, seen = 0;
     bool orbit = false, stopped = true;
     const char* note = nullptr;
@@ -33,6 +35,19 @@ struct Lesson {
         time = now;
         stopped = speed < .7;
         if (!stopped) note = nullptr;
+
+        // A lap queues the cue. Keep observing the exit until the driver reviews it.
+        if (pending & Lap) {
+            constexpr double alignedSlip = .12; // About seven degrees.
+            if (speed >= 2.0 && slip <= alignedSlip) {
+                alignedTime += dt;
+                if (alignedTime >= .35) alignedExit = true;
+            } else {
+                alignedTime = 0;
+            }
+            if (!alignedExit && speed >= 2.0 && slip > 1.2) lostExit = true;
+            return;
+        }
 
         const bool sliding = radius >= 5 && radius <= 22 && speed >= 2 &&
                              slip >= .16 && slip <= 1.2;
@@ -61,7 +76,13 @@ struct Lesson {
         const unsigned cue = pending & Gear ? Gear : pending & Wide ? Wide : Lap;
         if (cue == Gear) note = "Stay in first gear for the inner circle.";
         if (cue == Wide) note = "Aim to hold your distance from the center cone.";
-        if (cue == Lap) note = "Full circle. Now practice a smooth exit.";
+        if (cue == Lap) {
+            if (lostExit) note = "Full circle. The car rotated past control on the exit.";
+            else if (alignedExit) note = "Full circle. You straightened the car while still rolling.";
+            else note = "Full circle. I couldn't confirm a rolling exit on this run.";
+            alignedTime = 0;
+            alignedExit = lostExit = false;
+        }
         pending &= ~cue;
         if (!pending) seen = 0;
     }
