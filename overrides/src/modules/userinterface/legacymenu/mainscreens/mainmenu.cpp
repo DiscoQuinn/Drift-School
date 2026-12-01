@@ -51,6 +51,17 @@ static void button(void* screen,const char* s,int x,int y,int width,void* data,t
 void SchoolOpenMainSettings(void* returnScreen);
 static void settings(void*) { SchoolOpenMainSettings(MenuHandle); }
 static void quit(void*) { GfuiScreenActivate(ExitMenuInit(MenuHandle)); }
+std::string SchoolWorkshopSkin(){
+    void* prefs=GfParmReadFileLocal("config/drift-school-livery.xml",GFPARM_RMODE_STD);
+    if(!prefs)return {};
+    const std::string key=GfParmGetStr(prefs,"Appearance","workshop skin","");
+    GfParmReleaseHandle(prefs);
+    if(key.empty() || key.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789-")!=std::string::npos)
+        return {};
+    const std::string path=std::string(GfDataDir())+
+        "cars/models/sc-kanagawa-z35gts/sc-kanagawa-z35gts-"+key+".png";
+    return GfFileExists(path.c_str())?key:std::string();
+}
 bool SchoolDriftLivery(){
     void* prefs=GfParmReadFileLocal("config/drift-school-livery.xml",GFPARM_RMODE_STD);
     if(!prefs)return false;
@@ -61,6 +72,7 @@ bool SchoolDriftLivery(){
 bool SchoolSetDriftLivery(bool selected){
     void* prefs=GfParmReadFileLocal("config/drift-school-livery.xml",GFPARM_RMODE_CREAT);
     if(!prefs)return false;
+    GfParmSetStr(prefs,"Appearance","workshop skin","");
     GfParmSetNum(prefs,"Appearance","drift school",nullptr,selected?1:0);
     const bool saved=GfParmWriteFileLocal("config/drift-school-livery.xml",prefs,"Drift School Livery")==0;
     GfParmReleaseHandle(prefs);
@@ -91,8 +103,10 @@ static void drive(void*) {
     GfParmSetStr(h,"Drivers/1","module",player->getModuleName().c_str());
     GfParmSetStr(h,"Drivers/1","driver name",player->getName().c_str());
     const bool useDriftLivery=SchoolDriftLivery();
-    GfDriverSkin selectedSkin(useDriftLivery?"drift-school":"");
-    selectedSkin.setTargets(useDriftLivery?RM_CAR_SKIN_TARGET_WHOLE_LIVERY:0);
+    std::string skinName=SchoolWorkshopSkin();
+    if(skinName.empty() && useDriftLivery)skinName="drift-school";
+    GfDriverSkin selectedSkin(skinName);
+    selectedSkin.setTargets(skinName.empty()?0:RM_CAR_SKIN_TARGET_WHOLE_LIVERY);
     player->setSkin(selectedSkin);
     GfParmSetStr(h,"Drivers/1",RM_ATTR_SKINNAME,selectedSkin.getName().c_str());
     GfParmSetNum(h,"Drivers/1",RM_ATTR_SKINTARGETS,nullptr,selectedSkin.getTargets());

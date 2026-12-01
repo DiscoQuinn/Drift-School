@@ -7,6 +7,7 @@
 #include <soundconfig.h>
 #include <playerconfig.h>
 
+std::string SchoolWorkshopSkin();
 bool SchoolDriftLivery();
 bool SchoolSetDriftLivery(bool selected);
 
@@ -73,7 +74,9 @@ static void displayRows() {
     const char* diffs[]={"Open","LSD (original)","Locked"};
     snprintf(text,sizeof(text),"Rear differential   %s",diffs[static_cast<int>(GfSchoolSetting(9))]);
     GfuiButtonSetText(screen[Tuning],diffRow,text);
-    GfuiButtonSetText(screen[Tuning],liveryRow,SchoolDriftLivery()?"Livery   Drift School":"Livery   Stock Grey");
+    const std::string customSkin=SchoolWorkshopSkin();
+    GfuiButtonSetText(screen[Tuning],liveryRow,!customSkin.empty()?"Livery   Workshop Skin":
+                     SchoolDriftLivery()?"Livery   Drift School":"Livery   Stock Grey");
     GfuiButtonSetText(screen[Graphics],motionRow,GfSchoolAssistDisabled(1u<<12)?"Motion panel   Off":"Motion panel   On");
     GfuiButtonSetText(screen[Graphics],overlayRow,GfSchoolAssistDisabled(1u<<13)?"G / yaw overlay   On":"G / yaw overlay   Off");
     GfuiButtonSetText(screen[AdvancedTuning],snapRow,GfSchoolAssistDisabled(1u<<14)?"Wheel-speed snap   Bypass":"Wheel-speed snap   Original");

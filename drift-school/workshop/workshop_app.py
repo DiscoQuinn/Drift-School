@@ -64,7 +64,7 @@ class Workshop:
         self.root=root;root.title('Drift School Car Workshop — V23');root.geometry('1280x850');root.minsize(960,680)
         self.original,self.missing=installed_fields(car);self.current=copy.deepcopy(self.original);self.car=car;self.profile=profile;self.wheel=tk.StringVar(value='Front Right Wheel');self.value=tk.StringVar();self.info=tk.StringVar();self.status=tk.StringVar(value='Installed baseline: '+car if car else 'Recorded baseline fallback — select installed car XML before tuning.')
         toolbar=ttk.Frame(root,padding=10);toolbar.pack(fill='x')
-        for name,fn in [('Open car XML',self.open_car),('Save project',self.save_project),('Load project',self.load_project),('Revert all',self.revert),('Apply preset',self.apply),('Restore original',self.restore)]:ttk.Button(toolbar,text=name,command=lambda fn=fn:self.safe(fn)).pack(side='left',padx=3)
+        for name,fn in [('Open car XML',self.open_car),('Skins',self.open_skins),('Save project',self.save_project),('Load project',self.load_project),('Revert all',self.revert),('Apply preset',self.apply),('Restore original',self.restore)]:ttk.Button(toolbar,text=name,command=lambda fn=fn:self.safe(fn)).pack(side='left',padx=3)
         selector=ttk.Combobox(toolbar,textvariable=self.wheel,values=['Front Right Wheel','Front Left Wheel','Rear Right Wheel','Rear Left Wheel'],state='readonly',width=20);selector.pack(side='left',padx=4);selector.bind('<<ComboboxSelected>>',lambda e:self.draw('Tires'))
         ttk.Label(root,textvariable=self.status,wraplength=1200).pack(fill='x',padx=12)
         ttk.Label(root,text='Gray = installed original   •   Teal = edited   |   Applying/restoring requires restarting the game and starting a new lesson.').pack(fill='x',padx=12,pady=5)
@@ -142,6 +142,15 @@ class Workshop:
                 rc=self.get(a,end+' Axle','roll center height');x=w/2;y=h*.65-rc*h*.3;c.create_oval(x-5,y-5,x+5,y+5,outline=color,width=2)
                 text='Native scalar schematic only. No pivot/KPI/camber-gain solver exists. Wheel lateral positions, alignment, ride height and roll-centre marker shown; not predicted suspension geometry.'
         caption.configure(text=text)
+    def open_skins(self):
+        if not self.car:
+            raise ValueError("Open the installed ZEE car XML first.")
+        from skins import SkinWindow
+        if getattr(self, "skin_window", None) and self.skin_window.root.winfo_exists():
+            self.skin_window.root.lift()
+            return
+        self.skin_window = SkinWindow(self.root, self.car, self.folder())
+
     def open_car(self):
         p=filedialog.askopenfilename(title='Select installed school Z35 XML',filetypes=[('Car XML','*.xml')])
         if not p:return
@@ -178,6 +187,9 @@ def self_test(args):
     root=tk.Tk();root.withdraw();app=Workshop(root,args.car,args.profile)
     for n in TABS:app.draw(n)
     root.update_idletasks();root.destroy()
+    if args.car:
+        from skins import self_test as test_skins
+        test_skins(args.car)
     from replay import Replay, load_log, sample_index, drift
     import gzip
     with tempfile.TemporaryDirectory() as folder:
@@ -197,7 +209,7 @@ def main():
         candidates=list(package.glob('**/cars/models/sc-kanagawa-z35gts/sc-kanagawa-z35gts.xml'))
         if candidates:args.car=str(candidates[0])
     if args.self_test:
-        try:self_test(args);result={'passed':True,'checks':'8 workshop render paths, replay render/load/seek, sample timing, angle units, validation and atomic overwrite'}
+        try:self_test(args);result={'passed':True,'checks':'8 workshop render paths, replay render/load/seek, installed livery model render and PNG import/delete, sample timing, angle units, validation and atomic overwrite'}
         except Exception:result={'passed':False,'error':traceback.format_exc()}
         if args.result_file:pathlib.Path(args.result_file).write_text(json.dumps(result,indent=2))
         return 0 if result['passed'] else 1
