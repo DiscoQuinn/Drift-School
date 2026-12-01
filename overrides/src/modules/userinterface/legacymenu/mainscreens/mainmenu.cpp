@@ -1,4 +1,3 @@
-#include "school_workshop_ui.h"
 /***************************************************************************
 
     file                 : mainmenu.cpp
@@ -23,6 +22,7 @@
 #include <string>
 #include <vector>
 #include <tgfclient.h>
+#include "school_workshop_ui.h"
 #include <raceman.h>
 #include <racemanagers.h>
 #include <tracks.h>

@@ -11,4 +11,4 @@ Summer-Olsen-course.json gives world coordinates and paved edges in metres.
 
 Solo drift feedback appears above the motion panel. Callouts save to telemetry only in Record mode.
 
-On Skid Pad, use Record / Coach (the existing recording control, or Ctrl+J). Stop and press Ctrl+K for feedback. The coach recognizes the three donut sizes and the first-gear figure eight. It keeps up to ten ranked attempts per maneuver in the Telemetry folder. Two qualifying runs earn a pass and replace that maneuver's practice files with one successful replay. Open a coach CSV in Workshop's Replay viewer.
+On Skid Pad, use the same Coach button (right shoulder by default or Ctrl+J) to start a run and to stop and show feedback. Starting again clears the report. Skills Tree on the main menu lists the six Donut checks (each gear, each direction) and related Figure Eight practice. Existing undirected donut replays stay in Telemetry but do not count toward the new badge.

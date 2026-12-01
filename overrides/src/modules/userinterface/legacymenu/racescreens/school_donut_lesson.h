@@ -210,7 +210,6 @@ struct Lesson {
                 rear < -2 ? "Rear wheel speed dropped. Looks like a slowing-type entry." :
                 std::abs(preRear) < 2 ? "The rear stepped out without a big wheel-speed change." :
                 "The rear stepped out. The inputs don't point to one clear entry type.";
-            if (!activeSlide || (!inFigure && !inDonut) || stopped) return;
             // Preserve the displayed report until motion starts a new attempt.
             const int selectedRing = radius < 18.75 ? 1 : radius < 37.5 ? 2 : 3;
             *this = Lesson{};
@@ -249,6 +248,7 @@ struct Lesson {
             if (ratio > 8 && std::abs(turn) > ratio*.65 &&
                 (!figure || std::abs(worldX-crossoverX)>4)) {
                 const double direction = turn >= 0 ? 1 : -1;
+                if (!figure && !(pending & Lap)) lapDirection = turn < 0 ? -1 : 1;
                 const double radialCorrection = std::max(-.25,std::min(.25,(measuredRadius-target)/target));
                 const double future = std::atan2(ry,rx) + direction*(pi*.5+.12+radialCorrection);
                 const double front = car._yaw + .5*(car.priv.wheel[FRNT_RGT].relPos.az +
@@ -259,7 +259,7 @@ struct Lesson {
                 const int wheel = car._wheelFz(FRNT_RGT) > car._wheelFz(FRNT_LFT) ? FRNT_RGT : FRNT_LFT;
                 const double limit = car._wheelSlipOpt(wheel);
                 if (radial/ratio > .13 && limit > .01 && car._wheelFz(wheel) > 500 &&
-                    std::abs(car._wheelSlipSide(wheel)) > limit &&
+                    car._wheelSlipNorm(wheel) > limit && std::abs(car._wheelSlipSide(wheel)) > .12 &&
                     direction*std::remainder(front-std::atan2(worldVy,worldVx),2*pi) > .18)
                     pushTime += dt;
             }
@@ -362,12 +362,6 @@ struct Lesson {
         bearing = next;
     }
 
-    void review()
-    {
-        if (!stopped || !pending) return;
-        note = "review";
-        pending = seen = 0;
-    }
 };
 
 static Lesson lesson;
@@ -378,7 +372,6 @@ static std::array<int, 12> labels;
 static const char* shownNote = nullptr;
 static bool shownCue = false;
 
-static void review(void*) { if (available) lesson.review(); }
 
 static void toggle(void*)
 {
