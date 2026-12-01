@@ -32,7 +32,9 @@ static void schoolLogRefresh(){
     GfuiLabelSetText(schoolLogScreen,schoolLogReference,b);
     GfuiButtonSetText(schoolLogScreen,schoolLogButton,schoolLog.active()?"Stop and save recording":"Start recording");
 }
+static bool schoolCoachRecordToggle();
 static void schoolLogToggle(void*){
+    if (schoolCoachRecordToggle()) { schoolLogRefresh(); return; }
     if(schoolLog.active())schoolLogStop();
     else if(const auto* c=schoolLogPlayer()){
         const auto* re=LmRaceEngine().outData();

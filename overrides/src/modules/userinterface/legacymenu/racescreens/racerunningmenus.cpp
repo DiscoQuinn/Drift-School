@@ -54,6 +54,17 @@ static bool schoolPanelOpen=false;
 #include "school_log_panel.h"
 #include "school_drift_feedback.h"
 #include "school_donut_lesson.h"
+static bool schoolCoachRecordToggle()
+{
+    const auto* data = LmRaceEngine().outData();
+    const auto* track = data ? data->track : nullptr;
+    if (!track || !track->internalname || std::strcmp(track->internalname, "school-skidpad") != 0)
+        return false;
+    schoolDonut::available = true;
+    schoolDonut::toggle(nullptr);
+    schoolLog.status = schoolDonut::enabled ? "Record / Coach started" : "Record / Coach stopped";
+    return true;
+}
 #include "../mainscreens/school_workshop_ui.h"
 static void schoolReplaySaved(void*){if(schoolLog.active())schoolLogStop();schoolOpenReplay(nullptr);schoolLogRefresh();}
 #include "school_actions.h"
@@ -700,7 +711,7 @@ static void
 rmAddKeys()
 {
     GfuiMenuDefaultKeysAdd(rmScreenHandle);
-    GfuiAddKey(rmScreenHandle, 'j', GFUIM_CTRL, "Toggle Skid Pad coaching", nullptr, schoolDonut::toggle, nullptr);
+    GfuiAddKey(rmScreenHandle, 'j', GFUIM_CTRL, "Toggle Record / Coach", nullptr, schoolLogToggle, nullptr);
     GfuiAddKey(rmScreenHandle, 'k', GFUIM_CTRL, "Review Skid Pad coach", nullptr, schoolDonut::review, nullptr);
 
     GfuiAddKey(rmScreenHandle, GFUIK_F1,  "Help", NULL, rmOpenHelpScreen, NULL);
