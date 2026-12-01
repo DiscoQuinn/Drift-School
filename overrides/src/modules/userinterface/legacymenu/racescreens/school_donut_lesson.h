@@ -10,7 +10,7 @@ enum Cue : unsigned { Gear = 1, Wide = 2, Lap = 4 };
 struct Lesson {
     double time = -1, gearTime = 0, wideTime = 0, angle = 0, bearing = 0;
     double alignedTime = 0;
-    bool alignedExit = false, lostExit = false;
+    bool alignedExit = false, lostExit = false, exitFinished = false;
     unsigned pending = 0, seen = 0;
     bool orbit = false, stopped = true;
     const char* note = nullptr;
@@ -38,6 +38,8 @@ struct Lesson {
 
         // A lap queues the cue. Keep observing the exit until the driver reviews it.
         if (pending & Lap) {
+            if (stopped) exitFinished = true;
+            if (exitFinished) return;
             constexpr double alignedSlip = .12; // About seven degrees.
             if (speed >= 2.0 && slip <= alignedSlip) {
                 alignedTime += dt;
@@ -81,7 +83,9 @@ struct Lesson {
             else if (alignedExit) note = "Full circle. You straightened the car while still rolling.";
             else note = "Full circle. I couldn't confirm a rolling exit on this run.";
             alignedTime = 0;
-            alignedExit = lostExit = false;
+            alignedExit = lostExit = exitFinished = false;
+            orbit = false;
+            angle = wideTime = gearTime = 0;
         }
         pending &= ~cue;
         if (!pending) seen = 0;
