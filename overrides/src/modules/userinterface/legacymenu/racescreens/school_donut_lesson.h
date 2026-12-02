@@ -24,6 +24,8 @@ struct Lesson {
     bool earlyCatch = false, caught = false;
     int lastDriftSide = 0, flips = 0;
     double previousRear = 0;
+    double approachSpeed = 0, entrySpeed = 0, entryWide = 0, entryTight = 0;
+    double settledSpeed = 0, settledTime = 0;
     double clutchPeak = 0, releasedPeak = 0, clutchReleaseAt = -10;
     double tighter = 0, wider = 0, handbrakeTime = 0;
     unsigned handbrakeCorrections = 0;
@@ -81,6 +83,13 @@ struct Lesson {
         report[11] = gasSteps > .12 ? "Gas: Several sharp pedal changes. Try feeding it in and easing it back out." : "";
         report[0] = correctGear ? "Setup: Good gear choice for that ring." :
             "Setup: Use gear " + std::to_string(figure ? 1 : ring) + " for that ring before you start.";
+        if (entrySpeed >= 2.5 && settledTime > .3) {
+            const double pace = settledSpeed / settledTime;
+            if (entryWide > .22 && entrySpeed > pace * 1.12)
+                report[0] += " You carried more speed in and ran past the arc. Try a little less speed.";
+            else if (entryTight > .22 && entrySpeed < pace * .88)
+                report[0] += " You were slower coming in and tucked in early. Try carrying a bit more roll.";
+        }
         report[1] = std::string("Initiation: ") + entry;
         report[2] = frontTime > .3 && frontMiss/frontTime > .3 ?
             "Aim the front wheels farther along the painted arc as you catch it." :
@@ -241,6 +250,7 @@ struct Lesson {
         if (!running && car._brakeCmd > .15) footbrakeAt = now;
         if (!running) {
             if (!activeSlide || (!inFigure && !inDonut) || stopped) {
+                approachSpeed = speed;
                 preRear = rear;
                 preBrake = car._brakeCmd;
                 return;
@@ -263,7 +273,9 @@ struct Lesson {
                 "The rear stepped out. The inputs don't point to one clear entry type.";
             // Preserve the displayed report until motion starts a new attempt.
             const int selectedRing = radius < 18.75 ? 1 : radius < 37.5 ? 2 : 3;
+            const double carry = approachSpeed;
             *this = Lesson{};
+            entrySpeed = carry;
             time = now;
             stopped = false;
             running = true;
@@ -321,6 +333,15 @@ struct Lesson {
                     car._wheelSlipNorm(wheel) > limit && std::abs(car._wheelSlipSide(wheel)) > .12 &&
                     direction*std::remainder(front-std::atan2(worldVy,worldVx),2*pi) > .18)
                     pushTime += dt;
+            }
+            if (elapsedSlide <= .9 && entrySpeed >= 2.5) {
+                if (measuredRadius > target * 1.18 && radial > 0) entryWide += dt;
+                if (measuredRadius < target * .82 && radial < 0) entryTight += dt;
+            }
+            if (elapsedSlide > .9 && elapsedSlide <= 3 &&
+                std::abs(measuredRadius-target) <= target*.18) {
+                settledSpeed += speed * dt;
+                settledTime += dt;
             }
             if (measuredRadius < target * .72) tighter += dt;
             if (measuredRadius > target * 1.28) wider += dt;
