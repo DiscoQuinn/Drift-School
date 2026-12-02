@@ -3,6 +3,7 @@
 #include <cmath>
 #include <cstring>
 #include "school_coach_progress.h"
+#include "school_station_coach.h"
 
 namespace schoolDonut {
 constexpr double pi = 3.141592653589793;
@@ -522,6 +523,7 @@ struct Lesson {
 };
 
 static Lesson lesson;
+static schoolStation::Lesson station;
 static bool enabled = false, available = false;
 static int toggleButton = -1;
 static int button = -1;
@@ -535,18 +537,22 @@ static void toggle(void*)
 {
     if (!available) return;
     if (enabled) {
-        lesson.finish();
+        if (!station.finish(lesson.report)) lesson.finish();
         enabled = false;
         if (!lesson.report[0].empty()) lesson.note = "review";
     } else {
         lesson = Lesson{};
+        station = schoolStation::Lesson{};
         enabled = true;
     }
 }
 
 static void sample(double time, const tCarElt& car)
 {
-    if (enabled) lesson.sample(time, car);
+    if (enabled) {
+        station.sample(time, car);
+        if (station.kind == schoolStation::Lesson::Kind::None) lesson.sample(time, car);
+    }
     else lesson.stopped = car._speed_x*car._speed_x + car._speed_y*car._speed_y < .49;
 }
 
@@ -558,7 +564,7 @@ static void refresh(void* screen)
     const auto ink = GfuiColor::build(enabled ? "0xFF6666" : "0x78B7FF");
     GfuiButtonSetColors(screen, toggleButton, ink, ink, ink);
     GfuiVisibilitySet(screen, toggleButton, available ? GFUI_VISIBLE : GFUI_INVISIBLE);
-    const bool cue = available && enabled && lesson.pending != 0;
+    const bool cue = available && enabled && (station.kind == schoolStation::Lesson::Kind::None ? lesson.pending != 0 : station.ready());
     if (cue != shownCue) {
         shownCue = cue;
         GfuiVisibilitySet(screen, button, cue ? GFUI_VISIBLE : GFUI_INVISIBLE);
@@ -586,6 +592,7 @@ static void refresh(void* screen)
 static void init(void* screen)
 {
     lesson = Lesson{};
+    station = schoolStation::Lesson{};
     available = false;
     enabled = false;
     toggleButton = GfuiButtonCreate(screen, "Coach OFF", GFUI_FONT_SMALL_C,

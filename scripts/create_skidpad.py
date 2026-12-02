@@ -15,7 +15,7 @@ def generate(root):
         ET.SubElement(parent,'attnum',a)
     def string(parent,name,value):ET.SubElement(parent,'attstr',name=name,val=value)
     h=section(params,'Header')
-    for k,v in [('name','Drift School - Large Flat Skidpad'),('category','circuit'),('author','Drift School'),('description','400m wide asphalt, 600m straight test area; painted 1st-, 2nd-, and 3rd-gear donut and figure-eight exercises. Flat, uniform surface.'),('copyright','Drift School contributors; GPL-2.0-or-later')]:string(h,k,v)
+    for k,v in [('name','Drift School - Large Flat Skidpad'),('category','circuit'),('author','Drift School'),('description','400m wide asphalt, 600m straight test area; painted 1st-, 2nd-, and 3rd-gear donut and figure-eight exercises, Full Corner and Manji. Flat, uniform surface.'),('copyright','Drift School contributors; GPL-2.0-or-later')]:string(h,k,v)
     num(h,'version',4)
     g=section(params,'Graphic');string(g,'3d description','school-skidpad.ac')
     for c in 'RGB':num(g,'background color '+c,.45)
@@ -68,6 +68,17 @@ def generate(root):
         'T': [[(0,1),(1,1)],[(.5,1),(.5,0)]],
         'N': [[(0,0),(0,1),(1,0),(1,1)]],
         'D': [[(0,0),(0,1),(.65,1),(1,.75),(1,.25),(.65,0),(0,0)]],
+        'F': [[(0,0),(0,1),(1,1)],[(0,.55),(.85,.55)]],
+        'U': [[(0,1),(0,.15),(.15,0),(.85,0),(1,.15),(1,1)]],
+        'L': [[(0,1),(0,0),(1,0)]],
+        'C': [[(1,1),(0,1),(0,0),(1,0)]],
+        'O': [[(0,0),(0,1),(1,1),(1,0),(0,0)]],
+        'E': [[(1,1),(0,1),(0,0),(1,0)],[(0,.5),(.8,.5)]],
+        'M': [[(0,0),(0,1),(.5,.5),(1,1),(1,0)]],
+        'A': [[(0,0),(.5,1),(1,0)],[(.22,.43),(.78,.43)]],
+        'J': [[(1,1),(1,.12),(.85,0),(.15,0),(0,.12),(0,.35)]],
+        'I': [[(0,1),(1,1)],[(.5,1),(.5,0)],[(0,0),(1,0)]],
+        ' ': [],
         'R': [[(0,0),(0,1),(1,1),(1,.5),(0,.5)],[(.5,.5),(1,0)]],
     }
 
@@ -107,12 +118,70 @@ def generate(root):
     stripe(crossover_x-12.5, center_y, crossover_x+12.5, center_y, .55, 2)
     for x in (donut_x, crossover_x-12.5, crossover_x+12.5):
         cone(x, center_y)
+    # The coaching gates in school_station_coach.h use these world coordinates.
+    def station_line(points, width, mat, height=.042, dashed=False):
+        for i, (a, b) in enumerate(zip(points, points[1:])):
+            if not dashed or i % 4 < 2:
+                stripe(*a, *b, width, mat, height)
+
+    for cx, side in ((690, -1), (840, 1)):
+        for radius, gear in ((14, '1ST'), (28, '2ND'), (42, '3RD')):
+            def world(x, y):
+                return cx + side*x, 120-y
+
+            def corner_path(r):
+                return [world(-37, -r)] + [
+                    world(r*math.sin(math.radians(a)), -r*math.cos(math.radians(a)))
+                    for a in range(91)] + [world(r, 30)]
+
+            inner, outer = corner_path(radius-4.5), corner_path(radius+4.5)
+            for i in range(len(inner)-1):
+                material = 5 if i == 0 else 8 if i == 91 else 6 if i <= 18 else 7
+                face([point(*p, .018) for p in
+                      (inner[i], inner[i+1], outer[i+1], outer[i])], material)
+            for edge in (inner, outer):
+                station_line(edge, .20, 1)
+                cone(*edge[0])
+                cone(*edge[-1])
+            station_line(corner_path(radius), .13, 2)
+            outside, inside = radius+3.2, radius-3.2
+            offset = (outside-inside)/(math.sqrt(2)-1)
+            turn_radius = outside+offset
+            grip = [world(-36, -outside)] + [
+                world(-offset+turn_radius*math.sin(math.radians(a)),
+                      offset-turn_radius*math.cos(math.radians(a)))
+                for a in range(91)] + [world(outside, 28)]
+            station_line(grip, .18, 9)
+            flick = [world(-31+33*t, -radius-2.7*math.sin(math.pi*t)**2+1.9*t**4)
+                     for t in (i/64 for i in range(65))]
+            station_line(flick, .17, 10, .055, dashed=True)
+            label(gear, min(cx-37*side-2, cx-37*side+2), 120+radius-2)
+
+    label('FULL CORNER', 754, 177)
+    manji_y = 325
+    label('MANJI 2ND', 584, 337)
+    for i in range(9):
+        cone(600+22*i, manji_y)
+    for x in (580, 796):
+        for dy in (-9, 9):
+            cone(x, manji_y+dy)
+        stripe(x, manji_y-9, x, manji_y+9, .18, 1)
+    for dy in (-9, 9):
+        stripe(580, manji_y+dy, 796, manji_y+dy, .16, 1)
+    manji_line = [(x, manji_y+5*math.cos((x-600)*math.pi/22)
+                   * max(0, min(1, (x-580)/12, (796-x)/12)))
+                  for x in range(580, 797)]
+    station_line(manji_line, .18, 9)
     # Reuse upstream Jarama asphalt unchanged, with source attribution.
     source=Path(root)/'speed-dreams-data/data/tracks/circuit/jarama'
     shutil.copy2(source/'tr-road1.png',dest/'road-asphalt.png')
     shutil.copy2(source/'README.txt',dest/'ASPHALT-SOURCE.txt')
     lines=['AC3Db','MATERIAL "asphalt" rgb 1 1 1 amb 0.7 0.7 0.7 emis 0 0 0 spec 0 0 0 shi 0 trans 0','MATERIAL "paint" rgb 0.9 0.9 0.75 amb 0.5 0.5 0.5 emis 0 0 0 spec 0 0 0 shi 0 trans 0','MATERIAL "yellow" rgb 1 0.78 0.02 amb 0.55 0.42 0.01 emis 0 0 0 spec 0 0 0 shi 0 trans 0','MATERIAL "cone orange" rgb 1 0.25 0.03 amb 0.55 0.14 0.01 emis 0 0 0 spec 0 0 0 shi 0 trans 0','MATERIAL "cone base" rgb 0.12 0.12 0.12 amb 0.1 0.1 0.1 emis 0 0 0 spec 0 0 0 shi 0 trans 0','OBJECT world','kids 5']
-    for mat,name in enumerate(('asphalt','paint','yellow-training-lines','orange-training-cones','dark-cone-bases')):
+    station_materials = [["corner-setup",".18 .31 .44"],["corner-initiation",".69 .37 .12"],["corner-control",".18 .39 .32"],["corner-exit",".36 .27 .46"],["guide-grip",".49 .73 .78"],["guide-flick",".77 .43 .62"]]
+    lines[-1] = 'kids 11'
+    lines[-2:-2] = [f'MATERIAL "{name}" rgb {rgb} amb {rgb} emis 0 0 0 spec 0 0 0 shi 0 trans 0'
+                    for name, rgb in station_materials]
+    for mat,name in enumerate(('asphalt','paint','yellow-training-lines','orange-training-cones','dark-cone-bases') + tuple(name for name, _ in station_materials)):
         selected=[refs for material,refs in faces if material==mat]
         used=[v for refs in selected for v in refs]
         mapped={v:i for i,v in enumerate(used)}
