@@ -29,7 +29,6 @@
 #include <drivers.h>
 #include <race.h>
 #include <playerconfig.h>
-#include <school_linkage.h>
 #include "legacymenu.h"
 #include "racescreens.h"
 #include "mainmenu.h"
@@ -37,7 +36,7 @@
 #include "exitmenu.h"
 
 static void* MenuHandle = nullptr;
-static int carCombo = -1, lessonCombo = -1, statusLabel = -1;
+static int lessonCombo = -1, statusLabel = -1;
 struct SchoolLesson { std::string id, title, track, category, scenario; };
 static std::vector<SchoolLesson> lessons;
 static float bg[] = {0.035f, 0.05f, 0.07f, 1.f};
@@ -167,9 +166,6 @@ static void drive(void*) {
     // Refresh cached session/track metadata after altering the descriptor.
     manager->reset(h,false);
     LmRaceEngine().reset();LmRaceEngine().selectRaceman(manager);
-    const bool useZee2 = GfuiComboboxGetPosition(MenuHandle, carCombo) == 1;
-    GfSchoolSettingAdjust(school::zee2InertiaSetting,
-        double(useZee2) - GfSchoolSetting(school::zee2InertiaSetting));
     LmRaceEngine().configureRace(false);LmRaceEngine().startNewRace();
 }
 void* MainMenuInit(bool) {
@@ -180,9 +176,8 @@ void* MainMenuInit(bool) {
     RmRaceSelectMenuHandle=MenuHandle;
     label(MenuHandle,"DRIFT SCHOOL",40,420,GFUI_FONT_BIG_C);
     label(MenuHandle,"Car",40,350);
-    carCombo=GfuiComboboxCreate(MenuHandle,GFUI_FONT_LARGE_C,40,305,560,24,24,"",80,text,text,nullptr,nullptr,nullptr,nullptr,nullptr);
-    GfuiComboboxAddText(MenuHandle,carCombo,"ZEE - original");
-    GfuiComboboxAddText(MenuHandle,carCombo,"ZEE2 - higher engine inertia");
+    int cars=GfuiComboboxCreate(MenuHandle,GFUI_FONT_LARGE_C,40,305,560,24,24,"",80,text,text,nullptr,nullptr,nullptr,nullptr,nullptr);
+    GfuiComboboxAddText(MenuHandle,cars,"ZEE - rear-wheel drive");
     label(MenuHandle,"Lesson",40,250);
     lessonCombo=GfuiComboboxCreate(MenuHandle,GFUI_FONT_LARGE_C,40,205,560,24,24,"",90,text,text,nullptr,nullptr,nullptr,nullptr,nullptr);
     // Only these two venues are available in this build, including with older profiles.

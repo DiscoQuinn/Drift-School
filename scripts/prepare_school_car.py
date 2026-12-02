@@ -34,6 +34,7 @@ def prepare(path):
     set_number(car, "yaw rotational inertia", 1136.868, "kg.m2")
 
     engine = sections["Engine"]
+    set_number(engine, "inertia", 0.30, "kg.m2")
     set_number(engine, "capacity", 3.498)
     set_number(engine, "revs limiter", 6600)
     set_number(engine, "revs maxi", 6600)
