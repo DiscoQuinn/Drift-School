@@ -36,14 +36,14 @@ static void schoolMotionText(const char* text,float* color,int font,float x,floa
 static void schoolDrawMotionPanel(const tCarElt* car)
 {
     if(!car)return;
-    constexpr float width=362,height=178,scale=.70f;
+    constexpr float width=362,height=178,scaleX=.49f,scaleY=.77f;
     constexpr float cx=180,frontY=105,rearY=49;
     float white[]={.94f,.95f,1,1},muted[]={.66f,.72f,.81f,1};
     float cyan[]={.1f,.85f,1,1},gold[]={1,.76f,.15f,1},alert[]={1,.5f,.25f,1};
 
     glPushAttrib(GL_ENABLE_BIT|GL_CURRENT_BIT|GL_LINE_BIT|GL_COLOR_BUFFER_BIT);
     glMatrixMode(GL_MODELVIEW);glPushMatrix();glLoadIdentity();
-    glTranslatef(638-width*scale,8,0);glScalef(scale,scale,1);
+    glTranslatef(638-width*scaleX,8,0);glScalef(scaleX,scaleY,1);
     glDisable(GL_TEXTURE_2D);glDisable(GL_DEPTH_TEST);glDisable(GL_LIGHTING);
     glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
     glColor4f(.025f,.035f,.055f,1.f);

@@ -5,8 +5,8 @@ import shutil
 import sys
 import xml.etree.ElementTree as ET
 
-HUD_NAME = "drift-school-v302-hud.xml"
-HIDDEN_WIDGETS = {"boardWidget", "racelapsWidget", "laptimeWidget", "deltaWidget", "tiresWidget"}
+HUD_NAME = "drift-school-v32-clean-hud.xml"
+HIDDEN_WIDGETS = {"boardWidget", "racelapsWidget", "laptimeWidget", "deltaWidget", "tiresWidget", "dashitemsWidget", "trackdataWidget"}
 ZEE = "sc-kanagawa-z35gts"
 OLSEN = "Summer-Olsen"
 OLSEN_SCHOOL = "summer-olsen-school"
@@ -25,7 +25,7 @@ def prepare_graphics(root):
         raise RuntimeError("Could not locate the OSG HUD configuration")
     path = graphics / "ssggraph/grboard.cpp"
     source = path.read_text(encoding="utf-8", errors="surrogateescape")
-    for function in ("grDispCarBoard", "grDispLeaderBoard", "grDispLeaderBoardScroll"):
+    for function in ("grDispCarBoard", "grDispLeaderBoard", "grDispLeaderBoardScroll", "grDispDashboard"):
         source, count = re.subn(
             rf"(cGrBoard::{function}\s*\([^)]*\)\s*\{{)",
             r"\1\n    return; // Drift School keeps lap timing off the driving display.",
@@ -38,6 +38,7 @@ def prepare_graphics(root):
         source, count=1)
     if debug_count != 1:
         raise RuntimeError("Could not locate the legacy debug HUD")
+    source = re.sub(r"trackMap->display\([^;]+\);", "", source)
     source = "#include <tgf.hpp>\n" + source
     banner = '"Waiting for valid lap"'
     if banner not in source:

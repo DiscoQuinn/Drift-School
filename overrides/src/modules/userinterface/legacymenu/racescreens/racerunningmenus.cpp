@@ -293,6 +293,9 @@ static const char* schoolPracticeMessage(const char* message)
        lower.find("waiting for valid lap")!=std::string::npos ||
        lower.find("invalid lap")!=std::string::npos ||
        lower.find("lap time invalid")!=std::string::npos ||
+       lower.find("wrong way")!=std::string::npos ||
+       lower.find("wrong-way")!=std::string::npos ||
+       lower.find("wrong direction")!=std::string::npos ||
        lower.find("penalty")!=std::string::npos ||
        lower.find("disqualified")!=std::string::npos)
         return nullptr;

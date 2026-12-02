@@ -35,6 +35,8 @@ struct Lesson {
     bool running = false, spun = false, droveTooHard = false, liftedHard = false;
     double powerSurgeAt = -10, liftAt = -10;
     bool earlyFlip = false, lateFlip = false, movedThroughGate = false;
+    int figureGear = 0, ringCandidate = 0;
+    double candidateTime = 0;
     int ring = 1, startGear = 0, slipSide = 0;
     double elapsedSlide = 0, outside = 0, yawChange = 0, lastYaw = 0;
     double previousGas = 0, gateTime = -1, gateSpeed = 0, flipDelay = 0;
@@ -59,7 +61,7 @@ struct Lesson {
         if (elapsedSlide < .45) return;
         const bool complete = figure ? (pending & Eight) != 0 : (pending & Lap) != 0;
         const double driftWide = outside / elapsedSlide;
-        const bool correctGear = startGear == (figure ? 1 : ring) && !(pending & Gear);
+        const bool correctGear = startGear == (figure ? figureGear : ring) && !(pending & Gear);
         const bool clean = complete && (figure || lapDirection != 0) && correctGear && !spun && !lostExit &&
                            driftWide < .2 && (!figure || (movedThroughGate && !earlyFlip && !lateFlip));
         int score = complete ? 60 : std::min(45, int(elapsedSlide * 8));
@@ -70,8 +72,8 @@ struct Lesson {
         if (!figure && stopped && !spun && !lostExit) score += 10;
 
         const std::string direction = lapDirection < 0 ? "cw" : "ccw";
-        const auto saved = figure || lapDirection ?
-            retain(figure ? "figure-eight-1" : "donut-"+std::to_string(ring)+"-"+direction,
+        const auto saved = (figure ? figureGear != 0 : lapDirection != 0) ?
+            retain(figure ? "figure-eight-"+std::to_string(figureGear) : "donut-"+std::to_string(ring)+"-"+direction,
                    score, clean, recording) : Saved{};
         report[9] = frontTime > .3 ?
             (frontMiss > frontTime*.5 ? "Front tires: Aimed away from the next bit of arc for much of the run." :
@@ -141,9 +143,9 @@ struct Lesson {
             report[10] = "Handbrake: " + std::to_string(handbrakeCorrections) +
                 (handbrakeCorrections == 1 ? " pull during the slide." : " pulls during the slide.") +
                 (handbrakeTime > .65 ? " You held it long enough to drag speed off." : "");
-        report[8] = saved.passed ? "PASSED: Your successful replay is saved." :
+        report[8] = saved.passed ? "PASSED" :
                     clean ? "Good run. Repeat it to show you can do it consistently." :
-                    saved.kept ? "Replay kept with your best attempts." : "";
+                    "";
         if (!figure && saved.passed) {
             const auto has = [](int gear, const char* dir) {
                 const std::string path = std::string(GfLocalDir())+"telemetry/coach-donut-"+
@@ -164,17 +166,49 @@ struct Lesson {
         if (!pending) pending = Wide; // A partial attempt can still earn feedback.
     }
 
-    void sampleFigure(double x, double y, double speed, double slip, int gear)
+    static double figureRadius(int gear)
+    {
+        return radiusFirst * (1 << (gear - 1));
+    }
+
+    void identifyFigureRing(double x, double y, double dt)
+    {
+        if (figureGear || std::abs(x-crossoverX) < 5) return;
+        const double across = std::abs(x-crossoverX), dy = y-centerY;
+        int closest = 0;
+        double best = 1e6, runnerUp = 1e6;
+        for (int gear=1; gear<=3; ++gear) {
+            const double radius = figureRadius(gear);
+            const double dx = across-radius;
+            const double error = std::abs(std::sqrt(dx*dx+dy*dy)-radius);
+            if (error < best) {
+                runnerUp = best;
+                best = error;
+                closest = gear;
+            } else runnerUp = std::min(runnerUp,error);
+        }
+        if (best > 4 || runnerUp-best < 1.25) {
+            candidateTime = 0;
+            return;
+        }
+        if (closest != ringCandidate) candidateTime = 0;
+        ringCandidate = closest;
+        candidateTime += dt;
+        if (candidateTime >= .18) figureGear = closest;
+    }
+
+    void sampleFigure(double x, double y, double speed, double slip)
     {
         const double offset = x - crossoverX;
         const bool insideCrossover = std::abs(offset) < 3 && std::abs(y - centerY) < 5;
         if (insideCrossover) crossTime = time;
         const int nextSide = offset < -1 ? -1 : offset > 1 ? 1 : side;
-        const double dx = offset - nextSide * radiusFirst;
+        const double target = figureRadius(figureGear);
+        const double dx = offset - nextSide * target;
         const double dy = y - centerY;
         const double radius = std::sqrt(dx * dx + dy * dy);
-        const bool onLobe = nextSide && std::abs(radius - radiusFirst) <= 4 &&
-                            speed >= 2 && slip >= .16 && slip <= 1.2 && gear == 1;
+        const bool onLobe = nextSide && std::abs(radius - target) <= std::max(4.0,target*.20) &&
+                            speed >= 2 && (insideCrossover || (slip >= .16 && slip <= 1.2));
         if (nextSide != side) {
             if (time - crossTime > 1 || crossTime < 0) firstSide = firstTurn = 0;
             side = nextSide;
@@ -228,7 +262,7 @@ struct Lesson {
             return;
         }
         const double worldX = car._pos_X, worldY = car._pos_Y;
-        const bool inFigure = std::abs(worldX-crossoverX) <= 32 && std::abs(worldY-centerY) <= 20;
+        const bool inFigure = std::abs(worldX-crossoverX) <= 111 && std::abs(worldY-centerY) <= 60;
         const bool inDonut = radius >= 3 && radius <= 62;
         const double signedSlip = std::atan2(vy, vx);
         const bool activeSlide = speed >= 2 && slip >= .16 && slip < 1.2;
@@ -303,19 +337,23 @@ struct Lesson {
             handbrakeTime += dt;
         }
         wasHandbrake = car._ebrakeCmd != 0;
+        if (activeSlide && figure && inFigure) identifyFigureRing(worldX,worldY,dt);
         if (activeSlide) {
             elapsedSlide += dt;
+        }
+        if (activeSlide && (!figure || figureGear)) {
+            const double lobeRadius = figure ? figureRadius(figureGear) : radiusFirst;
             const double measuredRadius = figure ?
-                std::sqrt(std::pow(worldX-(crossoverX+(worldX<crossoverX?-radiusFirst:radiusFirst)),2)
+                std::sqrt(std::pow(worldX-(crossoverX+(worldX<crossoverX?-lobeRadius:lobeRadius)),2)
                           + std::pow(worldY-centerY,2)) : radius;
-            const double cx = figure ? crossoverX+(worldX<crossoverX?-radiusFirst:radiusFirst) : 800;
+            const double cx = figure ? crossoverX+(worldX<crossoverX?-lobeRadius:lobeRadius) : 800;
             const double rx = worldX-cx, ry = worldY-centerY;
             const double worldVx = vx*std::cos(car._yaw)-vy*std::sin(car._yaw);
             const double worldVy = vx*std::sin(car._yaw)+vy*std::cos(car._yaw);
             const double radial = rx*worldVx+ry*worldVy;
             const double turn = rx*worldVy-ry*worldVx;
             const double ratio = measuredRadius * speed;
-            const double target = figure ? radiusFirst : 12.5 * (ring == 3 ? 4 : ring);
+            const double target = figure ? lobeRadius : 12.5 * (ring == 3 ? 4 : ring);
             if (ratio > 8 && std::abs(turn) > ratio*.65 &&
                 (!figure || std::abs(worldX-crossoverX)>4)) {
                 const double direction = turn >= 0 ? 1 : -1;
@@ -360,7 +398,7 @@ struct Lesson {
                     lateFlip = flipDelay > 1 || (gateTime >= 0 && std::abs(worldX-crossoverX) > 6);
                     sampledTransitionSpeed = speed;
                 }
-                if (car._gear != 1 && dt > 0) queue(Gear);
+                if (car._gear != figureGear && dt > 0) queue(Gear);
             }
             slipSide = sideNow;
             yawChange += std::abs(car._yaw_rate-lastYaw);
@@ -429,8 +467,8 @@ struct Lesson {
             figureAngle = 0;
             crossTime = -1;
         }
-        if (figure && inFigure) {
-            sampleFigure(worldX, worldY, speed, slip, car._gear);
+        if (figure && inFigure && figureGear) {
+            sampleFigure(worldX, worldY, speed, slip);
             return;
         }
         if (figure) {

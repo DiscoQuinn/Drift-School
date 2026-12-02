@@ -108,7 +108,11 @@ static void openSkills(void*)
     label(screen,donut.c_str(),55,260,GFUI_FONT_MEDIUM_C);
     const bool eight = passed("figure-eight-1");
     label(screen,eight?"Figure Eight badge earned":"Figure Eight badge pending",435,260,GFUI_FONT_MEDIUM_C);
-    label(screen,eight?"[x] Linked both loops":"[ ] Link both loops",435,221,GFUI_FONT_MEDIUM_C);
+    for (int gear=1; gear<=3; ++gear) {
+        const bool linked = passed("figure-eight-"+std::to_string(gear));
+        const std::string check = std::string(linked?"[x] ":"[ ] ")+"Gear "+std::to_string(gear)+" loops";
+        label(screen,check.c_str(),435,257-36*gear,GFUI_FONT_MEDIUM_C);
+    }
     button(screen,"Back",40,35,130,nullptr,leaveSkills);
     GfuiMenuDefaultKeysAdd(screen);
     GfuiAddKey(screen,GFUIK_ESCAPE,"Back",nullptr,leaveSkills,nullptr);
