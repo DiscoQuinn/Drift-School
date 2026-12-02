@@ -36,6 +36,7 @@ struct Lesson {
     double powerSurgeAt = -10, liftAt = -10;
     bool earlyFlip = false, lateFlip = false, movedThroughGate = false;
     int figureGear = 0, ringCandidate = 0;
+    bool enteredCrossoverBeforeLock = false;
     double candidateTime = 0;
     int ring = 1, startGear = 0, slipSide = 0;
     double elapsedSlide = 0, outside = 0, yawChange = 0, lastYaw = 0;
@@ -173,7 +174,10 @@ struct Lesson {
 
     void identifyFigureRing(double x, double y, double dt)
     {
-        if (figureGear || std::abs(x-crossoverX) < 5) return;
+        if (figureGear) return;
+        if (std::abs(x-crossoverX) < 3 && std::abs(y-centerY) < 5)
+            enteredCrossoverBeforeLock = true;
+        if (std::abs(x-crossoverX) < 5) return;
         const double across = std::abs(x-crossoverX), dy = y-centerY;
         int closest = 0;
         double best = 1e6, runnerUp = 1e6;
@@ -210,9 +214,15 @@ struct Lesson {
         const bool onLobe = nextSide && std::abs(radius - target) <= std::max(4.0,target*.20) &&
                             speed >= 2 && (insideCrossover || (slip >= .16 && slip <= 1.2));
         if (nextSide != side) {
+            const bool firstObservedSide = side == 0 && enteredCrossoverBeforeLock;
             if (time - crossTime > 1 || crossTime < 0) firstSide = firstTurn = 0;
             side = nextSide;
             figureAngle = 0;
+            if (firstObservedSide && onLobe) {
+                const double fromGate = std::remainder(std::atan2(dy,dx)-(side<0?0:pi),2*pi);
+                if (std::abs(fromGate) < 1.55) figureAngle = fromGate;
+            }
+            enteredCrossoverBeforeLock = false;
             previousLobeSample = false;
         }
         if (!onLobe) {
