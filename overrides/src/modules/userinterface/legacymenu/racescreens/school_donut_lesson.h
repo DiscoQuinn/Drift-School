@@ -24,7 +24,11 @@ struct Lesson {
     bool earlyCatch = false, caught = false;
     int lastDriftSide = 0, flips = 0;
     double previousRear = 0;
-    double preClutch = -1, preRear = 0, preBrake = 0;
+    double clutchPeak = 0, releasedPeak = 0, clutchReleaseAt = -10;
+    double tighter = 0, wider = 0, handbrakeTime = 0;
+    unsigned handbrakeCorrections = 0;
+    bool wasHandbrake = false, clutchWasDown = false;
+    double preRear = 0, preBrake = 0;
     const char* entry = "The rear stepped out sideways.";
     bool running = false, spun = false, droveTooHard = false, liftedHard = false;
     double powerSurgeAt = -10, liftAt = -10;
@@ -118,7 +122,17 @@ struct Lesson {
             report[10] = "The car snapped back and forth. Catch the new slide once, then settle your hands.";
         if (whipOnSpin)
             report[11] = "The body was already whipping around as it spun. Try a smaller flick next run.";
-        report[8] = saved.passed ? "Passed: Your successful replay is saved." :
+        if (!figure && handbrakeCorrections && !(spun || lostExit))
+            report[4] = "The handbrake helped adjust the slide. Next run, try holding the ring with gas and steering.";
+        else if (!(spun || lostExit) && driftWide > .2)
+            report[4] = wider > tighter ?
+                "You spent more time outside the ring. Look farther around and ease the car back onto it." :
+                "You cut inside the ring more than you ran wide. Open the arc a little earlier.";
+        if (handbrakeCorrections)
+            report[10] = "Handbrake: " + std::to_string(handbrakeCorrections) +
+                (handbrakeCorrections == 1 ? " pull during the slide." : " pulls during the slide.") +
+                (handbrakeTime > .65 ? " You held it long enough to drag speed off." : "");
+        report[8] = saved.passed ? "PASSED: Your successful replay is saved." :
                     clean ? "Good run. Repeat it to show you can do it consistently." :
                     saved.kept ? "Replay kept with your best attempts." : "";
         if (!figure && saved.passed) {
@@ -212,20 +226,36 @@ struct Lesson {
         const double rear = (car._wheelSpinVel(REAR_RGT)*car._wheelRadius(REAR_RGT) +
                             car._wheelSpinVel(REAR_LFT)*car._wheelRadius(REAR_LFT)) * .5 - vx;
         const double clutch = car._clutchCmd;
+        const double limitRpm = car._enginerpmRedLine > 0 ? car._enginerpmRedLine : car._enginerpmMax;
+        const double rpmFraction = limitRpm > 0 ? car._enginerpm/limitRpm : 0;
+        if (clutch > .45) {
+            if (!clutchWasDown) clutchPeak = 0;
+            clutchWasDown = true;
+            clutchPeak = std::max(clutchPeak, rpmFraction);
+        } else if (clutchWasDown && clutch < .3) {
+            clutchWasDown = false;
+            releasedPeak = std::max(clutchPeak, rpmFraction);
+            clutchReleaseAt = now;
+        }
         if (!running && car._ebrakeCmd) handbrakeAt = now;
         if (!running && car._brakeCmd > .15) footbrakeAt = now;
         if (!running) {
             if (!activeSlide || (!inFigure && !inDonut) || stopped) {
-                preClutch = clutch;
                 preRear = rear;
                 preBrake = car._brakeCmd;
                 return;
             }
+            const double recentPeak = now-clutchReleaseAt <= .7 ? releasedPeak : 0;
+            const char* kick = rear < 1 ?
+                "Clutch kick attempt. The revs were up, but the rear tires barely sped up." :
+                recentPeak >= .95 ? "Clutch kick near redline. The rears sped up when you let it out." :
+                recentPeak >= .75 ? "Clutch kick high in the revs. The rears sped up on release." :
+                "Clutch kick from mid revs. The rears sped up on release.";
             const char* detected =
                 now-handbrakeAt < .4 && rear < -1 ? "Handbrake. You pulled it and the rear wheels slowed down." :
                 now-footbrakeAt < .4 && rear < .5 ? "Foot brake. You were on the pedal when the rear came around." :
                 now-handbrakeAt < .4 ? "You pulled the handbrake at entry. The rear slowdown was unclear." :
-                rear > 2 && preClutch > .45 && clutch < .3 ? "Looks like a clutch kick. The rears sped up as the clutch came in." :
+                recentPeak >= .5 ? kick :
                 rear > 2 && car._accelCmd > .3 ? "Power start. The rear tires spun faster than the road." :
                 rear < -2 && (car._brakeCmd > .1 || preBrake > .1) ? "Brake-type start. The rears slowed before the car rotated." :
                 rear < -2 ? "Rear wheel speed dropped. Looks like a slowing-type entry." :
@@ -246,6 +276,7 @@ struct Lesson {
             lastYaw = car._yaw_rate;
             previousGas = car._accelCmd;
             previousRear = rear;
+            wasHandbrake = car._ebrakeCmd != 0;
             catchStart = now;
             recording.reset(now);
         }
@@ -255,6 +286,11 @@ struct Lesson {
             if (std::abs(car._accelCmd-previousGas)/dt > 3.0) gasSteps += dt;
         }
         previousSteer = car._steerCmd;
+        if (elapsedSlide > .35 && speed > 2 && car._ebrakeCmd) {
+            if (!wasHandbrake) ++handbrakeCorrections;
+            handbrakeTime += dt;
+        }
+        wasHandbrake = car._ebrakeCmd != 0;
         if (activeSlide) {
             elapsedSlide += dt;
             const double measuredRadius = figure ?
@@ -286,6 +322,8 @@ struct Lesson {
                     direction*std::remainder(front-std::atan2(worldVy,worldVx),2*pi) > .18)
                     pushTime += dt;
             }
+            if (measuredRadius < target * .72) tighter += dt;
+            if (measuredRadius > target * 1.28) wider += dt;
             if (std::abs(measuredRadius-target) > target * .28) outside += dt;
             const int sideNow = signedSlip > 0 ? 1 : -1;
             if (figure) {
@@ -462,7 +500,15 @@ static void refresh(void* screen)
             GfuiVisibilitySet(screen,id,shownNote?GFUI_VISIBLE:GFUI_INVISIBLE);
         for (unsigned i=0; i<labels.size(); ++i) {
             const bool visible = shownNote && !lesson.report[i].empty();
-            if (visible) GfuiLabelSetText(screen, labels[i], lesson.report[i].c_str());
+            if (visible) {
+                GfuiLabelSetText(screen, labels[i], lesson.report[i].c_str());
+                if (i == 8) {
+                    static const float gold[] = {1.f,.83f,.30f,1.f};
+                    static const float neutral[] = {.93f,.96f,1.f,1.f};
+                    GfuiLabelSetColor(screen, labels[i],
+                        lesson.report[i].compare(0,6,"PASSED") == 0 ? gold : neutral);
+                }
+            }
             GfuiVisibilitySet(screen, labels[i], visible ? GFUI_VISIBLE : GFUI_INVISIBLE);
         }
     }
