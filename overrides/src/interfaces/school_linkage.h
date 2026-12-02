@@ -2,6 +2,7 @@
 #include <cmath>
 #include <cstring>
 namespace school {
+constexpr unsigned zee2InertiaSetting = 31;
 // Radians. Negative gap retains the original Speed Dreams Ackermann linkage.
 inline double driftAckermannGap(const char* carName) {
     return carName && std::strcmp(carName,"sc-kanagawa-z35gts")==0

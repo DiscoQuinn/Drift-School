@@ -20,6 +20,7 @@
 #include <cstdio>
 
 #include "sim.h"
+#include <school_linkage.h>
 #include <cstring>
 
 const tdble aMax = 1.0f; /*  */
@@ -295,7 +296,17 @@ SimCarConfig(tCar *car)
         SimWheelConfig(car, i);
     }
 
-    SimEngineConfig(car);
+    const bool useZee2 = car->carElt->_driverType == RM_DRV_HUMAN &&
+        school::isZee(car->carElt->_carName) &&
+        GfSchoolSetting(school::zee2InertiaSetting) > 0.5;
+    if (useZee2) {
+        const tdble originalInertia = GfParmGetNum(hdle, SECT_ENGINE, PRM_INERTIA, nullptr, 0.15);
+        GfParmSetNum(hdle, SECT_ENGINE, PRM_INERTIA, nullptr, 0.30);
+        SimEngineConfig(car);
+        GfParmSetNum(hdle, SECT_ENGINE, PRM_INERTIA, nullptr, originalInertia);
+    } else {
+        SimEngineConfig(car);
+    }
     SimTransmissionConfig(car);
     SimSteerConfig(car);
     SimBrakeSystemConfig(car);
