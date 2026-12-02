@@ -19,6 +19,7 @@ struct Lesson {
     int cones = 0, linkedCones = 0, lastSide = 0, lastDriftSide = 0;
     int firstProblemCone = 0;
     std::array<bool, 9> arcSections{};
+    static double magnitude(double x, double y) { return std::sqrt(x*x+y*y); }
     bool ready() const { return complete || slideTime >= .5 || cones > 0 || spin; }
 
     void sample(double now, const tCarElt& car)
@@ -28,7 +29,7 @@ struct Lesson {
         const double dt = now-time;
         const double oldX = previousX, oldY = previousY;
         const bool continuous = time >= 0 && dt > 0 && dt <= .25 &&
-                                std::hypot(x-oldX,y-oldY) < 20;
+                                magnitude(x-oldX,y-oldY) < 20;
         previousX = x;
         previousY = y;
         time = now;
@@ -63,7 +64,7 @@ struct Lesson {
         }
         if (kind == Kind::None) return;
 
-        const double speed = std::hypot(car._speed_x,car._speed_y);
+        const double speed = magnitude(car._speed_x,car._speed_y);
         const double slip = std::atan2(car._speed_y,car._speed_x);
         const bool sliding = speed >= 2 && std::abs(slip) >= .16 && std::abs(slip) <= 1.2;
         const bool hadSlide = firstSlideAt >= 0;
@@ -73,7 +74,7 @@ struct Lesson {
             const double u = direction*(x-cornerX), v = y-120;
             const bool inArc = u >= 0 && v >= 0;
             const double theta = inArc ? std::atan2(u,v) : 0;
-            const double pathError = inArc ? std::hypot(u,v)-radius : (v < 0 ? u : v)-radius;
+            const double pathError = inArc ? magnitude(u,v)-radius : (v < 0 ? u : v)-radius;
             if (u < 0 && v >= 0) approachSpeed = speed;
             if (sliding && firstSlideAt < 0)
                 firstSlideAt = v < 0 ? 90.0 : inArc ? theta*180/pi : std::max(0.0,37+u)/37-1;
