@@ -23,7 +23,7 @@ static std::vector<Row> values;
 static void* returnScreen=nullptr;
 static bool inRace=false;
 static int liveryRow;
-static int actionKeys[3], actionPads[3], modeRow, lockRow, diffRow, motionRow, overlayRow, snapRow;
+static int actionKeys[schoolActionCount], actionPads[schoolActionCount], modeRow, lockRow, diffRow, motionRow, overlayRow, snapRow;
 static int assistRows[11];
 static float bg[]={.035f,.05f,.07f,1.f};
 static float heading[]={.71f,.86f,1.f,1.f};
@@ -162,7 +162,7 @@ static void rig(void*){
     schoolClosePanel(nullptr);
 }
 static void refreshActionCells(){
-    for(int i=0;i<3;++i){
+    for(int i=0;i<schoolActionCount;++i){
         const auto& b=schoolActions[i];
         GfuiButtonSetText(screen[Controls],actionKeys[i],SDL_GetScancodeName(static_cast<SDL_Scancode>(b.key)));
         const char* name=SDL_GameControllerGetStringForButton(static_cast<SDL_GameControllerButton>(b.button));
@@ -191,7 +191,7 @@ static void refreshControllerCells(){
 static void open(Page page){
     current=page;
     const bool sub=page>=AdvancedTuning;
-    GfuiButtonSetText(screen[page],footer[page],sub?"Back":(inRace?"Resume driving":"Back"));
+    GfuiButtonSetText(screen[page],footer[page],sub?"Back":(inRace && returnScreen==rmScreenHandle?"Resume driving":"Back"));
     schoolBindingCapture=schoolDrivingKeyCapture=-1;
     displayRows();
     GfuiScreenActivate(screen[page]);
@@ -217,18 +217,18 @@ static void create(){
         GfuiAddKey(screen[k],GFUIK_ESCAPE,"Back",nullptr,back,nullptr);
     }
     schoolDrivingKeysScreen=schoolBindingsScreen=screen[Controls];
-    schoolBindingStatus=label(Controls,"",28,99,590,heading);
+    schoolBindingStatus=label(Controls,"",28,54,590,heading);
     label(Controls,"Action",30,366,155,heading);
     label(Controls,"Keyboard",219,366,165,heading);
     label(Controls,"Controller / wheel",410,366,180,heading);
     for(size_t k=0;k<9;++k){
-        int y=339-static_cast<int>(k)*20;
+        int y=341-static_cast<int>(k)*18;
         label(Controls,schoolDrivingNames[k],30,y,175);
         schoolDrivingKeyButtons[k]=button(Controls,"",219,y-3,165,schoolDrivingKeyBegin,reinterpret_cast<void*>(k),"Click, release the controls, then press the desired keyboard key.");
         padLabels[k]=label(Controls,"",410,y,180);
     }
-    for(size_t k=0;k<3;++k){
-        int y=159-static_cast<int>(k)*20;
+    for(size_t k=0;k<schoolActionCount;++k){
+        int y=179-static_cast<int>(k)*18;
         label(Controls,schoolActionNames[k],30,y,175);
         actionKeys[k]=button(Controls,"",219,y-3,165,schoolBindingBegin,reinterpret_cast<void*>(2*k),"Assign a keyboard shortcut.");
         actionPads[k]=button(Controls,"",410,y-3,165,schoolBindingBegin,reinterpret_cast<void*>(2*k+1),"Assign a controller shortcut.");

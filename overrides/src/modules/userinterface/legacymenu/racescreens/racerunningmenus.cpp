@@ -487,10 +487,12 @@ rmScreenActivate(void * /* dummy */)
 	rmbMenuChanged = true;
 }
 
+static void* schoolPauseScreen = nullptr;
 static void schoolClosePanel(void*) {
     schoolPanelOpen=false;
     schoolBindingCapture=schoolDrivingKeyCapture=-1;
     GfuiApp().eventLoop().setRecomputeCB(nullptr,nullptr);
+    if(schoolSettingsReturn==schoolPauseScreen){schoolPauseOpen(nullptr);return;}
     if(schoolSettingsReturn)GfuiScreenActivate(schoolSettingsReturn);
 }
 
@@ -686,6 +688,105 @@ rmStateStop(void *)
 	rmApplyState(RE_STATE_RACE_STOP);
 }
 
+static std::vector<int> schoolTravelButtons;
+static bool schoolPauseHeld = false;
+static void schoolPauseResume(void*)
+{
+    schoolPanelOpen = false;
+    GfuiApp().eventLoop().setRecomputeCB(nullptr,nullptr);
+    GfuiScreenActivate(rmScreenHandle);
+    if (LegacyMenu::self().soundEngine()) LegacyMenu::self().soundEngine()->mute(false);
+    LmRaceEngine().start();
+}
+static void schoolPauseIdle(unsigned, void*)
+{
+    SDL_JoystickUpdate();
+    const bool down = schoolActionDown(3);
+    const bool pressed = down && !schoolPauseHeld;
+    schoolPauseHeld = down;
+    schoolActionPrevious[3] = down;
+    if (pressed) schoolPauseResume(nullptr);
+    else GfuiApp().eventLoop().postRedisplay();
+}
+static void schoolPauseControls(void*)
+{
+    settings::returnScreen = schoolPauseScreen;
+    settings::inRace = true;
+    settings::create();
+    settings::open(settings::Controls);
+}
+static void schoolRestartAtSavedPoint()
+{
+    schoolPanelOpen = false;
+    GfuiApp().eventLoop().setRecomputeCB(nullptr,nullptr);
+    LmRaceEngine().restartRace();
+}
+static void schoolTravel(void* value)
+{
+    auto* params = LmRaceEngine().outData()->params;
+    GfParmSetNum(params,"Drift School","custom start",nullptr,0);
+    GfParmSetStr(params,"Drift School","start",static_cast<const char*>(value));
+    schoolRestartAtSavedPoint();
+}
+static bool schoolOnPad()
+{
+    const auto* track = LmRaceEngine().outData()->track;
+    return track && track->internalname && std::strcmp(track->internalname,"school-skidpad")==0;
+}
+static void schoolResetSpawn(void*)
+{
+    schoolRestartAtSavedPoint();
+}
+static void schoolSaveSpawn(void*)
+{
+    if (!schoolOnPad()) { schoolNotice("Save reset point is available on Skid Pad."); return; }
+    const auto* car = schoolLogPlayer();
+    if (!car) return;
+    auto* params = LmRaceEngine().outData()->params;
+    GfParmSetNum(params,"Drift School","start x",nullptr,car->_pos_X);
+    GfParmSetNum(params,"Drift School","start y",nullptr,car->_pos_Y);
+    GfParmSetNum(params,"Drift School","start yaw",nullptr,car->_yaw);
+    GfParmSetNum(params,"Drift School","custom start",nullptr,1);
+    schoolNotice("Reset point saved.");
+}
+static void schoolPauseEnd(void*)
+{
+    schoolPanelOpen = false;
+    GfuiApp().eventLoop().setRecomputeCB(nullptr,nullptr);
+    GfuiScreenActivate(rmScreenHandle);
+    rmStateStop(nullptr);
+}
+static void schoolPauseOpen(void*)
+{
+    if (!schoolPauseScreen) {
+        schoolPauseScreen = GfuiScreenCreate();
+        GfuiLabelCreate(schoolPauseScreen,"Paused",GFUI_FONT_LARGE_C,50,410,500,GFUI_ALIGN_HL,40);
+        const auto button = [](const char* label, int x, int y, tfuiCallback callback, void* data) {
+            return GfuiButtonCreate(schoolPauseScreen,label,GFUI_FONT_MEDIUM_C,
+                x,y,250,GFUI_ALIGN_HL,GFUI_MOUSE_UP,data,callback,nullptr,nullptr,nullptr);
+        };
+        button("Resume",50,358,schoolPauseResume,nullptr);
+        button("Controls",330,358,schoolPauseControls,nullptr);
+        static char donut[]="donut", eight[]="figure-eight", manji[]="manji";
+        static char left[]="corner-left", right[]="corner-right";
+        schoolTravelButtons = {button("Donut",50,285,schoolTravel,donut),
+            button("Figure 8",330,285,schoolTravel,eight),button("Manji",50,231,schoolTravel,manji),
+            button("Corner Left",330,231,schoolTravel,left),button("Corner Right",50,177,schoolTravel,right)};
+        button("Race options / quit",50,67,schoolPauseEnd,nullptr);
+        GfuiAddKey(schoolPauseScreen,GFUIK_ESCAPE,"Resume",nullptr,schoolPauseResume,nullptr);
+    }
+    schoolPanelOpen = true;
+    schoolHornHeld = false;
+    LmRaceEngine().stop();
+    if (LegacyMenu::self().soundEngine()) LegacyMenu::self().soundEngine()->mute(true);
+    for (int id : schoolTravelButtons)
+        GfuiVisibilitySet(schoolPauseScreen,id,schoolOnPad()?GFUI_VISIBLE:GFUI_INVISIBLE);
+    schoolPauseHeld = schoolActionDown(3);
+    GfuiScreenActivate(schoolPauseScreen);
+    GfuiApp().eventLoop().setRecomputeCB(schoolPauseIdle,nullptr);
+    GfuiApp().eventLoop().setRedisplayCB(schoolBindingsDraw);
+    GfuiMouseShow();
+}
 static void
 rmStateExit(void *)
 {
@@ -723,7 +824,7 @@ rmAddKeys()
     GfuiAddKey(rmScreenHandle, '.', "Restore real time", NULL, rmTimeRestore, NULL);
 
     GfuiAddKey(rmScreenHandle, 'p', "Pause Race",        (void*)0, rmRacePause, NULL);
-    GfuiAddKey(rmScreenHandle, GFUIK_ESCAPE,  "Stop current race", NULL, rmStateStop, NULL);
+    GfuiAddKey(rmScreenHandle, GFUIK_ESCAPE,  "Pause menu", NULL, schoolPauseOpen, NULL);
     GfuiAddKey(rmScreenHandle, 'q', GFUIM_ALT, "Quit (without saving)", NULL, rmStateExit, NULL);
     GfuiAddKey(rmScreenHandle, ' ', "Skip pre-start",    (void*)0, rmSkipPreStart, NULL);
 

@@ -15,10 +15,15 @@ def apply(root):
         {"donut", 800, 181, 0},
         {"figure-eight", 972.5, 182, 0},
         {"manji", 560, 325, 0},
-        {"corner-left", 747, 110, 3.141592653589793},
-        {"corner-right", 783, 110, 0},
+        {"corner-left", 661.5, 74, 0},
+        {"corner-right", 661.5, 102, 0},
       };
-      for (const auto& target : starts) {
+      if (GfParmGetNum(ReInfo->params, "Drift School", "custom start", nullptr, 0) > 0) {
+        car->_pos_X = GfParmGetNum(ReInfo->params, "Drift School", "start x", nullptr, 800);
+        car->_pos_Y = GfParmGetNum(ReInfo->params, "Drift School", "start y", nullptr, 200);
+        car->_yaw = GfParmGetNum(ReInfo->params, "Drift School", "start yaw", nullptr, 0);
+        RtTrackGlobal2Local(curseg, car->_pos_X, car->_pos_Y, &car->_trkPos, TR_LPOS_MAIN);
+      } else for (const auto& target : starts) {
         if (std::strcmp(start, target.id) != 0) continue;
         RtTrackGlobal2Local(curseg, target.x, target.y, &car->_trkPos, TR_LPOS_MAIN);
         car->_pos_X = target.x;

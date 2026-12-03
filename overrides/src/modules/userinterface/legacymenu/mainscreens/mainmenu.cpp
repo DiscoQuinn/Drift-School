@@ -166,6 +166,7 @@ static void drive(void* start) {
     // Keep lesson identity independent of the track for future scenario tools.
     GfParmSetStr(h,"Drift School","lesson",lesson.id.c_str());
     GfParmSetStr(h,"Drift School","scenario",lesson.scenario.c_str());
+    GfParmSetNum(h,"Drift School","custom start",nullptr,0);
     GfParmSetStr(h,"Drift School","start",start ? static_cast<const char*>(start) : "");
     GfParmWriteFile(manager->getDescriptorFileName(),h,"Practice");
     // Refresh cached session/track metadata after altering the descriptor.

@@ -576,7 +576,13 @@ static void refresh(void* screen)
         for (unsigned i=0; i<labels.size(); ++i) {
             const bool visible = shownNote && !lesson.report[i].empty();
             if (visible) {
-                GfuiLabelSetText(screen, labels[i], lesson.report[i].c_str());
+                const std::string& raw = lesson.report[i];
+                const bool phase = raw.compare(0,6,"Setup:") == 0 ||
+                    raw.compare(0,11,"Initiation:") == 0 || raw.compare(0,8,"Control:") == 0 ||
+                    raw.compare(0,4,"Exit") == 0;
+                const std::string formatted = phase || i >= 9 ? "- "+raw :
+                    i > 0 && i < 8 ? "    "+raw : raw;
+                GfuiLabelSetText(screen, labels[i], formatted.c_str());
                 if (i == 8) {
                     static const float gold[] = {1.f,.83f,.30f,1.f};
                     static const float neutral[] = {.93f,.96f,1.f,1.f};

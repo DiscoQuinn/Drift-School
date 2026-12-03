@@ -124,40 +124,34 @@ def generate(root):
             if not dashed or i % 4 < 2:
                 stripe(*a, *b, width, mat, height)
 
-    for cx, side in ((690, -1), (840, 1)):
-        for radius, gear in ((14, '1ST'), (28, '2ND'), (42, '3RD')):
-            def world(x, y):
-                return cx + side*x, 96-y
+    # One U per gear, driven in either direction from its two approaches.
+    for radius, gear, runup in ((14, '1ST', 18.5), (28, '2ND', 37), (42, '3RD', 55.5)):
+        def corner_path(r, grip=False):
+            points = [(690-runup, 88-r)]
+            for degrees in range(0, 181, 4):
+                angle = math.radians(degrees)
+                offset = 3.2*math.cos(2*angle) if grip else 0
+                center_radius = r+offset-(3.2 if grip else 0)
+                points.append((690+center_radius*math.sin(angle), 88-center_radius*math.cos(angle)))
+            return points + [(690-runup, 88+r)]
 
-            def corner_path(r):
-                return [world(-37, -r)] + [
-                    world(r*math.sin(math.radians(a)), -r*math.cos(math.radians(a)))
-                    for a in range(0, 91, 2)] + [world(r, 30)]
-
-            inner, outer = corner_path(radius-4.5), corner_path(radius+4.5)
-            for i in range(len(inner)-1):
-                material = 5 if i == 0 else 8 if i == 46 else 6 if i <= 9 else 7
-                face([point(*p, .018) for p in
-                      (inner[i], inner[i+1], outer[i+1], outer[i])], material)
-            for edge in (inner, outer):
-                station_line(edge, .20, 1)
-                cone(*edge[0])
-                cone(*edge[-1])
-            station_line(corner_path(radius), .13, 2)
-            outside, inside = radius+3.2, radius-3.2
-            offset = (outside-inside)/(math.sqrt(2)-1)
-            turn_radius = outside+offset
-            grip = [world(-36, -outside)] + [
-                world(-offset+turn_radius*math.sin(math.radians(a)),
-                      offset-turn_radius*math.cos(math.radians(a)))
-                for a in range(0, 91, 2)] + [world(outside, 28)]
-            station_line(grip, .18, 9)
-            flick = [world(-31+33*t, -radius-2.7*math.sin(math.pi*t)**2+1.9*t**4)
+        inner, outer = corner_path(radius-4.5), corner_path(radius+4.5)
+        for i in range(len(inner)-1):
+            material = 5 if i in (0,46) else 6 if i <= 4 or i >= 42 else 7
+            face([point(*p, .018) for p in (inner[i], inner[i+1], outer[i+1], outer[i])], material)
+        for edge in (inner, outer):
+            station_line(edge, .20, 1)
+            cone(*edge[0])
+            cone(*edge[-1])
+        station_line(corner_path(radius), .13, 2)
+        station_line(corner_path(radius+3.2, grip=True), .18, 9)
+        for side in (-1,1):
+            flick = [(690+min(runup-1,31)*(t-1),
+                      88+side*(radius+2.7*math.sin(math.pi*t)**2-1.9*t**4))
                      for t in (i/32 for i in range(33))]
             station_line(flick, .17, 10, .055, dashed=True)
-            label(gear, min(cx-37*side-2, cx-37*side+2), 96+radius-2)
-
-    label('FULL CORNER', 754, 146)
+            label(gear, 690-runup-7, 88+side*radius-1)
+    label('FULL CORNER', 690, 141)
     manji_y = 325
     label('MANJI 2ND', 584, 337)
     for i in range(9):
@@ -171,6 +165,7 @@ def generate(root):
     manji_line = [(x, manji_y+5*math.cos((x-600)*math.pi/22)
                    * max(0, min(1, (x-580)/12, (796-x)/12)))
                   for x in range(580, 797)]
+    stripe(580, manji_y, 796, manji_y, .25, 2)
     station_line(manji_line, .18, 9)
     # Reuse upstream Jarama asphalt unchanged, with source attribution.
     source=Path(root)/'speed-dreams-data/data/tracks/circuit/jarama'
