@@ -98,7 +98,16 @@ static void schoolPadsUpdate(){
 static bool schoolActionDown(int a){
     const auto& b=schoolActions[a];int count=0;const Uint8* keys=SDL_GetKeyboardState(&count);
     bool down=b.key>0&&b.key<count&&keys[b.key];
-    for(const auto& p:schoolPads){int n=schoolRawButton(p,a);if(n>=0&&n<SDL_JoystickNumButtons(p.joystick))down=down||SDL_JoystickGetButton(p.joystick,n);}
+    for (const auto& p : schoolPads) {
+        if (!b.raw && p.controller) {
+            down = down || SDL_GameControllerGetButton(p.controller,
+                static_cast<SDL_GameControllerButton>(b.button));
+        } else {
+            const int n = schoolRawButton(p,a);
+            if (n >= 0 && n < SDL_JoystickNumButtons(p.joystick))
+                down = down || SDL_JoystickGetButton(p.joystick,n);
+        }
+    }
     return down;
 }
 static void schoolActionSave(){
