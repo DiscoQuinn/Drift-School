@@ -158,6 +158,43 @@ static void schoolBindingsRefresh(){
 }
 static void schoolBindingBegin(void* code){schoolDrivingKeyCapture=-1;schoolBindingCapture=static_cast<int>(reinterpret_cast<size_t>(code));schoolBindingArmed=false;GfuiLabelSetText(schoolBindingsScreen,schoolBindingStatus,schoolBindingCapture%2?"Release buttons, then press the desired controller button":"Release keys, then press the desired keyboard key");}
 static void schoolBindingsReturn(void*){schoolBindingCapture=-1;schoolHornHeld=false;for(int a=0;a<schoolActionCount;++a)schoolActionPrevious[a]=schoolActionDown(a);GfuiScreenActivate(schoolLogScreen);}
+static void schoolMenuNavigate(bool capture = false)
+{
+    static bool previous[4] = {};
+    const SDL_GameControllerButton buttons[] = {SDL_CONTROLLER_BUTTON_DPAD_UP,
+        SDL_CONTROLLER_BUTTON_DPAD_DOWN, SDL_CONTROLLER_BUTTON_A, SDL_CONTROLLER_BUTTON_B};
+    const SDL_Keycode keys[] = {SDLK_UP,SDLK_DOWN,SDLK_RETURN,SDLK_ESCAPE};
+    SDL_JoystickUpdate();
+    schoolPadsUpdate();
+    for (unsigned i=0; i<4; ++i) {
+        bool held = false;
+        for (const auto& pad : schoolPads)
+            if (pad.controller && SDL_GameControllerGetButton(pad.controller,buttons[i])) held = true;
+        const bool pressed = held && !previous[i];
+        previous[i] = held;
+        if (!pressed || capture) continue;
+        SDL_Event event = {};
+        event.type = SDL_KEYDOWN;
+        event.key.state = SDL_PRESSED;
+        event.key.keysym.sym = keys[i];
+        event.key.keysym.scancode = SDL_GetScancodeFromKey(keys[i]);
+        SDL_PushEvent(&event);
+        event.type = SDL_KEYUP;
+        event.key.state = SDL_RELEASED;
+        SDL_PushEvent(&event);
+    }
+}
+static void schoolMenuIdle(unsigned,void*)
+{
+    schoolMenuNavigate();
+    GfuiApp().eventLoop().postRedisplay();
+}
+void SchoolMainMenuNavigation(void*)
+{
+    SDL_InitSubSystem(SDL_INIT_GAMECONTROLLER);
+    schoolMenuNavigate(true);
+    GfuiApp().eventLoop().setRecomputeCB(schoolMenuIdle,nullptr);
+}
 static void schoolBindingsDraw(){GfuiRedraw();GfuiSwapBuffers();}
 static void schoolBindingsIdle(unsigned,void*){
     SDL_JoystickUpdate();

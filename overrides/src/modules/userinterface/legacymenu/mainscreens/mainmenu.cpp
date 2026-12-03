@@ -35,6 +35,7 @@
 #include "optionsmenu.h"
 #include "exitmenu.h"
 
+void SchoolMainMenuNavigation(void*);
 static void* MenuHandle = nullptr;
 static int lessonCombo = -1, statusLabel = -1;
 struct SchoolLesson { std::string id, title, track, category, scenario; };
@@ -178,7 +179,7 @@ void* MainMenuInit(bool) {
     if(MenuHandle)return MenuHandle;
     // Track metadata needs an initialized loader before lesson discovery.
     LmRaceEngine().reset();
-    MenuHandle=GfuiScreenCreate(bg);
+    MenuHandle=GfuiScreenCreate(bg,nullptr,SchoolMainMenuNavigation);
     RmRaceSelectMenuHandle=MenuHandle;
     label(MenuHandle,"DRIFT SCHOOL",40,420,GFUI_FONT_BIG_C);
     label(MenuHandle,"Car",40,350);
@@ -210,7 +211,6 @@ void* MainMenuInit(bool) {
     button(MenuHandle,"Quit",480,25,120,nullptr,quit);
     statusLabel=GfuiLabelCreate(MenuHandle,"Choose a lesson and drive.",GFUI_FONT_MEDIUM_C,40,70,560,GFUI_ALIGN_HL,160,text);
     GfuiMenuDefaultKeysAdd(MenuHandle);
-    GfuiAddKey(MenuHandle,GFUIK_RETURN,"Drive",nullptr,drive,nullptr);
     GfuiAddKey(MenuHandle,GFUIK_ESCAPE,"Quit",nullptr,quit,nullptr);
     return MenuHandle;
 }

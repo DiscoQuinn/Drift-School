@@ -700,6 +700,7 @@ static void schoolPauseResume(void*)
 }
 static void schoolPauseIdle(unsigned, void*)
 {
+    schoolMenuNavigate();
     SDL_JoystickUpdate();
     const bool down = schoolActionDown(3);
     const bool pressed = down && !schoolPauseHeld;
@@ -773,6 +774,7 @@ static void schoolPauseOpen(void*)
             button("Figure 8",330,285,schoolTravel,eight),button("Manji",50,231,schoolTravel,manji),
             button("Corner Left",330,231,schoolTravel,left),button("Corner Right",50,177,schoolTravel,right)};
         button("Race options / quit",50,67,schoolPauseEnd,nullptr);
+        GfuiMenuDefaultKeysAdd(schoolPauseScreen);
         GfuiAddKey(schoolPauseScreen,GFUIK_ESCAPE,"Resume",nullptr,schoolPauseResume,nullptr);
     }
     schoolPanelOpen = true;
@@ -782,6 +784,7 @@ static void schoolPauseOpen(void*)
     for (int id : schoolTravelButtons)
         GfuiVisibilitySet(schoolPauseScreen,id,schoolOnPad()?GFUI_VISIBLE:GFUI_INVISIBLE);
     schoolPauseHeld = schoolActionDown(3);
+    schoolMenuNavigate(true);
     GfuiScreenActivate(schoolPauseScreen);
     GfuiApp().eventLoop().setRecomputeCB(schoolPauseIdle,nullptr);
     GfuiApp().eventLoop().setRedisplayCB(schoolBindingsDraw);

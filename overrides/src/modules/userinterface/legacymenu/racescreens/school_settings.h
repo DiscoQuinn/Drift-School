@@ -172,6 +172,7 @@ static void refreshActionCells(){
 }
 static void controlsIdle(unsigned,void*){
     const int old=schoolBindingCapture;
+    schoolMenuNavigate(old>=0 || schoolDrivingKeyCapture>=0);
     schoolBindingsIdle(0,nullptr);
     schoolDrivingKeysIdle(0,nullptr);
     if(old>=0 && schoolBindingCapture<0)refreshActionCells();
@@ -196,11 +197,12 @@ static void open(Page page){
     displayRows();
     GfuiScreenActivate(screen[page]);
     if(page==Tools)schoolLogRefresh();
+    schoolMenuNavigate(true);
     if(page==Controls){
         schoolRefreshDrivingKeys();refreshActionCells();refreshControllerCells();
         GfuiApp().eventLoop().setRecomputeCB(controlsIdle,nullptr);
         GfuiApp().eventLoop().setRedisplayCB(schoolBindingsDraw);
-    } else GfuiApp().eventLoop().setRecomputeCB(nullptr,nullptr);
+    } else GfuiApp().eventLoop().setRecomputeCB(schoolMenuIdle,nullptr);
 }
 static void create(){
     if(screen[Controls])return;
@@ -214,6 +216,7 @@ static void create(){
             if(t==k)GfuiEnable(screen[k],id,GFUI_DISABLE);
         }
         footer[k]=button(page,"Back",28,27,160,back,nullptr,"Return to the previous screen.");
+        GfuiMenuDefaultKeysAdd(screen[k]);
         GfuiAddKey(screen[k],GFUIK_ESCAPE,"Back",nullptr,back,nullptr);
     }
     schoolDrivingKeysScreen=schoolBindingsScreen=screen[Controls];
