@@ -79,7 +79,7 @@ struct Lesson {
             "figure-eight-"+std::to_string(figureGear) : !figure ?
             "donut-"+std::to_string(ring)+"-"+(lapDirection == 0 && angle < 0 ? "cw" : direction) : "";
         if (!progressKey.empty()) retain(progressKey,score,clean,recording);
-        const int grade = std::max(0,std::min(clean ? 10 : 7,int((score+5)/10)));
+        const int grade = spun ? 0 : std::max(0,std::min(clean ? 10 : 7,int((score+5)/10)));
         report[9] = frontTime > .3 ?
             (frontMiss > frontTime*.5 ? "Front tires: Aimed away from the next bit of arc for much of the run." :
              frontMiss > frontTime*.2 ? "Front tires: Wandering off the arc in spots. Look a little farther ahead." :

@@ -283,7 +283,7 @@ struct Lesson {
                 out[5] = "Your drift angle wavered. Aim for one steady angle and make smaller corrections.";
             const bool pass = !wobbly && complete && cleanExit && arcs >= 7 && curveTime > 0 &&
                               slideTime/curveTime >= .65 && wrongGearTime <= .25 && offLineTime <= .25;
-            const int score = pass ? (arcs == 9 && slideTime/curveTime >= .85 ? 10 : 8) :
+            const int score = spin ? 0 : pass ? (arcs == 9 && slideTime/curveTime >= .85 ? 10 : 8) :
                 std::min(7,arcs*5/9+int(complete)+int(cleanExit));
             out[8] = schoolScores::verdict(score,"corner-"+std::to_string(gear)+
                                           (direction < 0 ? "-left" : "-right"));
@@ -329,12 +329,13 @@ struct Lesson {
         out[4] = "Control: "+std::to_string(similar)+"/9 similar waves; "+
                  std::to_string(regular)+"/8 switches near the cone midpoints.";
         if (coneHit) out[10] = "A blue cone was hit. Give each one enough room for the whole car.";
-        const bool consistent = similar >= 7 && regular >= 6;
+        const double timingPenalty = .75*(8-regular);
+        const bool consistent = similar >= 7 && timingPenalty <= 2.25;
         const bool pass = consistent && !coneHit && complete && cleanExit && firstSlideAt <= 600 &&
                           linkedCones >= 7 && !missedCone && !lostLink &&
                           offLineTime <= .25 && wrongGearTime <= .25;
-        const int score = pass ? (similar == 9 && regular == 8 && linkedCones == 9 ? 10 : 8) :
-            std::min(7,(similar+regular)*6/17+int(complete)+int(cleanExit));
+        const int score = spin ? 0 : pass ? 8+int(similar == 9)+int(timingPenalty <= .75 && linkedCones == 9) :
+            std::min(7,int((similar+.75*regular)*6/15)+int(complete)+int(cleanExit));
         out[8] = schoolScores::verdict(score,"manji");
         return true;
     }

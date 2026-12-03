@@ -145,19 +145,16 @@ def generate(root):
             cone(*edge[0])
             cone(*edge[-1])
         station_line(corner_path(radius), .13, 2)
-        # Each direction gets an outside entry, late apex and opening exit.
-        for apex, material in ((104, 9), (76, 12)):
-            margin = half_width-1.25
-            outside = radius+margin
-            guide = [(690-runup, 88-outside)]
-            for degrees in range(0,181,4):
-                ramp = degrees/apex if degrees <= apex else (180-degrees)/(180-apex)
-                blend = ramp*ramp*ramp*(10+ramp*(-15+6*ramp))
-                r = outside-2*margin*blend
-                angle = math.radians(degrees)
-                guide.append((690+r*math.sin(angle),88-r*math.cos(angle)))
-            guide.append((690-runup,88+outside))
-            station_line(guide,.14,material,.048,dashed=(material==12))
+        # A shared ellipse meets both straights tangentially and clips the
+        # inside at 90 degrees, so it reads the same in either direction.
+        margin = half_width-1.25
+        outside, inside = radius+margin, radius-margin
+        guide = [(690-runup,88-outside)]
+        for degrees in range(0,181,4):
+            angle = math.radians(degrees)
+            guide.append((690+inside*math.sin(angle),88-outside*math.cos(angle)))
+        guide.append((690-runup,88+outside))
+        station_line(guide,.18,9,.048)
         for side in (-1,1):
             flick = [(690+min(runup-1,31)*(t-1),
                       88+side*(radius+2.7*math.sin(math.pi*t)**2-1.9*t**4))
@@ -185,7 +182,7 @@ def generate(root):
     shutil.copy2(source/'tr-road1.png',dest/'road-asphalt.png')
     shutil.copy2(source/'README.txt',dest/'ASPHALT-SOURCE.txt')
     lines=['AC3Db','MATERIAL "asphalt" rgb 1 1 1 amb 0.7 0.7 0.7 emis 0 0 0 spec 0 0 0 shi 0 trans 0','MATERIAL "paint" rgb 0.9 0.9 0.75 amb 0.5 0.5 0.5 emis 0 0 0 spec 0 0 0 shi 0 trans 0','MATERIAL "yellow" rgb 1 0.78 0.02 amb 0.55 0.42 0.01 emis 0 0 0 spec 0 0 0 shi 0 trans 0','MATERIAL "cone orange" rgb 1 0.25 0.03 amb 0.55 0.14 0.01 emis 0 0 0 spec 0 0 0 shi 0 trans 0','MATERIAL "cone base" rgb 0.12 0.12 0.12 amb 0.1 0.1 0.1 emis 0 0 0 spec 0 0 0 shi 0 trans 0','OBJECT world','kids 5']
-    station_materials = [["corner-setup",".18 .31 .44"],["corner-initiation",".69 .37 .12"],["corner-control",".18 .39 .32"],["corner-exit",".36 .27 .46"],["guide-grip",".49 .73 .78"],["guide-flick",".77 .43 .62"],["solid-cone-blue",".10 .37 .95"],["guide-return",".50 .76 .89"]]
+    station_materials = [["corner-setup",".18 .31 .44"],["corner-initiation",".69 .37 .12"],["corner-control",".18 .39 .32"],["corner-exit",".36 .27 .46"],["guide-grip",".49 .73 .78"],["guide-flick",".77 .43 .62"],["solid-cone-blue",".10 .37 .95"]]
     materials = ('asphalt', 'paint', 'yellow-training-lines', 'orange-training-cones',
                  'dark-cone-bases') + tuple(name for name, _ in station_materials)
     lines = lines[:-2] + [
