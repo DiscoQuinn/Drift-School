@@ -30,6 +30,8 @@ struct Lesson {
     double transitionAt = -10;
     bool previousHandbrake = false, slidePastFinish = false;
     std::string entryStyle, spinHint;
+    double cornerGripTime = 0, cornerOverAngleTime = 0;
+    bool cornerLostDrift = false, cornerOverRotated = false;
     bool spin = false, complete = false, cleanExit = false;
     bool missedCone = false, lostLink = false;
     int cones = 0, linkedCones = 0, lastSide = 0, lastDriftSide = 0;
@@ -153,6 +155,14 @@ struct Lesson {
                 curveTime += dt;
                 const bool inside = std::abs(pathError) <= halfWidth;
                 if (!inside) offLineTime += dt;
+                if (std::abs(slip) > 1.2 && hadSlide) cornerOverAngleTime += dt;
+                else cornerOverAngleTime = 0;
+                if (cornerOverAngleTime >= .12) cornerOverRotated = true;
+                // Leave the final ten degrees for a deliberate unwind.
+                if (slideTime > .15 && theta < 170*pi/180) {
+                    cornerGripTime = sliding ? 0 : cornerGripTime+dt;
+                    if (cornerGripTime >= .30) cornerLostDrift = true;
+                }
                 if (pathError > widest) {
                     widest = pathError;
                     const double targetHeading = -direction*theta;
@@ -262,7 +272,9 @@ struct Lesson {
                      "Initiation: The rear stepped out around turn-in.";
             out[3] = entryStyle;
             out[4] = spin ? "Control: You spun out. Work on catching the rear sooner." :
+                     cornerOverRotated ? "Control: The car rotated past a recoverable drift angle." :
                      offLineTime > .25 ? "Control: You left the marked lane. Use the white edges as a reference." :
+                     cornerLostDrift ? "Control: The slide stopped before the exit. Keep the rear moving through the arc." :
                      arcs >= 7 ? "Control: You held the slide through most of the corner." :
                      "Control: Hold the slide longer through the green section.";
             out[6] = !complete ? "Exit: You did not reach this lane's exit gate." :
@@ -281,9 +293,10 @@ struct Lesson {
             const bool wobbly = slideTime > .5 && slideVariation/slideTime > .55;
             if (wobbly && !spin)
                 out[5] = "Your drift angle wavered. Aim for one steady angle and make smaller corrections.";
-            const bool pass = !wobbly && complete && cleanExit && arcs >= 7 && curveTime > 0 &&
+            const bool zero = spin || cornerOverRotated || cornerLostDrift || offLineTime > .25;
+            const bool pass = !zero && !wobbly && complete && cleanExit && arcs >= 7 && curveTime > 0 &&
                               slideTime/curveTime >= .65 && wrongGearTime <= .25 && offLineTime <= .25;
-            const int score = spin ? 0 : pass ? (arcs == 9 && slideTime/curveTime >= .85 ? 10 : 8) :
+            const int score = zero ? 0 : pass ? (arcs == 9 && slideTime/curveTime >= .85 ? 10 : 8) :
                 std::min(7,arcs*5/9+int(complete)+int(cleanExit));
             out[8] = schoolScores::verdict(score,"corner-"+std::to_string(gear)+
                                           (direction < 0 ? "-left" : "-right"));
