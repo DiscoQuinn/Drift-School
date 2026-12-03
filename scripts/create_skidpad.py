@@ -54,8 +54,8 @@ def generate(root):
               point(x1-dx, y1-dy, height), point(x1+dx, y1+dy, height)], mat)
 
     def ring(x, y, radius):
-        for i in range(360):
-            a, b = i*math.tau/360, (i+1)*math.tau/360
+        for i in range(144):
+            a, b = i*math.tau/144, (i+1)*math.tau/144
             face([point(x+r*math.cos(t), y+r*math.sin(t), .015)
                   for r, t in [(radius-.15,a),(radius+.15,a),(radius+.15,b),(radius-.15,b)]], 1)
 
@@ -132,11 +132,11 @@ def generate(root):
             def corner_path(r):
                 return [world(-37, -r)] + [
                     world(r*math.sin(math.radians(a)), -r*math.cos(math.radians(a)))
-                    for a in range(91)] + [world(r, 30)]
+                    for a in range(0, 91, 2)] + [world(r, 30)]
 
             inner, outer = corner_path(radius-4.5), corner_path(radius+4.5)
             for i in range(len(inner)-1):
-                material = 5 if i == 0 else 8 if i == 91 else 6 if i <= 18 else 7
+                material = 5 if i == 0 else 8 if i == 46 else 6 if i <= 9 else 7
                 face([point(*p, .018) for p in
                       (inner[i], inner[i+1], outer[i+1], outer[i])], material)
             for edge in (inner, outer):
@@ -150,10 +150,10 @@ def generate(root):
             grip = [world(-36, -outside)] + [
                 world(-offset+turn_radius*math.sin(math.radians(a)),
                       offset-turn_radius*math.cos(math.radians(a)))
-                for a in range(91)] + [world(outside, 28)]
+                for a in range(0, 91, 2)] + [world(outside, 28)]
             station_line(grip, .18, 9)
             flick = [world(-31+33*t, -radius-2.7*math.sin(math.pi*t)**2+1.9*t**4)
-                     for t in (i/64 for i in range(65))]
+                     for t in (i/32 for i in range(33))]
             station_line(flick, .17, 10, .055, dashed=True)
             label(gear, min(cx-37*side-2, cx-37*side+2), 120+radius-2)
 
@@ -178,23 +178,40 @@ def generate(root):
     shutil.copy2(source/'README.txt',dest/'ASPHALT-SOURCE.txt')
     lines=['AC3Db','MATERIAL "asphalt" rgb 1 1 1 amb 0.7 0.7 0.7 emis 0 0 0 spec 0 0 0 shi 0 trans 0','MATERIAL "paint" rgb 0.9 0.9 0.75 amb 0.5 0.5 0.5 emis 0 0 0 spec 0 0 0 shi 0 trans 0','MATERIAL "yellow" rgb 1 0.78 0.02 amb 0.55 0.42 0.01 emis 0 0 0 spec 0 0 0 shi 0 trans 0','MATERIAL "cone orange" rgb 1 0.25 0.03 amb 0.55 0.14 0.01 emis 0 0 0 spec 0 0 0 shi 0 trans 0','MATERIAL "cone base" rgb 0.12 0.12 0.12 amb 0.1 0.1 0.1 emis 0 0 0 spec 0 0 0 shi 0 trans 0','OBJECT world','kids 5']
     station_materials = [["corner-setup",".18 .31 .44"],["corner-initiation",".69 .37 .12"],["corner-control",".18 .39 .32"],["corner-exit",".36 .27 .46"],["guide-grip",".49 .73 .78"],["guide-flick",".77 .43 .62"]]
-    lines[-1] = 'kids 11'
-    lines[-2:-2] = [f'MATERIAL "{name}" rgb {rgb} amb {rgb} emis 0 0 0 spec 0 0 0 shi 0 trans 0'
-                    for name, rgb in station_materials]
-    for mat,name in enumerate(('asphalt','paint','yellow-training-lines','orange-training-cones','dark-cone-bases') + tuple(name for name, _ in station_materials)):
-        selected=[refs for material,refs in faces if material==mat]
-        used=[v for refs in selected for v in refs]
-        mapped={v:i for i,v in enumerate(used)}
-        lines+=['OBJECT poly',f'name "{name}"']
-        if mat==0:lines+=['texture "road-asphalt.png"']
-        lines+=[f'numvert {len(used)}']+['%.6f %.6f %.6f'%vertices[v] for v in used]
-        lines+=[f'numsurf {len(selected)}']
+    materials = ('asphalt', 'paint', 'yellow-training-lines', 'orange-training-cones',
+                 'dark-cone-bases') + tuple(name for name, _ in station_materials)
+    lines = lines[:-2] + [
+        f'MATERIAL "{name}" rgb {rgb} amb {rgb} emis 0 0 0 spec 0 0 0 shi 0 trans 0'
+        for name, rgb in station_materials
+    ]
+    meshes = []
+    for mat, name in enumerate(materials):
+        selected = [refs for material, refs in faces if material == mat]
+        for start in range(0, len(selected), 128):
+            meshes.append((mat, f'{name}-{start//128 + 1}', selected[start:start+128]))
+
+    lines += ['OBJECT world', f'kids {len(meshes)}']
+    total_indices = 0
+    for mat, name, selected in meshes:
+        # Small independently indexed meshes keep the legacy graphics loader
+        # from accumulating a large vertex or triangle index array in one leaf.
+        coords = {v: tuple(round(axis, 6) for axis in vertices[v])
+                  for refs in selected for v in refs}
+        points = list(dict.fromkeys(coords.values()))
+        mapped = {point: i for i, point in enumerate(points)}
+        total_indices += sum(3*(len(refs)-2) for refs in selected)
+        lines += ['OBJECT poly', f'name "{name}"']
+        if mat == 0:
+            lines += ['texture "road-asphalt.png"']
+        lines += [f'numvert {len(points)}'] + ['%.6f %.6f %.6f' % point for point in points]
+        lines += [f'numsurf {len(selected)}']
         for refs in selected:
-            lines+=['SURF 0x20',f'mat {mat}',f'refs {len(refs)}']
-            # Four-meter world-space repetition gives visible aggregate motion;
-            # the continuous UV frame prevents stretching over the huge plane.
-            lines += [f'{mapped[v]} {vertices[v][0]/4:.6f} {-vertices[v][2]/4:.6f}' for v in refs]
-        lines+=['kids 0']
+            lines += ['SURF 0x20', f'mat {mat}', f'refs {len(refs)}']
+            lines += [f'{mapped[coords[v]]} {vertices[v][0]/4:.6f} {-vertices[v][2]/4:.6f}'
+                      for v in refs]
+        lines += ['kids 0']
+    if total_indices >= 32768:
+        raise ValueError(f'Skid Pad exceeds the 16-bit signed triangle-index budget: {total_indices}')
     (dest/'school-skidpad.ac').write_text('\n'.join(lines)+'\n')
     (dest/'CMakeLists.txt').write_text('install(FILES school-skidpad.xml school-skidpad.ac road-asphalt.png ASPHALT-SOURCE.txt DESTINATION ${datadir}/tracks/circuit/school-skidpad)\n')
     parent=dest.parent/'CMakeLists.txt'
