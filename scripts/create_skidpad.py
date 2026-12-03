@@ -27,7 +27,7 @@ def generate(root):
         for kind in ['Side','Border','Barrier']:
             s=section(main,side+' '+kind);num(s,'width',0,'m');num(s,'height',0,'m');string(s,'surface','school-asphalt')
     segs=section(main,'Track Segments')
-    for name,typ in [('test-straight','str'),('return-left','lft'),('return-straight','str'),('start-left','lft')]:
+    for name,typ in [('school-skidpad-test-straight','str'),('return-left','lft'),('return-straight','str'),('start-left','lft')]:
         s=section(segs,name);string(s,'type',typ);num(s,'z start',0,'m');num(s,'z end',0,'m');num(s,'banking start',0,'deg');num(s,'banking end',0,'deg')
         if typ=='str':num(s,'lg',600,'m')
         else:num(s,'radius',300,'m');num(s,'arc',180,'deg')
@@ -54,8 +54,8 @@ def generate(root):
               point(x1-dx, y1-dy, height), point(x1+dx, y1+dy, height)], mat)
 
     def ring(x, y, radius):
-        for i in range(144):
-            a, b = i*math.tau/144, (i+1)*math.tau/144
+        for i in range(132):
+            a, b = i*math.tau/132, (i+1)*math.tau/132
             face([point(x+r*math.cos(t), y+r*math.sin(t), .015)
                   for r, t in [(radius-.15,a),(radius+.15,a),(radius+.15,b),(radius-.15,b)]], 1)
 
@@ -89,19 +89,20 @@ def generate(root):
                     left = x + i*1.45
                     stripe(left+ax, y+ay*1.6, left+bx, y+by*1.6, .16, 1)
 
-    def cone(x, y):
-        # Graphics model only. No track-object or physics collision entry.
+    def cone(x, y, solid=False):
+        body = 11 if solid else 3
+        # Blue center cones also have physics contact in simuv5.
         face([point(x+dx, y+dy, .035) for dx, dy in
               [(-.27,-.27),(.27,-.27),(.27,.27),(-.27,.27)]], 4)
         for i in range(12):
             a, b = i*math.tau/12, (i+1)*math.tau/12
-            for z0, r0, z1, r1, mat in [(.035,.21,.29,.125,3),
+            for z0, r0, z1, r1, mat in [(.035,.21,.29,.125,body),
                                         (.29,.125,.43,.075,1),
-                                        (.43,.075,.64,.025,3)]:
+                                        (.43,.075,.64,.025,body)]:
                 face([point(x+r*math.cos(t), y+r*math.sin(t), z)
                       for r, t, z in [(r0,a,z0),(r0,b,z0),(r1,b,z1),(r1,a,z1)]], mat)
         face([point(x+.025*math.cos(i*math.tau/12), y+.025*math.sin(i*math.tau/12), .64)
-              for i in range(12)], 3)
+              for i in range(12)], body)
 
     center_y = 200
     donut_x, crossover_x = 800, 985
@@ -125,7 +126,7 @@ def generate(root):
                 stripe(*a, *b, width, mat, height)
 
     # One U per gear, driven in either direction from its two approaches.
-    for radius, gear, runup in ((14, '1ST', 18.5), (28, '2ND', 37), (42, '3RD', 55.5)):
+    for radius, half_width, gear, runup in ((12.6, 4.95, '1ST', 18.5), (28, 4.5, '2ND', 37), (50.4, 4.5, '3RD', 69.375)):
         def corner_path(r, grip=False):
             points = [(690-runup, 88-r)]
             for degrees in range(0, 181, 4):
@@ -135,7 +136,7 @@ def generate(root):
                 points.append((690+center_radius*math.sin(angle), 88-center_radius*math.cos(angle)))
             return points + [(690-runup, 88+r)]
 
-        inner, outer = corner_path(radius-4.5), corner_path(radius+4.5)
+        inner, outer = corner_path(radius-half_width), corner_path(radius+half_width)
         for i in range(len(inner)-1):
             material = 5 if i in (0,46) else 6 if i <= 4 or i >= 42 else 7
             face([point(*p, .018) for p in (inner[i], inner[i+1], outer[i+1], outer[i])], material)
@@ -144,7 +145,19 @@ def generate(root):
             cone(*edge[0])
             cone(*edge[-1])
         station_line(corner_path(radius), .13, 2)
-        station_line(corner_path(radius+3.2, grip=True), .18, 9)
+        # Each direction gets an outside entry, late apex and opening exit.
+        for apex, material in ((104, 9), (76, 12)):
+            margin = half_width-1.25
+            outside = radius+margin
+            guide = [(690-runup, 88-outside)]
+            for degrees in range(0,181,4):
+                ramp = degrees/apex if degrees <= apex else (180-degrees)/(180-apex)
+                blend = ramp*ramp*ramp*(10+ramp*(-15+6*ramp))
+                r = outside-2*margin*blend
+                angle = math.radians(degrees)
+                guide.append((690+r*math.sin(angle),88-r*math.cos(angle)))
+            guide.append((690-runup,88+outside))
+            station_line(guide,.14,material,.048,dashed=(material==12))
         for side in (-1,1):
             flick = [(690+min(runup-1,31)*(t-1),
                       88+side*(radius+2.7*math.sin(math.pi*t)**2-1.9*t**4))
@@ -155,7 +168,7 @@ def generate(root):
     manji_y = 325
     label('MANJI 2ND', 584, 337)
     for i in range(9):
-        cone(600+22*i, manji_y)
+        cone(600+22*i, manji_y, solid=True)
     for x in (580, 796):
         for dy in (-9, 9):
             cone(x, manji_y+dy)
@@ -172,7 +185,7 @@ def generate(root):
     shutil.copy2(source/'tr-road1.png',dest/'road-asphalt.png')
     shutil.copy2(source/'README.txt',dest/'ASPHALT-SOURCE.txt')
     lines=['AC3Db','MATERIAL "asphalt" rgb 1 1 1 amb 0.7 0.7 0.7 emis 0 0 0 spec 0 0 0 shi 0 trans 0','MATERIAL "paint" rgb 0.9 0.9 0.75 amb 0.5 0.5 0.5 emis 0 0 0 spec 0 0 0 shi 0 trans 0','MATERIAL "yellow" rgb 1 0.78 0.02 amb 0.55 0.42 0.01 emis 0 0 0 spec 0 0 0 shi 0 trans 0','MATERIAL "cone orange" rgb 1 0.25 0.03 amb 0.55 0.14 0.01 emis 0 0 0 spec 0 0 0 shi 0 trans 0','MATERIAL "cone base" rgb 0.12 0.12 0.12 amb 0.1 0.1 0.1 emis 0 0 0 spec 0 0 0 shi 0 trans 0','OBJECT world','kids 5']
-    station_materials = [["corner-setup",".18 .31 .44"],["corner-initiation",".69 .37 .12"],["corner-control",".18 .39 .32"],["corner-exit",".36 .27 .46"],["guide-grip",".49 .73 .78"],["guide-flick",".77 .43 .62"]]
+    station_materials = [["corner-setup",".18 .31 .44"],["corner-initiation",".69 .37 .12"],["corner-control",".18 .39 .32"],["corner-exit",".36 .27 .46"],["guide-grip",".49 .73 .78"],["guide-flick",".77 .43 .62"],["solid-cone-blue",".10 .37 .95"],["guide-return",".50 .76 .89"]]
     materials = ('asphalt', 'paint', 'yellow-training-lines', 'orange-training-cones',
                  'dark-cone-bases') + tuple(name for name, _ in station_materials)
     lines = lines[:-2] + [

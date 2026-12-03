@@ -20,6 +20,7 @@
 #include <cstdio>
 
 #include "sim.h"
+#include <school_training.h>
 #include <cstring>
 
 const tdble aMax = 1.0f; /*  */
@@ -769,6 +770,22 @@ SimCarUpdateForces(tCar *car)
             if ( (fabs(desiredF - F.F.x)) < w ) {F.F.x = desiredF;}
             else if ( (desiredF - F.F.x) > 0.0 ) {F.F.x += w;}
             else {F.F.x -= w;}
+        }
+    }
+
+    if (car->trkPos.seg && car->trkPos.seg->name &&
+        std::strcmp(car->trkPos.seg->name,"school-skidpad-test-straight") == 0) {
+        const auto hit = schoolTraining::manjiContact(
+            car->DynGCg.pos.x,car->DynGCg.pos.y,car->DynGCg.pos.az,
+            car->dimension.x*.5,car->dimension.y*.5);
+        if (hit.depth > 0) {
+            const double yaw = car->DynGC.vel.az;
+            const double normalSpeed = (car->DynGC.vel.x-yaw*hit.armY)*hit.nx +
+                                       (car->DynGC.vel.y+yaw*hit.armX)*hit.ny;
+            const double force = std::min(30000.0, 45000*hit.depth+2500*std::max(0.0,-normalSpeed));
+            F.F.x += force*hit.nx;
+            F.F.y += force*hit.ny;
+            F.M.z += force*(hit.armX*hit.ny-hit.armY*hit.nx);
         }
     }
 

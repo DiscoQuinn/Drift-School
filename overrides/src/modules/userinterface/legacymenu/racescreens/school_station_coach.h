@@ -3,13 +3,20 @@
 #include <array>
 #include <cmath>
 #include <string>
+#include <school_training.h>
+#include <school_scores.h>
 
 namespace schoolStation {
 struct Lesson {
     enum class Kind { None, Corner, Manji };
     Kind kind = Kind::None;
     double time = -1, previousX = 0, previousY = 0;
-    double cornerX = 0, radius = 0;
+    double cornerX = 0, radius = 0, halfWidth = 4.5;
+    int manjiDirection = 1;
+    bool coneHit = false;
+    std::array<double,9> amplitudes{};
+    std::array<bool,8> transitions{};
+    double lastSlip = 0, slideVariation = 0, oppositeYawAt = -10, highThrottleAt = -10;
     int direction = 0, gear = 0;
     double firstSlideAt = -1, curveTime = 0, slideTime = 0;
     double offLineTime = 0, wrongGearTime = 0, straightTime = 0;
@@ -34,15 +41,21 @@ struct Lesson {
     void sample(double now, const tCarElt& car)
     {
         constexpr double pi = 3.141592653589793;
-        const double x = car._pos_X, y = car._pos_Y;
+        const double rawX = car._pos_X, y = car._pos_Y;
         const double dt = now-time;
-        const double oldX = previousX, oldY = previousY;
+        const double rawOldX = previousX, oldY = previousY;
         const bool continuous = time >= 0 && dt > 0 && dt <= .25 &&
-                                magnitude(x-oldX,y-oldY) < 20;
-        previousX = x;
+                                magnitude(rawX-rawOldX,y-oldY) < 20;
+        previousX = rawX;
         previousY = y;
         time = now;
         if (!continuous || complete) return;
+        if (kind == Kind::None && rawOldX > 796 && rawX <= 796) {
+            const double atGate = oldY+(y-oldY)*(796-rawOldX)/(rawX-rawOldX);
+            if (std::abs(atGate-325) <= 9) manjiDirection = -1;
+        }
+        const double x = manjiDirection > 0 ? rawX : 1376-rawX;
+        const double oldX = manjiDirection > 0 ? rawOldX : 1376-rawOldX;
         const auto crosses = [&](double gate, int sign) {
             return (oldX-gate)*sign < 0 && (x-gate)*sign >= 0;
         };
@@ -55,14 +68,16 @@ struct Lesson {
                 kind = Kind::Manji;
                 gear = 2;
             } else {
+                manjiDirection = 1;
                 for (int g=1; g<=3; ++g) {
-                    const double gate = 690-18.5*g;
+                    const double gate = 690-schoolTraining::cornerRunup[g-1];
                     if (!crosses(gate,1)) continue;
                     const double offset = gateY(gate)-88;
-                    if (std::abs(std::abs(offset)-14*g) > 4.5) continue;
+                    if (std::abs(std::abs(offset)-schoolTraining::cornerRadius[g-1]) > schoolTraining::cornerHalfWidth[g-1]) continue;
                     kind = Kind::Corner;
                     gear = g;
-                    radius = 14*g;
+                    radius = schoolTraining::cornerRadius[g-1];
+                    halfWidth = schoolTraining::cornerHalfWidth[g-1];
                     direction = offset < 0 ? -1 : 1;
                     cornerX = 690;
                 }
@@ -92,16 +107,26 @@ struct Lesson {
             car._wheelSlipNorm(loadedFront) > frontLimit &&
             std::abs(car._wheelSlipSide(loadedFront)) > .12 && std::abs(frontError) > .22)
             frontPush += dt;
+        if (!hadSlide && kind == Kind::Corner && direction*car._yaw_rate > .18)
+            oppositeYawAt = now;
+        if (car._accelCmd > .5) highThrottleAt = now;
         if (!hadSlide && sliding) {
             if (now-handbrakeAt < .5) entryStyle = "Likely a handbrake entry.";
             else if (now-clutchAt < .45 && rear > 1.5) entryStyle = "Likely a clutch kick.";
             else if (now-brakeAt < .55 && (speed < previousSpeed || rear < -1))
                 entryStyle = "Likely a brake entry.";
             else if (rear > 2 && car._accelCmd > .35) entryStyle = "Likely a power entry.";
+            else if (kind == Kind::Corner && now-oppositeYawAt < 1.2 && direction*car._yaw_rate < -.2)
+                entryStyle = "Likely a Scandinavian flick. You turned away first, then into the corner.";
+            else if (now-highThrottleAt < .65 && car._accelCmd < .18 && speed < previousSpeed)
+                entryStyle = "Likely lift-off oversteer. The rear came around after you lifted.";
             else if (std::abs(car._yaw_rate-previousYawRate) > .35)
                 entryStyle = "Yaw built quickly. This looks like a weight transfer entry.";
             else entryStyle = "The initiation style was unclear from the inputs.";
         }
+        if (kind == Kind::Corner && hadSlide && sliding && x >= cornerX)
+            slideVariation += std::abs(slip-lastSlip);
+        lastSlip = slip;
         previousSpeed = speed;
         previousYawRate = car._yaw_rate;
         if (!spin && hadSlide && speed >= 2 && std::abs(slip) > 1.35 &&
@@ -122,11 +147,11 @@ struct Lesson {
             const double pathError = inArc ? magnitude(u,v)-radius : std::abs(v)-radius;
             if (u < 0 && v >= 0) approachSpeed = speed;
             if (sliding && firstSlideAt < 0)
-                firstSlideAt = inArc ? theta*180/pi : v >= 0 ? u/(18.5*gear) : 180.0;
+                firstSlideAt = inArc ? theta*180/pi : v >= 0 ? u/(schoolTraining::cornerRunup[gear-1]) : 180.0;
             if (sliding && car._gear != gear) wrongGearTime += dt;
             if (inArc) {
                 curveTime += dt;
-                const bool inside = std::abs(pathError) <= 4.5;
+                const bool inside = std::abs(pathError) <= halfWidth;
                 if (!inside) offLineTime += dt;
                 if (pathError > widest) {
                     widest = pathError;
@@ -141,7 +166,7 @@ struct Lesson {
             }
             const double exitGate = cornerX-18.5*gear;
             if (crosses(exitGate,-1)) {
-                if (std::abs(direction*(gateY(exitGate)-88)+radius) <= 4.5) {
+                if (std::abs(direction*(gateY(exitGate)-88)+radius) <= halfWidth) {
                     complete = true;
                     cleanExit = hadSlide && speed >= 2 && std::abs(slip) < .16 && !spin;
                 }
@@ -149,6 +174,9 @@ struct Lesson {
             return;
         }
 
+        if (schoolTraining::manjiContact(rawX,y,car._yaw,car._dimension.x*.5,
+                                         car._dimension.y*.5).depth > 0)
+            coneHit = true;
         const bool inCones = x >= 600 && x <= 776;
         if (inCones && sliding) {
             slideTime += dt;
@@ -169,6 +197,9 @@ struct Lesson {
                 const int side = slip > 0 ? 1 : -1;
                 if (previousSlideSide && side != previousSlideSide) {
                     transitionAt = now;
+                    const int gap = int(std::lround((x-611)/22));
+                    if (gap >= 0 && gap < 8 && std::abs(x-(611+22*gap)) <= 5)
+                        transitions[gap] = true;
                     if (now-centerCrossAt < .65 && timedTransitions < cones) {
                         if (now-centerCrossAt > .25) ++lateTransitions;
                         ++timedTransitions;
@@ -176,7 +207,7 @@ struct Lesson {
                 }
                 previousSlideSide = side;
             }
-            const double frontX = x+1.25*std::cos(car._yaw);
+            const double frontX = x+manjiDirection*1.25*std::cos(car._yaw);
             const double frontY = y+1.25*std::sin(car._yaw);
             if (sliding) {
                 guideError += std::abs(frontY-325-5*std::cos((frontX-600)*pi/22))*dt;
@@ -192,6 +223,7 @@ struct Lesson {
         while (cones < 9 && crosses(600+22*cones,1)) {
             const double offset = gateY(600+22*cones)-325;
             const double amplitude = std::abs(offset);
+            amplitudes[cones] = amplitude;
             amplitudeMin = std::min(amplitudeMin, amplitude);
             amplitudeMax = std::max(amplitudeMax, amplitude);
             const int side = offset > 0 ? 1 : -1;
@@ -237,7 +269,7 @@ struct Lesson {
                      cleanExit ? "Exit: You straightened the car before the exit cones." :
                      "Exit: Settle the car and unwind the steering before the cones.";
             if (frontPush > .3) out[9] = "The loaded front tire scrubbed. Use less steering and break rear grip.";
-            if (widest > 4.5) {
+            if (widest > halfWidth) {
                 if (wideSteerError > .3)
                     out[10] = "When you ran wide, the fronts pointed away from the next part of the arc.";
                 else if (wideThrottle < .23)
@@ -246,9 +278,15 @@ struct Lesson {
                     out[10] = "The fronts were aimed down the arc and you were on gas. Try less entry speed.";
             }
             if (spin) out[11] = spinHint;
-            const bool pass = complete && cleanExit && arcs >= 7 && curveTime > 0 &&
+            const bool wobbly = slideTime > .5 && slideVariation/slideTime > .55;
+            if (wobbly && !spin)
+                out[5] = "Your drift angle wavered. Aim for one steady angle and make smaller corrections.";
+            const bool pass = !wobbly && complete && cleanExit && arcs >= 7 && curveTime > 0 &&
                               slideTime/curveTime >= .65 && wrongGearTime <= .25 && offLineTime <= .25;
-            out[8] = pass ? "PASSED - clean corner" : "Needs improvement";
+            const int score = pass ? (arcs == 9 && slideTime/curveTime >= .85 ? 10 : 8) :
+                std::min(7,arcs*5/9+int(complete)+int(cleanExit));
+            out[8] = schoolScores::verdict(score,"corner-"+std::to_string(gear)+
+                                          (direction < 0 ? "-left" : "-right"));
             return true;
         }
         out[0] = "Manji - second gear";
@@ -281,9 +319,23 @@ struct Lesson {
         else if (lostLink) out[10] = "The car stayed straight between cones. Link the next slide sooner.";
         if (handbrakeUses) out[11] = "Handbrake used mid-run. Try linking the waves with lift and throttle.";
         else if (frontPush > .3) out[11] = "The front tires scrubbed. Use smaller steering inputs and drive the rear.";
-        const bool pass = complete && cleanExit && firstSlideAt <= 600 && linkedCones == 9 && !missedCone &&
-                          !lostLink && offLineTime <= .25 && wrongGearTime <= .25;
-        out[8] = pass ? "PASSED - linked Manji" : "Needs improvement";
+        auto sorted = amplitudes;
+        std::sort(sorted.begin(),sorted.end());
+        const double median = sorted[4];
+        const int similar = std::count_if(amplitudes.begin(),amplitudes.end(),[&](double value){
+            return value >= 1.25 && std::abs(value-median) <= std::max(1.0,median*.25);
+        });
+        const int regular = std::count(transitions.begin(),transitions.end(),true);
+        out[4] = "Control: "+std::to_string(similar)+"/9 similar waves; "+
+                 std::to_string(regular)+"/8 switches near the cone midpoints.";
+        if (coneHit) out[10] = "A blue cone was hit. Give each one enough room for the whole car.";
+        const bool consistent = similar >= 7 && regular >= 6;
+        const bool pass = consistent && !coneHit && complete && cleanExit && firstSlideAt <= 600 &&
+                          linkedCones >= 7 && !missedCone && !lostLink &&
+                          offLineTime <= .25 && wrongGearTime <= .25;
+        const int score = pass ? (similar == 9 && regular == 8 && linkedCones == 9 ? 10 : 8) :
+            std::min(7,(similar+regular)*6/17+int(complete)+int(cleanExit));
+        out[8] = schoolScores::verdict(score,"manji");
         return true;
     }
 };

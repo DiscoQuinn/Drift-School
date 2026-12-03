@@ -15,8 +15,8 @@ def apply(root):
         {"donut", 800, 181, 0},
         {"figure-eight", 972.5, 182, 0},
         {"manji", 560, 325, 0},
-        {"corner-left", 661.5, 74, 0},
-        {"corner-right", 661.5, 102, 0},
+        {"corner-left", 661.5, 75.4, 0},
+        {"corner-right", 661.5, 100.6, 0},
       };
       if (GfParmGetNum(ReInfo->params, "Drift School", "custom start", nullptr, 0) > 0) {
         car->_pos_X = GfParmGetNum(ReInfo->params, "Drift School", "start x", nullptr, 800);

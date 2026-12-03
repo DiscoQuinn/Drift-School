@@ -3,6 +3,7 @@
 #include <cmath>
 #include <cstring>
 #include "school_coach_progress.h"
+#include <school_scores.h>
 #include "school_station_coach.h"
 
 namespace schoolDonut {
@@ -74,9 +75,11 @@ struct Lesson {
         if (!figure && stopped && !spun && !lostExit) score += 10;
 
         const std::string direction = lapDirection < 0 ? "cw" : "ccw";
-        const auto saved = (figure ? figureGear != 0 : lapDirection != 0) ?
-            retain(figure ? "figure-eight-"+std::to_string(figureGear) : "donut-"+std::to_string(ring)+"-"+direction,
-                   score, clean, recording) : Saved{};
+        const std::string progressKey = figure && figureGear != 0 ?
+            "figure-eight-"+std::to_string(figureGear) : !figure ?
+            "donut-"+std::to_string(ring)+"-"+(lapDirection == 0 && angle < 0 ? "cw" : direction) : "";
+        if (!progressKey.empty()) retain(progressKey,score,clean,recording);
+        const int grade = std::max(0,std::min(clean ? 10 : 7,int((score+5)/10)));
         report[9] = frontTime > .3 ?
             (frontMiss > frontTime*.5 ? "Front tires: Aimed away from the next bit of arc for much of the run." :
              frontMiss > frontTime*.2 ? "Front tires: Wandering off the arc in spots. Look a little farther ahead." :
@@ -145,27 +148,7 @@ struct Lesson {
             report[10] = "Handbrake: " + std::to_string(handbrakeCorrections) +
                 (handbrakeCorrections == 1 ? " pull during the slide." : " pulls during the slide.") +
                 (handbrakeTime > .65 ? " You held it long enough to drag speed off." : "");
-        report[8] = saved.passed ? "PASSED" :
-                    clean ? "Good run. Repeat it to show you can do it consistently." :
-                    "";
-        if (!figure && saved.passed) {
-            const auto has = [](int gear, const char* dir) {
-                const std::string path = std::string(GfLocalDir())+"telemetry/coach-donut-"+
-                    std::to_string(gear)+"-"+dir+"-passed.csv";
-                return GfFileExists(path.c_str());
-            };
-            if (!has(ring, lapDirection < 0 ? "ccw" : "cw"))
-                report[8] += " Try this ring the other way.";
-            else {
-                for (int next=1; next<=3; ++next) {
-                    if (next != ring && (!has(next,"cw") || !has(next,"ccw"))) {
-                        report[8] += " Try the gear "+std::to_string(next)+" ring next.";
-                        break;
-                    }
-                }
-            }
-        }
-        if (!pending) pending = Wide; // A partial attempt can still earn feedback.
+        report[8] = schoolScores::verdict(grade,progressKey);
     }
 
     static double figureRadius(int gear)
@@ -587,7 +570,7 @@ static void refresh(void* screen)
                     static const float gold[] = {1.f,.83f,.30f,1.f};
                     static const float neutral[] = {.93f,.96f,1.f,1.f};
                     GfuiLabelSetColor(screen, labels[i],
-                        lesson.report[i].compare(0,6,"PASSED") == 0 ? gold : neutral);
+                        lesson.report[i].find("GOLD") != std::string::npos ? gold : neutral);
                 }
             }
             GfuiVisibilitySet(screen, labels[i], visible ? GFUI_VISIBLE : GFUI_INVISIBLE);

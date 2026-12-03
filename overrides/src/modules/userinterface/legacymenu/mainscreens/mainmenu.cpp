@@ -22,6 +22,7 @@
 #include <string>
 #include <vector>
 #include <tgfclient.h>
+#include <school_scores.h>
 #include <raceman.h>
 #include <racemanagers.h>
 #include <tracks.h>
@@ -86,34 +87,31 @@ static void openSkills(void*)
     if (screen) GfuiScreenRelease(screen);
     screen = GfuiScreenCreate(bg);
     label(screen,"SKILLS TREE",40,425,GFUI_FONT_BIG_C);
-    label(screen,"Practice either skill. The link suggests what to try next.",40,380,GFUI_FONT_MEDIUM_C);
-    const std::string progress = std::string(GfLocalDir())+"telemetry/coach-";
-    const auto passed = [&](const std::string& name) {
-        return GfFileExists((progress+name+"-passed.csv").c_str());
+    label(screen,"Silver at 8/10  |  Gold and badge after five passing runs in a row",40,380,GFUI_FONT_SMALL_C);
+    void* scores = GfParmReadFileLocal("config/school-scores.xml",GFPARM_RMODE_STD);
+    const auto badge = [&](const std::string& key) {
+        const auto score = schoolScores::read(scores,key);
+        return score.gold ? std::string("GOLD - Badge") :
+               score.silver ? "Silver "+std::to_string(score.streak)+"/5" : std::string("--");
     };
-    label(screen,"DONUTS",55,316);
-    label(screen,"------------------ related practice ------------------",220,314,GFUI_FONT_SMALL_C);
-    label(screen,"FIGURE EIGHT",435,316);
-    int checks = 0;
-    for (int gear=1; gear<=3; ++gear) {
-        const std::string prefix = "donut-"+std::to_string(gear);
-        const bool cw = passed(prefix+"-cw"), ccw = passed(prefix+"-ccw");
-        checks += int(cw)+int(ccw);
-        const std::string left = std::string(cw?"[x] ":"[ ] ")+"Gear "+std::to_string(gear)+" CW";
-        const std::string right = std::string(ccw?"[x] ":"[ ] ")+"Gear "+std::to_string(gear)+" CCW";
-        label(screen,left.c_str(),55,257-36*gear,GFUI_FONT_MEDIUM_C);
-        label(screen,right.c_str(),205,257-36*gear,GFUI_FONT_MEDIUM_C);
+    label(screen,"Practice",45,329,GFUI_FONT_MEDIUM_C);
+    label(screen,"First gear",225,329,GFUI_FONT_SMALL_C);
+    label(screen,"Second gear",350,329,GFUI_FONT_SMALL_C);
+    label(screen,"Third gear",480,329,GFUI_FONT_SMALL_C);
+    const char* names[] = {"Donut CW","Donut CCW","Figure Eight","Full Corner L","Full Corner R"};
+    for (int row=0; row<5; ++row) {
+        const int y = 294-40*row;
+        label(screen,names[row],45,y,GFUI_FONT_MEDIUM_C);
+        for (int gear=1; gear<=3; ++gear) {
+            const std::string g = std::to_string(gear);
+            const std::string key = row < 2 ? "donut-"+g+(row==0?"-cw":"-ccw") :
+                row == 2 ? "figure-eight-"+g : "corner-"+g+(row==3?"-left":"-right");
+            label(screen,badge(key).c_str(),225+125*(gear-1),y,GFUI_FONT_SMALL_C);
+        }
     }
-    const std::string donut = checks == 6 ? "Donut badge earned" :
-        "Donut badge: "+std::to_string(checks)+" of 6 checked";
-    label(screen,donut.c_str(),55,260,GFUI_FONT_MEDIUM_C);
-    const bool eight = passed("figure-eight-1");
-    label(screen,eight?"Figure Eight badge earned":"Figure Eight badge pending",435,260,GFUI_FONT_MEDIUM_C);
-    for (int gear=1; gear<=3; ++gear) {
-        const bool linked = passed("figure-eight-"+std::to_string(gear));
-        const std::string check = std::string(linked?"[x] ":"[ ] ")+"Gear "+std::to_string(gear)+" loops";
-        label(screen,check.c_str(),435,257-36*gear,GFUI_FONT_MEDIUM_C);
-    }
+    label(screen,"Manji",45,94,GFUI_FONT_MEDIUM_C);
+    label(screen,badge("manji").c_str(),350,94,GFUI_FONT_SMALL_C);
+    if (scores) GfParmReleaseHandle(scores);
     button(screen,"Back",40,35,130,nullptr,leaveSkills);
     GfuiMenuDefaultKeysAdd(screen);
     GfuiAddKey(screen,GFUIK_ESCAPE,"Back",nullptr,leaveSkills,nullptr);
