@@ -118,8 +118,12 @@ static void openSkills(void*)
     GfuiAddKey(screen,GFUIK_ESCAPE,"Back",nullptr,leaveSkills,nullptr);
     GfuiScreenActivate(screen);
 }
-static void drive(void*) {
+static void drive(void* start) {
     unsigned pos=GfuiComboboxGetPosition(MenuHandle,lessonCombo);
+    if (start) {
+        pos = 0;
+        while (pos < lessons.size() && lessons[pos].track != "school-skidpad") ++pos;
+    }
     if(pos>=lessons.size()) {status("No usable lesson/track is installed.");return;}
     const auto& lesson=lessons[pos];
     auto car=GfCars::self()->getCar("sc-kanagawa-z35gts");
@@ -162,6 +166,7 @@ static void drive(void*) {
     // Keep lesson identity independent of the track for future scenario tools.
     GfParmSetStr(h,"Drift School","lesson",lesson.id.c_str());
     GfParmSetStr(h,"Drift School","scenario",lesson.scenario.c_str());
+    GfParmSetStr(h,"Drift School","start",start ? static_cast<const char*>(start) : "");
     GfParmWriteFile(manager->getDescriptorFileName(),h,"Practice");
     // Refresh cached session/track metadata after altering the descriptor.
     manager->reset(h,false);
@@ -189,6 +194,15 @@ void* MainMenuInit(bool) {
         }
     }
     for(const auto& l:lessons)GfuiComboboxAddText(MenuHandle,lessonCombo,l.title.c_str());
+    if (GfTracks::self()->getTrack("school-skidpad")) {
+        static char donut[] = "donut", eight[] = "figure-eight", manji[] = "manji";
+        static char left[] = "corner-left", right[] = "corner-right";
+        button(MenuHandle,"Donut",40,162,102,donut,drive);
+        button(MenuHandle,"Figure 8",154,162,102,eight,drive);
+        button(MenuHandle,"Manji",268,162,102,manji,drive);
+        button(MenuHandle,"Corner L",382,162,102,left,drive);
+        button(MenuHandle,"Corner R",496,162,104,right,drive);
+    }
     button(MenuHandle,"DRIVE",40,115,260,nullptr,drive);
     button(MenuHandle,"Settings",340,115,260,nullptr,settings);
     button(MenuHandle,"Skills Tree",40,25,180,nullptr,openSkills);

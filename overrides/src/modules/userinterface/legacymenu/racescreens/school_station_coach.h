@@ -52,7 +52,7 @@ struct Lesson {
                     if (!crosses(gate,side)) continue;
                     for (int g=1; g<=3; ++g) {
                         const double r = 14*g;
-                        if (std::abs(gateY(gate)-(120+r)) > 4.5) continue;
+                        if (std::abs(gateY(gate)-(96+r)) > 4.5) continue;
                         kind = Kind::Corner;
                         gear = g;
                         radius = r;
@@ -71,7 +71,7 @@ struct Lesson {
         spin = spin || (hadSlide && speed >= 2 && std::abs(slip) > 1.35 &&
                         std::abs(car._yaw_rate) > .5);
         if (kind == Kind::Corner) {
-            const double u = direction*(x-cornerX), v = y-120;
+            const double u = direction*(x-cornerX), v = y-96;
             const bool inArc = u >= 0 && v >= 0;
             const double theta = inArc ? std::atan2(u,v) : 0;
             const double pathError = inArc ? magnitude(u,v)-radius : (v < 0 ? u : v)-radius;
@@ -88,8 +88,8 @@ struct Lesson {
                     arcSections[std::min(8, int(theta*18/pi))] = true;
                 }
             }
-            if (oldY > 90 && y <= 90) {
-                const double atGate = oldX+(x-oldX)*(90-oldY)/(y-oldY);
+            if (oldY > 66 && y <= 66) {
+                const double atGate = oldX+(x-oldX)*(66-oldY)/(y-oldY);
                 if (std::abs(direction*(atGate-cornerX)-radius) <= 4.5) {
                     complete = true;
                     cleanExit = hadSlide && speed >= 2 && std::abs(slip) < .16 && !spin;

@@ -127,7 +127,7 @@ def generate(root):
     for cx, side in ((690, -1), (840, 1)):
         for radius, gear in ((14, '1ST'), (28, '2ND'), (42, '3RD')):
             def world(x, y):
-                return cx + side*x, 120-y
+                return cx + side*x, 96-y
 
             def corner_path(r):
                 return [world(-37, -r)] + [
@@ -155,9 +155,9 @@ def generate(root):
             flick = [world(-31+33*t, -radius-2.7*math.sin(math.pi*t)**2+1.9*t**4)
                      for t in (i/32 for i in range(33))]
             station_line(flick, .17, 10, .055, dashed=True)
-            label(gear, min(cx-37*side-2, cx-37*side+2), 120+radius-2)
+            label(gear, min(cx-37*side-2, cx-37*side+2), 96+radius-2)
 
-    label('FULL CORNER', 754, 177)
+    label('FULL CORNER', 754, 146)
     manji_y = 325
     label('MANJI 2ND', 584, 337)
     for i in range(9):

@@ -11,3 +11,6 @@ for item in source.rglob('*'):
 print('Applied Drift School source changes to pinned upstream.')
 from create_skidpad import generate
 generate(target)
+
+from prepare_skill_starts import apply
+apply(target)
