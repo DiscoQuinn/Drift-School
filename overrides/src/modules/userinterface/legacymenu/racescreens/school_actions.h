@@ -160,23 +160,80 @@ static void schoolBindingBegin(void* code){schoolDrivingKeyCapture=-1;schoolBind
 static void schoolBindingsReturn(void*){schoolBindingCapture=-1;schoolHornHeld=false;for(int a=0;a<schoolActionCount;++a)schoolActionPrevious[a]=schoolActionDown(a);GfuiScreenActivate(schoolLogScreen);}
 static void schoolBindingsDraw(){GfuiRedraw();GfuiSwapBuffers();}
 static void schoolBindingsIdle(unsigned,void*){
-    SDL_JoystickUpdate(); // legacy controls disable joystick events; capture must poll while physics is paused
-    schoolPadsUpdate();int key=-1,button=-1,count=0;const Uint8* keys=SDL_GetKeyboardState(&count);
-    if(schoolBindingCapture>=0){for(int k=1;k<count;++k)if(keys[k]){key=k;break;}for(const auto& p:schoolPads)for(int b=0;b<SDL_JoystickNumButtons(p.joystick);++b)if(SDL_JoystickGetButton(p.joystick,b)){button=b;break;}
-        bool pressed=schoolBindingCapture%2?button>=0:key>=0;
-        if(!pressed)schoolBindingArmed=true;
-        else if(schoolBindingArmed){int a=schoolBindingCapture/2;auto& b=schoolActions[a];bool duplicate=false;
-            if(schoolBindingCapture%2){for(int j=0;j<schoolActionCount;++j)if(j!=a)for(const auto& p:schoolPads)if(schoolRawButton(p,j)==button)duplicate=true;if(!duplicate){b.button=button;b.raw=true;}}
-            else {bool reserved=(key>=SDL_SCANCODE_F1&&key<=SDL_SCANCODE_F11)||key==SDL_SCANCODE_ESCAPE||key==SDL_SCANCODE_P;
-                for(int j=0;j<schoolActionCount;++j)if(j!=a&&schoolActions[j].key==key)duplicate=true;duplicate=duplicate||reserved;
-                if(!duplicate)b.key=key;}
-            if(duplicate)GfuiLabelSetText(schoolBindingsScreen,schoolBindingStatus,"Already assigned/reserved. Release and choose another.");
-            else{schoolActionSave();schoolBindingsRefresh();GfuiLabelSetText(schoolBindingsScreen,schoolBindingStatus,"Saved. These inputs take priority over driving assignments.");schoolBindingCapture=-1;}
-            schoolBindingArmed=false;
+    SDL_JoystickUpdate();
+    schoolPadsUpdate();
+    if (schoolBindingCapture >= 0) {
+        const bool controller = schoolBindingCapture % 2 != 0;
+        const int action = schoolBindingCapture / 2;
+        auto& binding = schoolActions[action];
+        const SchoolPad* selectedPad = nullptr;
+        int value = -1;
+        bool raw = false;
+        if (controller) {
+            for (const auto& pad : schoolPads) {
+                if (pad.controller) {
+                    for (int b = 0; b < SDL_CONTROLLER_BUTTON_MAX; ++b) {
+                        if (!SDL_GameControllerGetButton(pad.controller, static_cast<SDL_GameControllerButton>(b))) continue;
+                        value = b;
+                        break;
+                    }
+                }
+                if (value < 0) {
+                    for (int b = 0; b < SDL_JoystickNumButtons(pad.joystick); ++b) {
+                        if (!SDL_JoystickGetButton(pad.joystick,b)) continue;
+                        value = b;
+                        raw = true;
+                        break;
+                    }
+                }
+                if (value >= 0) { selectedPad = &pad; break; }
+            }
+        } else {
+            int count = 0;
+            const auto* keys = SDL_GetKeyboardState(&count);
+            for (int k = 1; k < count; ++k) if (keys[k]) { value = k; break; }
+        }
+        if (value < 0) {
+            schoolBindingArmed = true;
+        } else if (schoolBindingArmed) {
+            schoolBindingArmed = false;
+            bool conflict = false;
+            if (controller) {
+                int physical = raw ? value : -1;
+                if (!raw) {
+                    const auto native = SDL_GameControllerGetBindForButton(selectedPad->controller,
+                        static_cast<SDL_GameControllerButton>(value));
+                    if (native.bindType == SDL_CONTROLLER_BINDTYPE_BUTTON) physical = native.value.button;
+                }
+                for (int j = 0; j < schoolActionCount; ++j) {
+                    if (j == action) continue;
+                    const auto& other = schoolActions[j];
+                    if ((!raw && !other.raw && other.button == value) ||
+                        (physical >= 0 && schoolRawButton(*selectedPad,j) == physical))
+                        conflict = true;
+                }
+                if (!conflict) { binding.button = value; binding.raw = raw; }
+            } else {
+                conflict = (value >= SDL_SCANCODE_F1 && value <= SDL_SCANCODE_F11) ||
+                           value == SDL_SCANCODE_ESCAPE || value == SDL_SCANCODE_P;
+                for (int j = 0; j < schoolActionCount; ++j)
+                    if (j != action && schoolActions[j].key == value) conflict = true;
+                if (!conflict) binding.key = value;
+            }
+            if (conflict) {
+                GfuiLabelSetText(schoolBindingsScreen,schoolBindingStatus,
+                    "Already assigned or reserved. Release it and choose another input.");
+            } else {
+                schoolActionSave();
+                schoolBindingsRefresh();
+                schoolBindingCapture = -1;
+                GfuiLabelSetText(schoolBindingsScreen,schoolBindingStatus,"Binding saved.");
+            }
         }
     }
     GfuiApp().eventLoop().postRedisplay();
 }
+
 static void schoolBindingsOpen(void*){
     schoolHornHeld=false;GfuiScreenActivate(schoolBindingsScreen);schoolBindingsRefresh();GfuiApp().eventLoop().setRecomputeCB(schoolBindingsIdle,nullptr);GfuiApp().eventLoop().setRedisplayCB(schoolBindingsDraw);
 }
