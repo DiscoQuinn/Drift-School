@@ -38,6 +38,14 @@
 
 void SchoolMainMenuNavigation(void*);
 static void* MenuHandle = nullptr;
+static int carCombo = -1;
+struct SchoolCarPack { const char* id; const char* label; };
+static constexpr SchoolCarPack carPacks[] = {
+    {"sc-kanagawa-z35gts", "ZEE - rear-wheel drive"},
+    {"school-miata-na", "Mazda MX-5 Miata NA"},
+    {"school-civic-eg6", "Honda Civic EG6"},
+};
+static std::vector<const SchoolCarPack*> installedCars;
 static int lessonCombo = -1, statusLabel = -1;
 struct SchoolLesson { std::string id, title, track, category, scenario; };
 static std::vector<SchoolLesson> lessons;
@@ -125,8 +133,11 @@ static void drive(void* start) {
     }
     if(pos>=lessons.size()) {status("No usable lesson/track is installed.");return;}
     const auto& lesson=lessons[pos];
-    auto car=GfCars::self()->getCar("sc-kanagawa-z35gts");
-    if(!car) {status("Install the ZEE car data before driving.");return;}
+    const auto selected = GfuiComboboxGetPosition(MenuHandle,carCombo);
+    if (selected >= installedCars.size()) {status("No usable car is installed.");return;}
+    const auto& pack = *installedCars[selected];
+    auto car=GfCars::self()->getCar(pack.id);
+    if(!car) {status("The selected car is unavailable. Restart after installing its data.");return;}
     auto humans=GfDrivers::self()->getDriversWithTypeAndCategory("human");
     if(humans.empty()) {status("Create a player under Settings > Controls once.");return;}
     GfDriver* player=humans.front();
@@ -135,7 +146,7 @@ static void drive(void* start) {
     void* hp=GfParmReadFileLocal("drivers/human/human.xml",GFPARM_RMODE_STD);
     if(!hp) {status("Player configuration could not be loaded.");return;}
     std::string driverPath="Robots/index/"+std::to_string(player->getInterfaceIndex());
-    GfParmSetStr(hp,driverPath.c_str(),"car name","sc-kanagawa-z35gts");
+    GfParmSetStr(hp,driverPath.c_str(),"car name",pack.id);
     GfParmSetStr(hp,driverPath.c_str(),"skill level","pro");
     GfParmWriteFileLocal("drivers/human/human.xml",hp,"human");GfParmReleaseHandle(hp);
     auto manager=GfRaceManagers::self()->getRaceManager("practice");
@@ -145,9 +156,11 @@ static void drive(void* start) {
     GfParmSetNum(h,"Drivers","maximum number",nullptr,1);
     GfParmSetStr(h,"Drivers/1","module",player->getModuleName().c_str());
     GfParmSetStr(h,"Drivers/1","driver name",player->getName().c_str());
-    const bool useDriftLivery=SchoolDriftLivery();
-    std::string skinName=SchoolWorkshopSkin();
-    if(skinName.empty() && useDriftLivery)skinName="drift-school";
+    std::string skinName;
+    if (pack.id == carPacks[0].id) {
+        skinName = SchoolWorkshopSkin();
+        if (skinName.empty() && SchoolDriftLivery()) skinName = "drift-school";
+    }
     GfDriverSkin selectedSkin(skinName);
     selectedSkin.setTargets(skinName.empty()?0:RM_CAR_SKIN_TARGET_WHOLE_LIVERY);
     player->setSkin(selectedSkin);
@@ -181,8 +194,12 @@ void* MainMenuInit(bool) {
     RmRaceSelectMenuHandle=MenuHandle;
     label(MenuHandle,"DRIFT SCHOOL",40,420,GFUI_FONT_BIG_C);
     label(MenuHandle,"Car",40,350);
-    int cars=GfuiComboboxCreate(MenuHandle,GFUI_FONT_LARGE_C,40,305,560,24,24,"",80,text,text,nullptr,nullptr,nullptr,nullptr,nullptr);
-    GfuiComboboxAddText(MenuHandle,cars,"ZEE - rear-wheel drive");
+    carCombo=GfuiComboboxCreate(MenuHandle,GFUI_FONT_LARGE_C,40,305,560,24,24,"",80,text,text,nullptr,nullptr,nullptr,nullptr,nullptr);
+    for (const auto& pack : carPacks) {
+        if (!GfCars::self()->getCar(pack.id)) continue;
+        installedCars.push_back(&pack);
+        GfuiComboboxAddText(MenuHandle,carCombo,pack.label);
+    }
     label(MenuHandle,"Lesson",40,250);
     lessonCombo=GfuiComboboxCreate(MenuHandle,GFUI_FONT_LARGE_C,40,205,560,24,24,"",90,text,text,nullptr,nullptr,nullptr,nullptr,nullptr);
     // Only these two venues are available in this build, including with older profiles.
