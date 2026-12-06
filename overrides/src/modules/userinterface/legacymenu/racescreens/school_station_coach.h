@@ -5,6 +5,7 @@
 #include <string>
 #include <school_training.h>
 #include <school_scores.h>
+#include <school_feedback_cues.h>
 
 namespace schoolStation {
 struct Lesson {
@@ -16,6 +17,10 @@ struct Lesson {
     bool coneHit = false;
     std::array<double,9> amplitudes{};
     std::array<bool,8> transitions{};
+    schoolFeedback::Handoff handoff;
+    double lastThrottle = 0, lastSteer = 0, pedalChangeAt = -10, steeringChangeAt = -10;
+    double wobbleAt = -1, lastWobbleSample = -10;
+    int wobbleInput = 0;
     double lastSlip = 0, slideVariation = 0, oppositeYawAt = -10, highThrottleAt = -10;
     int direction = 0, gear = 0;
     double firstSlideAt = -1, curveTime = 0, slideTime = 0;
@@ -126,8 +131,23 @@ struct Lesson {
                 entryStyle = "Yaw built quickly. This looks like a weight transfer entry.";
             else entryStyle = "The initiation style was unclear from the inputs.";
         }
-        if (kind == Kind::Corner && hadSlide && sliding && x >= cornerX)
-            slideVariation += std::abs(slip-lastSlip);
+        if (hadSlide) {
+            if (std::abs(car._accelCmd-lastThrottle) > 3*dt) pedalChangeAt = now;
+            if (std::abs(car._steerCmd-lastSteer) > 3.5*dt) steeringChangeAt = now;
+        }
+        lastThrottle = car._accelCmd;
+        lastSteer = car._steerCmd;
+        if (kind == Kind::Corner && hadSlide && sliding && x >= cornerX) {
+            const double change = std::abs(slip-lastSlip);
+            slideVariation += change;
+            if (wobbleAt < 0 && std::abs(lastSlip) >= .16 && std::abs(lastSlip) < 1.2 &&
+                now-lastWobbleSample < .35 && change > 1.1*dt) {
+                wobbleAt = std::atan2(x-cornerX,direction*(y-88));
+                if (now-pedalChangeAt < .22 && pedalChangeAt >= steeringChangeAt) wobbleInput = 1;
+                else if (now-steeringChangeAt < .22) wobbleInput = 2;
+            }
+            if (change > 1.1*dt) lastWobbleSample = now;
+        }
         lastSlip = slip;
         previousSpeed = speed;
         previousYawRate = car._yaw_rate;
@@ -135,12 +155,12 @@ struct Lesson {
             std::abs(car._yaw_rate) > .5) {
             spin = true;
             if (rear > 3 && car._accelCmd > .65)
-                spinHint = "Rear wheel speed surged under throttle before the spin. Ease the gas sooner.";
+                spinHint = std::string("Rear wheel speed surged under throttle. ")+schoolFeedback::easeThrottle();
             else if (std::abs(frontError) > .35 && now-transitionAt < 1.0)
                 spinHint = frontError*slip < 0 ?
-                    "The fronts lagged the new path. Catch the next slide sooner." :
-                    "The fronts pointed past the new path. Try a smaller, smoother catch.";
-            else spinHint = "The car spun. The inputs did not show one clear cause.";
+                    schoolFeedback::steerEarlier() :
+                    schoolFeedback::steerLess();
+            else spinHint = "I could not isolate the cause from this run. Repeat at a steadier entry speed and compare the steering and throttle.";
         }
         if (kind == Kind::Corner) {
             const double u = x-cornerX, v = direction*(y-88);
@@ -196,6 +216,7 @@ struct Lesson {
             firstSlideAt = x;
         }
         if (inCones) {
+            handoff.sample(now,speed,slip,std::abs(frontError),cones);
             if ((oldY < 325 && y >= 325) || (oldY > 325 && y <= 325)) {
                 centerCrossAt = now;
                 if (transitionAt > -1 && now-transitionAt < .65 && timedTransitions < cones) {
@@ -271,7 +292,7 @@ struct Lesson {
                      firstSlideAt < -.3 ? "Initiation: You were already sliding well before turn-in." :
                      "Initiation: The rear stepped out around turn-in.";
             out[3] = entryStyle;
-            out[4] = spin ? "Control: You spun out. Work on catching the rear sooner." :
+            out[4] = spin ? "Control: You spun out." :
                      cornerOverRotated ? "Control: The car rotated past a recoverable drift angle." :
                      offLineTime > .25 ? "Control: You left the marked lane. Use the white edges as a reference." :
                      cornerLostDrift ? "Control: The slide stopped before the exit. Keep the rear moving through the arc." :
@@ -291,8 +312,16 @@ struct Lesson {
             }
             if (spin) out[11] = spinHint;
             const bool wobbly = slideTime > .5 && slideVariation/slideTime > .55;
-            if (wobbly && !spin)
-                out[5] = "Your drift angle wavered. Aim for one steady angle and make smaller corrections.";
+            if (wobbly && !spin) {
+                const char* section = wobbleAt < 0 ? "in the corner" : wobbleAt < 1.05 ? "near entry" :
+                                      wobbleAt < 2.1 ? "mid-corner" : "near exit";
+                out[5] = std::string("The drift angle wavered ")+section+".";
+                if (out[10].empty())
+                    out[10] = wobbleInput == 1 ? "A quick gas change came before it. Roll the pedal more gradually." :
+                              wobbleInput == 2 ? "A quick steering change came before it. Use a smaller, slower correction." :
+                              "Keep one steady drift angle and change one input at a time.";
+            } else if (!spin && !cornerLostDrift && arcs >= 8)
+                out[5] = "You kept a steady angle through most of the arc. Repeat that pace.";
             const bool zero = spin || cornerOverRotated || cornerLostDrift || offLineTime > .25;
             const bool pass = !zero && !wobbly && complete && cleanExit && arcs >= 7 && curveTime > 0 &&
                               slideTime/curveTime >= .65 && wrongGearTime <= .25 && offLineTime <= .25;
@@ -341,6 +370,14 @@ struct Lesson {
         const int regular = std::count(transitions.begin(),transitions.end(),true);
         out[4] = "Control: "+std::to_string(similar)+"/9 similar waves; "+
                  std::to_string(regular)+"/8 switches near the cone midpoints.";
+        if (handoff.issue && !spin) {
+            const int gap = handoff.issueIndex;
+            const std::string where = "Between cone "+std::to_string(gap)+" and "+std::to_string(gap+1)+": ";
+            if (!firstProblemCone) out[9] = where+handoff.advice();
+            else if (out[11].empty()) out[11] = where+handoff.advice();
+        } else if (!spin && handoff.clean >= 5 && out[11].empty()) {
+            out[11] = "You pointed the fronts down the next wave promptly on several switches. Keep that rhythm.";
+        }
         if (coneHit) out[10] = "A blue cone was hit. Give each one enough room for the whole car.";
         const double timingPenalty = .75*(8-regular);
         const bool consistent = similar >= 7 && timingPenalty <= 2.25;

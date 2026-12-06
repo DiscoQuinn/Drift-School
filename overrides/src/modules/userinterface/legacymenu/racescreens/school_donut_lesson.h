@@ -4,6 +4,7 @@
 #include <cstring>
 #include "school_coach_progress.h"
 #include <school_scores.h>
+#include <school_feedback_cues.h>
 #include "school_station_coach.h"
 
 namespace schoolDonut {
@@ -12,6 +13,8 @@ enum Cue : unsigned { Gear = 1, Wide = 2, Lap = 4, Lobe = 8, Eight = 16 };
 constexpr double crossoverX = 985.0, centerY = 200.0, radiusFirst = 12.5;
 
 struct Lesson {
+    schoolFeedback::Handoff crossovers;
+    double previousRingSlip = 0, ringAngleVariation = 0, ringAngleTime = 0;
     double time = -1, gearTime = 0, wideTime = 0, angle = 0, bearing = 0;
     double figureAngle = 0, figureBearing = 0, crossTime = -1;
     int side = 0, firstSide = 0, firstTurn = 0;
@@ -86,7 +89,7 @@ struct Lesson {
              "Front tires: Nice job keeping them aimed along the arc.") : "";
         if (pushTime > .3)
             report[9] = "Front push: The nose went wide while the loaded fronts scrubbed. Try less steering.";
-        report[10] = steerSteps > .12 ? "Hands: Quick steering corrections stacked up. Try one catch, then smaller changes." : "";
+        report[10] = steerSteps > .12 ? "Hands: Steering corrections stacked up. Aim the fronts along your path, then hold the wheel steadier." : "";
         report[11] = gasSteps > .12 ? "Gas: Several sharp pedal changes. Try feeding it in and easing it back out." : "";
         report[0] = correctGear ? "Setup: Good gear choice for that ring." :
             "Setup: Use gear " + std::to_string(figure ? 1 : ring) + " for that ring before you start.";
@@ -106,10 +109,10 @@ struct Lesson {
             complete ? "Control: Nice work holding the slide around the ring." :
             "Control: You got it sliding. Try holding the same arc a bit longer.";
         report[4] = spun || lostExit ?
-            (droveTooHard ? "The rears were spinning much faster than the road. Try less gas before it comes around." :
-             lateCatchOnSpin ? "The front wheels were late catching it. Aim them down the next bit of road sooner." :
-             liftedHard ? "The gas dropped fast before the spin. Try easing out of it." :
-             "The cause wasn't clear. Reminder: catch the front wheels and keep the gas steady.") :
+            (droveTooHard ? schoolFeedback::easeThrottle() :
+             lateCatchOnSpin ? schoolFeedback::steerEarlier() :
+             liftedHard ? schoolFeedback::smoothLift() :
+             "I could not isolate the cause from this run. Repeat at a steadier entry speed and compare your inputs.") :
             (yawChange / elapsedSlide > 3 ? "The body kept swinging. Try smaller steering and gas corrections." :
              driftWide > .2 ? "Look a quarter-circle ahead and make small corrections to hold the line." :
              "");
@@ -123,7 +126,7 @@ struct Lesson {
             report[6] = earlyFlip ? "You changed sides early. Hold the first slide to the line." :
                         lateFlip ? "You changed sides late. Start the switch closer to the line." :
                         movedThroughGate ? "Good timing. You switched sides near the line." :
-                        "Once it flips, catch the new slide and get back on the gas.";
+                        "As the slide changes sides, aim the fronts down the next loop and roll back onto the gas.";
             if (movedThroughGate && gateSpeed > 0 && sampledTransitionSpeed < gateSpeed * .7)
                 report[7] = "You gave up speed in the switch. Try a shorter lift, then get back on drive.";
             else if (movedThroughGate && flipDelay > 0)
@@ -131,11 +134,11 @@ struct Lesson {
                     "After the transition, you got it sliding the other way. Now settle into the new ring.";
         }
         if (lateCatchOnSpin && droveTooHard)
-            report[2] = "The front wheels were also late catching the slide. Point them down the next arc sooner.";
+            report[2] = schoolFeedback::steerEarlier();
         else if (earlyCatch && !(spun || lostExit))
-            report[2] = "The front wheels caught early and the slide faded. Let the rear come around a touch more.";
+            report[2] = "The front wheels lined up early and the slide faded. Let the rear move a little farther before adding countersteer.";
         if (quickReversal)
-            report[10] = "The car snapped back and forth. Catch the new slide once, then settle your hands.";
+            report[10] = "The car snapped back and forth. Countersteer once toward the new path, then make smaller corrections.";
         if (whipOnSpin)
             report[11] = "The body was already whipping around as it spun. Try a smaller flick next run.";
         if (!figure && handbrakeCorrections && !(spun || lostExit))
@@ -148,6 +151,14 @@ struct Lesson {
             report[10] = "Handbrake: " + std::to_string(handbrakeCorrections) +
                 (handbrakeCorrections == 1 ? " pull during the slide." : " pulls during the slide.") +
                 (handbrakeTime > .65 ? " You held it long enough to drag speed off." : "");
+        if (!spun && !lostExit && figure && crossovers.issue && crossovers.issueIndex > 1)
+            report[7] = "Crossover "+std::to_string(crossovers.issueIndex)+": "+crossovers.advice();
+        else if (!spun && !lostExit && figure && crossovers.clean >= 2 && report[11].empty())
+            report[11] = "The fronts lined up promptly through multiple switches. Keep that rhythm.";
+        if (!figure && !spun && !lostExit && driftWide <= .2 && ringAngleTime > 1 && report[4].empty())
+            report[4] = ringAngleVariation/ringAngleTime > .55 ?
+                "Your radius held, but the drift angle varied. Hold the gas steady and make smaller steering changes." :
+                "You held a steady angle and radius. Repeat that pace and pedal pressure.";
         report[8] = schoolScores::verdict(grade,progressKey);
     }
 
@@ -400,6 +411,15 @@ struct Lesson {
         const double frontSteer = .5*(car.priv.wheel[FRNT_RGT].relPos.az +
                                       car.priv.wheel[FRNT_LFT].relPos.az);
         const double frontTravelError = std::abs(std::remainder(frontSteer-signedSlip,2*pi));
+        if (figure && std::abs(worldX-crossoverX) < 9 && std::abs(worldY-centerY) < 10)
+            crossovers.sample(now,speed,signedSlip,frontTravelError,0);
+        if (!figure && activeSlide && elapsedSlide > .5 && dt > 0) {
+            if (std::abs(previousRingSlip) >= .16 && std::abs(previousRingSlip) < 1.2) {
+                ringAngleVariation += std::abs(signedSlip-previousRingSlip);
+                ringAngleTime += dt;
+            }
+            previousRingSlip = signedSlip;
+        } else previousRingSlip = 0;
         if (speed > 2.5 && slip > .21 && slip < 1.2) {
             const int currentSide = signedSlip > 0 ? 1 : -1;
             if (lastDriftSide && currentSide != lastDriftSide) {
