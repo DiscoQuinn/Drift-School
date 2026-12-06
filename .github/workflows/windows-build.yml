@@ -139,6 +139,44 @@ jobs:
           $player.SetAttribute('val', 'sc-kanagawa-z35gts')
           $humanXml.Save((Resolve-Path -LiteralPath $human).Path)
           if (!(Test-Path -LiteralPath 'package/lib/games/speed-dreams-2/drivers/human/human.dll')) { throw 'Human driver DLL is missing' }
+          $dataRoot = (Resolve-Path -LiteralPath $data).Path
+          $configFiles = @(
+            Get-ChildItem -LiteralPath "$dataRoot/config" -File -Recurse -Filter '*.xml' | Sort-Object FullName
+            Get-Item -LiteralPath "$dataRoot/drivers/human/human.xml","$dataRoot/drivers/human/preferences.xml"
+          )
+          $settings = [xml]'<params name="versions"><section name="versions"/></params>'
+          $index = 0
+          foreach ($file in $configFiles) {
+            $relative = [IO.Path]::GetRelativePath($dataRoot, $file.FullName).Replace('\', '/')
+            [xml]$defaults = Get-Content -Raw -LiteralPath $file.FullName
+            $version = $defaults.DocumentElement.GetAttribute('version').Split('.')
+            $entry = $settings.CreateElement('section')
+            $entry.SetAttribute('name', [string](++$index))
+            $settings.DocumentElement.FirstChild.AppendChild($entry) | Out-Null
+            foreach ($attribute in @(
+              @{ Type = 'attstr'; Name = 'Data location'; Value = $relative }
+              @{ Type = 'attstr'; Name = 'Local location'; Value = $relative }
+              @{ Type = 'attnum'; Name = 'Major version'; Value = $version[0] }
+              @{ Type = 'attnum'; Name = 'Minor version'; Value = $version[1] }
+            )) {
+              $element = $settings.CreateElement($attribute.Type)
+              $element.SetAttribute('name', $attribute.Name)
+              $element.SetAttribute('val', [string]$attribute.Value)
+              $entry.AppendChild($element) | Out-Null
+            }
+          }
+          $settings.Save("$dataRoot/version.xml")
+          
+          $modules = [xml](Get-Content -Raw -LiteralPath "$dataRoot/config/raceengine.xml")
+          foreach ($kind in 'racing', 'track', 'simu', 'graphic', 'sound') {
+            $module = $modules.SelectSingleNode("/params/section[@name='Modules']/attstr[@name='$kind']")
+            if ($null -eq $module) { throw "Race engine config has no $kind module" }
+            $moduleName = $module.GetAttribute('val')
+            $moduleFolder = switch ($kind) { 'simu' { 'simu' } default { $kind } }
+            if (!(Test-Path -LiteralPath "package/lib/games/speed-dreams-2/modules/$moduleFolder/$moduleName.dll")) {
+              throw "Configured $kind module $moduleName.dll is missing from the Windows package"
+            }
+          }
           & scripts/make-zee-livery.ps1 "$data/cars/models/sc-kanagawa-z35gts"
           if (!(Test-Path "$data/cars/models/sc-kanagawa-z35gts/sc-kanagawa-z35gts-drift-school.png")) { throw 'ZEE livery missing' }
           node scripts/olsen-course.cjs "$data/tracks/road/summer-olsen-school/Summer-Olsen.acc" package/Summer-Olsen-course.json
@@ -172,7 +210,7 @@ jobs:
           # Release assets are durable downloads, separate from Actions artifact quota.
           # A unique tag preserves earlier playable builds and every rerun attempt.
           $tag = "windows-test-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
-          $zip = if ($env:GITHUB_REF_NAME -eq "test/v32-donut-coach") { "Drift-School-V32-Plug-and-Play-Windows.zip" } else { "Drift-School-V32-Training-Windows.zip" }
+          $zip = if ($env:GITHUB_REF_NAME -eq "test/v32-donut-coach") { "Drift-School-V32-First-Run-Fix-Windows.zip" } else { "Drift-School-V32-Training-Windows.zip" }
           @'
           @echo off
           pushd "%~dp0bin" || exit /b 1
