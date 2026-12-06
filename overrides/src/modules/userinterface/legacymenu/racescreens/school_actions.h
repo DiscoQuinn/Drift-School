@@ -15,11 +15,17 @@ static void schoolHornAudio(void*,Uint8* bytes,int len){
     }
 }
 struct SchoolActionBinding {int key,button;bool raw;};
-static constexpr int schoolActionCount = 6;
+static constexpr int schoolShortcutCount = 6;
+enum SchoolPadAction { PadHandbrake = 6, PadShiftUp, PadShiftDown, PadClutch, PadLookBack, schoolActionCount };
 static void schoolPauseOpen(void*);
 static void schoolResetSpawn(void*);
 static void schoolSaveSpawn(void*);
-static SchoolActionBinding schoolActions[schoolActionCount]={{SDL_SCANCODE_H,SDL_CONTROLLER_BUTTON_LEFTSTICK,false},{SDL_SCANCODE_F12,SDL_CONTROLLER_BUTTON_RIGHTSHOULDER,false},{SDL_SCANCODE_INSERT,SDL_CONTROLLER_BUTTON_DPAD_UP,false},{SDL_SCANCODE_ESCAPE,SDL_CONTROLLER_BUTTON_START,false},{SDL_SCANCODE_BACKSPACE,SDL_CONTROLLER_BUTTON_DPAD_DOWN,false},{SDL_SCANCODE_HOME,SDL_CONTROLLER_BUTTON_BACK,false}};
+static SchoolActionBinding schoolActions[schoolActionCount]={{SDL_SCANCODE_H,SDL_CONTROLLER_BUTTON_LEFTSTICK,false},{SDL_SCANCODE_F12,SDL_CONTROLLER_BUTTON_RIGHTSHOULDER,false},{SDL_SCANCODE_INSERT,SDL_CONTROLLER_BUTTON_DPAD_UP,false},{SDL_SCANCODE_ESCAPE,SDL_CONTROLLER_BUTTON_START,false},{SDL_SCANCODE_BACKSPACE,SDL_CONTROLLER_BUTTON_DPAD_DOWN,false},{SDL_SCANCODE_HOME,SDL_CONTROLLER_BUTTON_BACK,false},
+    {SDL_SCANCODE_UNKNOWN,SDL_CONTROLLER_BUTTON_A,false},
+    {SDL_SCANCODE_UNKNOWN,SDL_CONTROLLER_BUTTON_B,false},
+    {SDL_SCANCODE_UNKNOWN,SDL_CONTROLLER_BUTTON_X,false},
+    {SDL_SCANCODE_UNKNOWN,SDL_CONTROLLER_BUTTON_LEFTSHOULDER,false},
+    {SDL_SCANCODE_UNKNOWN,SDL_CONTROLLER_BUTTON_Y,false}};
 struct SchoolPad {SDL_GameController* controller;SDL_Joystick* joystick;int device;};
 static std::vector<SchoolPad> schoolPads;
 static bool schoolActionPrevious[schoolActionCount]={},schoolActionLoaded=false;
@@ -39,6 +45,32 @@ static void schoolSetLiveInput(unsigned slot,double value) {
     const double old=GfSchoolSetting(slot);
     if(old!=value)GfSchoolSettingAdjust(slot,value-old);
 }
+struct SchoolAxisBinding {
+    std::string guid;
+    int axis=-1, rest=0, end=0;
+};
+static SchoolAxisBinding schoolAxes[4];
+static const char* schoolAxisNames[]={"Steer left","Steer right","Throttle","Brake"};
+static int schoolAxisCapture=-1;
+static std::vector<SchoolAxisBinding> schoolAxisRest;
+static SchoolAxisBinding schoolAxisPeak;
+static std::string schoolPadGuid(const SchoolPad& pad){
+    char guid[33]={};
+    SDL_JoystickGetGUIDString(SDL_JoystickGetGUID(pad.joystick),guid,sizeof(guid));
+    return guid;
+}
+static double schoolAxisValue(const SchoolAxisBinding& binding,bool& found){
+    if(binding.axis<0 || binding.rest==binding.end)return 0;
+    for(const auto& pad:schoolPads){
+        if(!SDL_JoystickGetAttached(pad.joystick) || binding.axis>=SDL_JoystickNumAxes(pad.joystick)
+            || binding.guid!=schoolPadGuid(pad))continue;
+        found=true;
+        const int value=SDL_JoystickGetAxis(pad.joystick,binding.axis);
+        return std::max(0.0,std::min(1.0,static_cast<double>(value-binding.rest)/(binding.end-binding.rest)));
+    }
+    return 0;
+}
+static bool schoolActionDown(int action);
 static void schoolPollDriving() {
     SDL_JoystickUpdate();
     int count=0;
@@ -50,7 +82,7 @@ static void schoolPollDriving() {
             !GfSchoolControlReserved(true,SDL_GetKeyFromScancode(static_cast<SDL_Scancode>(k))));
     }
     double steer=0,throttle=0,brake=0;
-    bool handbrake=false,up=false,down=false,reset=false;
+    bool mapped=false,reset=false;
     if(focused) for(const auto& entry:schoolPads) {
         auto* pad=entry.controller;
         if(!pad || !SDL_GameControllerGetAttached(pad))continue;
@@ -58,19 +90,34 @@ static void schoolPollDriving() {
         if(std::fabs(steer)<.08)steer=0;
         throttle=std::max(0.0,SDL_GameControllerGetAxis(pad,SDL_CONTROLLER_AXIS_TRIGGERRIGHT)/32767.0);
         brake=std::max(0.0,SDL_GameControllerGetAxis(pad,SDL_CONTROLLER_AXIS_TRIGGERLEFT)/32767.0);
-        handbrake=SDL_GameControllerGetButton(pad,SDL_CONTROLLER_BUTTON_A);
-        up=SDL_GameControllerGetButton(pad,SDL_CONTROLLER_BUTTON_DPAD_RIGHT);
-        down=SDL_GameControllerGetButton(pad,SDL_CONTROLLER_BUTTON_DPAD_LEFT);
+        mapped=true;
         reset=SDL_GameControllerGetButton(pad,SDL_CONTROLLER_BUTTON_RIGHTSTICK);
         break;
     }
+    int axisMask=mapped?7:0;
+    if(focused){
+        bool steeringBound=false, throttleBound=false, brakeBound=false;
+        const double left=schoolAxisValue(schoolAxes[0],steeringBound);
+        const double right=schoolAxisValue(schoolAxes[1],steeringBound);
+        const double throttleAxis=schoolAxisValue(schoolAxes[2],throttleBound);
+        const double brakeAxis=schoolAxisValue(schoolAxes[3],brakeBound);
+        if(steeringBound){steer=left-right;axisMask|=1;}
+        if(throttleBound){throttle=throttleAxis;axisMask|=2;}
+        if(brakeBound){brake=brakeAxis;axisMask|=4;}
+    }
     schoolSetLiveInput(16,steer);schoolSetLiveInput(17,throttle);schoolSetLiveInput(18,brake);
-    schoolSetLiveInput(19,handbrake);schoolSetLiveInput(20,up);schoolSetLiveInput(21,down);
+    schoolSetLiveInput(19,focused && schoolActionDown(PadHandbrake));
+    schoolSetLiveInput(20,focused && schoolActionDown(PadShiftUp));
+    schoolSetLiveInput(21,focused && schoolActionDown(PadShiftDown));
+    schoolSetLiveInput(30,GfSchoolSetting(30)>0.5 || (focused && schoolActionDown(PadClutch)));
+    schoolSetLiveInput(32,axisMask);
+    schoolSetLiveInput(33,focused && schoolActionDown(PadLookBack));
     reset=reset || GfSchoolSetting(31)>0.5;
     if(reset && !schoolCameraHeld)schoolSetLiveInput(29,1);
     schoolCameraHeld=reset;
 }
-static const char* schoolActionNames[]={"Horn","Record start / stop","Event marker","Pause menu","Reset car","Save reset point"};
+static const char* schoolActionNames[]={"Horn","Coach On / Off","Event marker","Pause menu","Reset car","Save reset point",
+    "Handbrake","Shift up","Shift down","Clutch","Look back"};
 static int schoolRawButton(const SchoolPad& pad,int action){
     const auto& binding=schoolActions[action];if(binding.raw)return binding.button;
     if(!pad.controller)return -1;
@@ -80,9 +127,9 @@ static int schoolRawButton(const SchoolPad& pad,int action){
 static void schoolReserveActions(){
     int keys[schoolActionCount];std::vector<int> buttons;
     for(const auto& p:schoolPads)if(p.controller){
-        const auto b=SDL_GameControllerGetBindForButton(p.controller,SDL_CONTROLLER_BUTTON_RIGHTSTICK);
-        if(b.bindType==SDL_CONTROLLER_BINDTYPE_BUTTON && b.value.button>=0 && b.value.button<GFCTRL_JOY_MAX_BUTTONS)
-            buttons.push_back(p.device*GFCTRL_JOY_MAX_BUTTONS+b.value.button);
+        const int count=std::min(SDL_JoystickNumButtons(p.joystick),GFCTRL_JOY_MAX_BUTTONS);
+        for(int button=0;button<count;++button)
+            buttons.push_back(p.device*GFCTRL_JOY_MAX_BUTTONS+button);
     }
     for(int a=0;a<schoolActionCount;++a){keys[a]=SDL_GetKeyFromScancode(static_cast<SDL_Scancode>(schoolActions[a].key));for(const auto& p:schoolPads){int b=schoolRawButton(p,a);if(b>=0&&b<GFCTRL_JOY_MAX_BUTTONS)buttons.push_back(p.device*GFCTRL_JOY_MAX_BUTTONS+b);}}
     GfSchoolReserveControls(keys,schoolActionCount,buttons.data(),static_cast<unsigned>(buttons.size()));
@@ -126,13 +173,21 @@ static void schoolActionsInit(){
     }
     auto& marker=schoolActions[2];
     if(!marker.raw && marker.button==SDL_CONTROLLER_BUTTON_RIGHTSTICK)marker.button=SDL_CONTROLLER_BUTTON_DPAD_UP;
+    for(int i=0;i<4;++i){
+        const std::string path=std::string("axes/")+schoolAxisNames[i];
+        auto& axis=schoolAxes[i];
+        axis.guid=GfParmGetStr(config,path.c_str(),"device","");
+        axis.axis=static_cast<int>(GfParmGetNum(config,path.c_str(),"axis",nullptr,-1));
+        axis.rest=static_cast<int>(GfParmGetNum(config,path.c_str(),"rest",nullptr,0));
+        axis.end=static_cast<int>(GfParmGetNum(config,path.c_str(),"end",nullptr,0));
+    }
     GfParmReleaseHandle(config);schoolActionLoaded=true;}
     schoolPadRefresh=0;schoolPadsUpdate();schoolReserveActions();for(int a=0;a<schoolActionCount;++a)schoolActionPrevious[a]=schoolActionDown(a);
     SDL_AudioSpec wanted={};wanted.freq=48000;wanted.format=AUDIO_F32SYS;wanted.channels=1;wanted.samples=512;wanted.callback=schoolHornAudio;
     if(!schoolHornDevice){schoolHornDevice=SDL_OpenAudioDevice(nullptr,0,&wanted,nullptr,0);if(schoolHornDevice)SDL_PauseAudioDevice(schoolHornDevice,0);else GfLogWarning("School horn audio unavailable: %s\n",SDL_GetError());}
 }
 static void schoolActionsStop(){
-    for(unsigned i=16;i<32;++i)schoolSetLiveInput(i,0);
+    for(unsigned i=16;i<34;++i)schoolSetLiveInput(i,0);
     schoolCameraHeld=false;
     schoolHornHeld=false;if(schoolHornDevice){SDL_CloseAudioDevice(schoolHornDevice);schoolHornDevice=0;}
     for(auto& p:schoolPads){if(p.controller)SDL_GameControllerClose(p.controller);else SDL_JoystickClose(p.joystick);}schoolPads.clear();GfSchoolReserveControls(nullptr,0,nullptr,0);
@@ -141,7 +196,7 @@ static void schoolNotice(const std::string& text){schoolActionNotice=text;school
 static void schoolActionsTick(){
     schoolPadsUpdate();
     schoolPollDriving();
-    for(int a=0;a<schoolActionCount;++a){bool down=schoolActionDown(a);if(a==0)schoolHornHeld=down;
+    for(int a=0;a<schoolShortcutCount;++a){bool down=schoolActionDown(a);if(a==0)schoolHornHeld=down;
         if(down&&!schoolActionPrevious[a]){
             schoolActionPrevious[a]=true;
             if(a==3){schoolPauseOpen(nullptr);return;}
@@ -156,7 +211,7 @@ static void schoolBindingsRefresh(){
     for(int a=0;a<schoolActionCount;++a){const auto& b=schoolActions[a];const char* logical=b.button==SDL_CONTROLLER_BUTTON_LEFTSTICK?"L3":b.button==SDL_CONTROLLER_BUTTON_RIGHTSTICK?"R3":b.button==SDL_CONTROLLER_BUTTON_RIGHTSHOULDER?"RB":SDL_GameControllerGetStringForButton(static_cast<SDL_GameControllerButton>(b.button));
         std::string text=std::string(SDL_GetScancodeName(static_cast<SDL_Scancode>(b.key)))+" / "+(b.raw?"button "+std::to_string(b.button):logical?logical:"unmapped");GfuiLabelSetText(schoolBindingsScreen,schoolBindingLabels[a],text.c_str());}
 }
-static void schoolBindingBegin(void* code){schoolDrivingKeyCapture=-1;schoolBindingCapture=static_cast<int>(reinterpret_cast<size_t>(code));schoolBindingArmed=false;GfuiLabelSetText(schoolBindingsScreen,schoolBindingStatus,schoolBindingCapture%2?"Release buttons, then press the desired controller button":"Release keys, then press the desired keyboard key");}
+static void schoolBindingBegin(void* code){schoolAxisCapture=schoolDrivingKeyCapture=-1;schoolBindingCapture=static_cast<int>(reinterpret_cast<size_t>(code));schoolBindingArmed=false;GfuiLabelSetText(schoolBindingsScreen,schoolBindingStatus,schoolBindingCapture%2?"Release buttons, then press the desired controller button":"Release keys, then press the desired keyboard key");}
 static void schoolBindingsReturn(void*){schoolBindingCapture=-1;schoolHornHeld=false;for(int a=0;a<schoolActionCount;++a)schoolActionPrevious[a]=schoolActionDown(a);GfuiScreenActivate(schoolLogScreen);}
 static void schoolMenuNavigate(bool capture = false)
 {
@@ -196,6 +251,53 @@ void SchoolMainMenuNavigation(void*)
     GfuiApp().eventLoop().setRecomputeCB(schoolMenuIdle,nullptr);
 }
 static void schoolBindingsDraw(){GfuiRedraw();GfuiSwapBuffers();}
+static void schoolAxisBegin(void* code){
+    schoolBindingCapture=schoolDrivingKeyCapture=-1;
+    schoolAxisCapture=static_cast<int>(reinterpret_cast<size_t>(code));
+    schoolAxisRest.clear();
+    schoolAxisPeak={};
+    SDL_JoystickUpdate();
+    schoolPadsUpdate();
+    for(const auto& pad:schoolPads)
+        for(int i=0;i<SDL_JoystickNumAxes(pad.joystick);++i){
+            const int value=SDL_JoystickGetAxis(pad.joystick,i);
+            schoolAxisRest.push_back({schoolPadGuid(pad),i,value,value});
+        }
+    if(schoolAxisRest.empty())schoolAxisCapture=-1;
+    GfuiLabelSetText(schoolBindingsScreen,schoolBindingStatus,schoolAxisRest.empty()?
+        "Connect a controller or wheel first.":"Move the selected control to full travel, then release it.");
+}
+static bool schoolCaptureAxis(){
+    if(schoolAxisCapture<0)return false;
+    for(const auto& pad:schoolPads){
+        const auto guid=schoolPadGuid(pad);
+        for(const auto& axis:schoolAxisRest){
+            if(axis.guid!=guid || axis.axis>=SDL_JoystickNumAxes(pad.joystick))continue;
+            const int current=SDL_JoystickGetAxis(pad.joystick,axis.axis);
+            if(std::abs(current-axis.rest)>std::max(6500,std::abs(schoolAxisPeak.end-schoolAxisPeak.rest))){
+                schoolAxisPeak=axis;
+                schoolAxisPeak.end=current;
+            }
+            if(schoolAxisPeak.guid!=guid || schoolAxisPeak.axis!=axis.axis ||
+                std::abs(current-axis.rest)>2300)continue;
+            void* prefs=GfParmReadFileLocal("config/school-controls.xml",GFPARM_RMODE_CREAT);
+            if(prefs){
+                const std::string path=std::string("axes/")+schoolAxisNames[schoolAxisCapture];
+                GfParmSetStr(prefs,path.c_str(),"device",guid.c_str());
+                GfParmSetNum(prefs,path.c_str(),"axis",nullptr,axis.axis);
+                GfParmSetNum(prefs,path.c_str(),"rest",nullptr,axis.rest);
+                GfParmSetNum(prefs,path.c_str(),"end",nullptr,schoolAxisPeak.end);
+            }
+            const bool saved=prefs && GfParmWriteFileLocal("config/school-controls.xml",prefs,"Drift School controls")==0;
+            if(prefs)GfParmReleaseHandle(prefs);
+            if(saved)schoolAxes[schoolAxisCapture]=schoolAxisPeak;
+            schoolAxisCapture=-1;
+            GfuiLabelSetText(schoolBindingsScreen,schoolBindingStatus,saved?"Axis saved.":"Could not save the axis.");
+            return true;
+        }
+    }
+    return false;
+}
 static void schoolBindingsIdle(unsigned,void*){
     SDL_JoystickUpdate();
     schoolPadsUpdate();
@@ -262,7 +364,6 @@ static void schoolBindingsIdle(unsigned,void*){
                     "Already assigned or reserved. Release it and choose another input.");
             } else {
                 schoolActionSave();
-                schoolBindingsRefresh();
                 schoolBindingCapture = -1;
                 GfuiLabelSetText(schoolBindingsScreen,schoolBindingStatus,"Binding saved.");
             }
@@ -282,7 +383,7 @@ static void schoolRefreshDrivingKeys() {
     }
 }
 static void schoolDrivingKeyBegin(void* value) {
-    schoolBindingCapture=-1;
+    schoolAxisCapture=schoolBindingCapture=-1;
     schoolDrivingKeyCapture=static_cast<int>(reinterpret_cast<size_t>(value));
     schoolDrivingKeyArmed=false;
     schoolRefreshDrivingKeys();

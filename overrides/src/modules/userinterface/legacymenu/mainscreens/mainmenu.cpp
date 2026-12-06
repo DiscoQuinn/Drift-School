@@ -29,12 +29,9 @@
 #include <cars.h>
 #include <drivers.h>
 #include <race.h>
-#include <playerconfig.h>
 #include "legacymenu.h"
 #include "racescreens.h"
 #include "mainmenu.h"
-#include "optionsmenu.h"
-#include "exitmenu.h"
 
 void SchoolMainMenuNavigation(void*);
 static void* MenuHandle = nullptr;
@@ -52,7 +49,62 @@ static void button(void* screen,const char* s,int x,int y,int width,void* data,t
 }
 void SchoolOpenMainSettings(void* returnScreen);
 static void settings(void*) { SchoolOpenMainSettings(MenuHandle); }
-static void quit(void*) { GfuiScreenActivate(ExitMenuInit(MenuHandle)); }
+static void returnToMenu(void*) { GfuiScreenActivate(MenuHandle); }
+static void quitGame(void*) {
+    LmRaceEngine().abortRace();
+    LegacyMenu::self().quit();
+}
+static void quit(void*) {
+    static void* confirm=GfuiScreenCreate(bg,nullptr,SchoolMainMenuNavigation);
+    static bool ready=false;
+    if(!ready){
+        label(confirm,"Quit Drift School?",40,380,GFUI_FONT_BIG_C);
+        button(confirm,"Back",40,45,210,nullptr,returnToMenu);
+        button(confirm,"Quit",390,45,210,nullptr,quitGame);
+        GfuiMenuDefaultKeysAdd(confirm);
+        GfuiAddKey(confirm,GFUIK_ESCAPE,"Back",nullptr,returnToMenu,nullptr);
+        ready=true;
+    }
+    GfuiScreenActivate(confirm);
+}
+static bool welcomeSeen=false;
+static bool hideWelcome(){
+    void* prefs=GfParmReadFileLocal("config/drift-school-welcome.xml",GFPARM_RMODE_STD);
+    const bool hidden=prefs && GfParmGetNum(prefs,"Welcome","hide",nullptr,0)!=0;
+    if(prefs)GfParmReleaseHandle(prefs);
+    return hidden;
+}
+static void closeWelcome(void* remember){
+    welcomeSeen=true;
+    if(remember){
+        void* prefs=GfParmReadFileLocal("config/drift-school-welcome.xml",GFPARM_RMODE_CREAT);
+        if(prefs){
+            GfParmSetNum(prefs,"Welcome","hide",nullptr,1);
+            GfParmWriteFileLocal("config/drift-school-welcome.xml",prefs,"Drift School welcome");
+            GfParmReleaseHandle(prefs);
+        }
+    }
+    GfuiScreenActivate(MenuHandle);
+}
+static void openWelcome(void*){
+    static void* welcome=GfuiScreenCreate(bg,nullptr,SchoolMainMenuNavigation);
+    static bool ready=false;
+    if(!ready){
+        label(welcome,"Welcome, playtester",40,429,GFUI_FONT_BIG_C);
+        label(welcome,"Tell us how the ZEE feels as you start, hold and exit a drift.",40,393,GFUI_FONT_SMALL_C);
+        label(welcome,"Try each Skid Pad station and work toward mastering it.",40,371,GFUI_FONT_SMALL_C);
+        const std::string diagram=std::string(GfDataDir())+"data/img/drift-school-controller.png";
+        if(GfFileExists(diagram.c_str()))GfuiStaticImageCreate(welcome,40,145,560,205,diagram.c_str(),true);
+        label(welcome,"Press R1 / RB to turn Coach on before an attempt.",40,117,GFUI_FONT_SMALL_C);
+        label(welcome,"Press it again after your run to see your score and what to try next.",40,94,GFUI_FONT_SMALL_C);
+        button(welcome,"Continue",40,27,245,nullptr,closeWelcome);
+        button(welcome,"Don't show again",330,27,270,welcome,closeWelcome);
+        GfuiMenuDefaultKeysAdd(welcome);
+        GfuiAddKey(welcome,GFUIK_ESCAPE,"Continue",nullptr,closeWelcome,nullptr);
+        ready=true;
+    }
+    GfuiScreenActivate(welcome);
+}
 std::string SchoolWorkshopSkin(){
     void* prefs=GfParmReadFileLocal("config/drift-school-livery.xml",GFPARM_RMODE_STD);
     if(!prefs)return {};
@@ -240,10 +292,15 @@ void* MainMenuInit(bool) {
     button(MenuHandle,"DRIVE",40,115,260,nullptr,drive);
     button(MenuHandle,"Settings",340,115,260,nullptr,settings);
     button(MenuHandle,"Skills Tree",40,25,180,nullptr,openSkills);
+    button(MenuHandle,"Playtest Guide",238,25,210,nullptr,openWelcome);
     button(MenuHandle,"Quit",480,25,120,nullptr,quit);
     statusLabel=GfuiLabelCreate(MenuHandle,"Choose a lesson and drive.",GFUI_FONT_MEDIUM_C,40,70,560,GFUI_ALIGN_HL,160,text);
     GfuiMenuDefaultKeysAdd(MenuHandle);
     GfuiAddKey(MenuHandle,GFUIK_ESCAPE,"Quit",nullptr,quit,nullptr);
     return MenuHandle;
 }
-int MainMenuRun() {GfuiScreenActivate(MenuHandle);return 0;}
+int MainMenuRun() {
+    if(!welcomeSeen && !hideWelcome())openWelcome(nullptr);
+    else GfuiScreenActivate(MenuHandle);
+    return 0;
+}

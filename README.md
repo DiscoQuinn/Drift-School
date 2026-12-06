@@ -13,6 +13,12 @@
 | Next decision | Which reference setup feels controllable enough to investigate? |
 | School-ready? | **No.** Teaching suitability has not been established |
 
+## V32 playtest controls
+
+New profiles start in sequential manual. Automatic is under **Settings → Controls → Driving options** and applies on the next drive. Use the **Playtest Guide** on the main menu to reopen the controller diagram and coaching instructions.
+
+On a mapped gamepad, LB/L1 is clutch, RB/R1 is Coach, LT/L2 is brake, RT/R2 is throttle, Y/Triangle looks back, X/Square shifts down, B/Circle shifts up, and A/Cross is handbrake. Select a controller binding in Controls to change it. For a wheel or pedals, select the corresponding axis, move it to full travel, then let it return to rest.
+
 ## V32 Donut Coach test
 
 On Skid Pad, click Coaching Off or press Ctrl+J to enable coaching. Use the first-gear donut ring or link the two first-gear figure-eight loops through the crossover. The cue appears when the coach has an observation and the assessment keeps updating as you drive. Stop and click Coach or press Ctrl+K for feedback.

@@ -754,13 +754,13 @@ static void schoolPauseEnd(void*)
 {
     schoolPanelOpen = false;
     GfuiApp().eventLoop().setRecomputeCB(nullptr,nullptr);
-    GfuiScreenActivate(rmScreenHandle);
-    rmStateStop(nullptr);
+    LmRaceEngine().abortRace();
+    GfuiScreenActivate(RmRaceSelectMenuHandle);
 }
 static void schoolPauseOpen(void*)
 {
     if (!schoolPauseScreen) {
-        schoolPauseScreen = GfuiScreenCreate();
+        schoolPauseScreen = GfuiScreenCreate(settings::bg);
         GfuiLabelCreate(schoolPauseScreen,"Paused",GFUI_FONT_LARGE_C,50,410,500,GFUI_ALIGN_HL,40);
         const auto button = [](const char* label, int x, int y, tfuiCallback callback, void* data) {
             return GfuiButtonCreate(schoolPauseScreen,label,GFUI_FONT_MEDIUM_C,
@@ -773,7 +773,7 @@ static void schoolPauseOpen(void*)
         schoolTravelButtons = {button("Donut",50,285,schoolTravel,donut),
             button("Figure 8",330,285,schoolTravel,eight),button("Manji",50,231,schoolTravel,manji),
             button("Corner Left",330,231,schoolTravel,left),button("Corner Right",50,177,schoolTravel,right)};
-        button("Race options / quit",50,67,schoolPauseEnd,nullptr);
+        button("Return to main menu",50,67,schoolPauseEnd,nullptr);
         GfuiMenuDefaultKeysAdd(schoolPauseScreen);
         GfuiAddKey(schoolPauseScreen,GFUIK_ESCAPE,"Resume",nullptr,schoolPauseResume,nullptr);
     }

@@ -1,18 +1,13 @@
 #pragma once
 #include <deque>
-#include <displayconfig.h>
-#include <graphconfig.h>
-#include <advancedgraphconfig.h>
-#include <openglconfig.h>
-#include <soundconfig.h>
-#include <playerconfig.h>
+
 
 std::string SchoolWorkshopSkin();
 bool SchoolDriftLivery();
 bool SchoolSetDriftLivery(bool selected);
 
 namespace settings {
-enum Page { Controls, Graphics, Tuning, Audio, Tools, AdvancedTuning, AdvancedGraphics, Diagnostics, Yaw, Count };
+enum Page { Controls, Graphics, Tuning, Audio, Tools, AdvancedTuning, AdvancedGraphics, Diagnostics, Yaw, Driving, Count };
 struct Help { void* screen; int id; const char* text; };
 struct Row { int id, setting; const char* name; Page page; };
 static void* screen[Count]={};
@@ -24,7 +19,7 @@ static void* returnScreen=nullptr;
 static bool inRace=false;
 static int liveryRow;
 static int actionKeys[schoolActionCount], actionPads[schoolActionCount], modeRow, lockRow, diffRow, motionRow, overlayRow, snapRow;
-static int assistRows[11];
+static int assistRows[11], transmissionRow, displayRow, resolutionRow, qualityRow, volumeRow, musicRow, effectsRow;
 static float bg[]={.035f,.05f,.07f,1.f};
 static float heading[]={.71f,.86f,1.f,1.f};
 static const char* pageNames[]={"Controls","Graphics","Tuning","Audio","Tools"};
@@ -47,7 +42,93 @@ static bool stopped() {
     const auto* car=schoolLogPlayer();
     return car && fabs(car->_speed_x)<=.35 && fabs(car->_speed_y)<=.35;
 }
+static const char* driverPrefs="drivers/human/preferences.xml";
+static const char* driverSection="Preferences/Drivers/1";
+static const char* screenPrefs="config/screen.xml";
+static const char* screenSection="Validated Screen Properties";
+static const char* soundPrefs="config/sound.xml";
+static const char* graphPrefs="config/graph.xml";
+static std::string readOption(const char* file,const char* section,const char* key,const char* fallback){
+    void* prefs=GfParmReadFileLocal(file,GFPARM_RMODE_STD);
+    std::string value=prefs?GfParmGetStr(prefs,section,key,fallback):fallback;
+    if(prefs)GfParmReleaseHandle(prefs);
+    return value;
+}
+static int readNumber(const char* file,const char* section,const char* key,int fallback){
+    void* prefs=GfParmReadFileLocal(file,GFPARM_RMODE_STD);
+    const int value=prefs?static_cast<int>(GfParmGetNum(prefs,section,key,nullptr,fallback)):fallback;
+    if(prefs)GfParmReleaseHandle(prefs);
+    return value;
+}
+static void displayRows();
+static bool saveOption(void* prefs,const char* file){
+    if(!prefs || GfParmWriteFileLocal(file,prefs,"Drift School")!=0){
+        if(prefs)GfParmReleaseHandle(prefs);
+        feedback(current,"Could not save this setting.");
+        return false;
+    }
+    GfParmReleaseHandle(prefs);
+    displayRows();
+    return true;
+}
+static void transmission(void*){
+    const auto mode=readOption(driverPrefs,driverSection,"transmission","sequential");
+    void* prefs=GfParmReadFileLocal(driverPrefs,GFPARM_RMODE_CREAT);
+    if(prefs)GfParmSetStr(prefs,driverSection,"transmission",mode=="auto"?"sequential":"auto");
+    if(saveOption(prefs,driverPrefs))feedback(Driving,"Applies when you start your next drive.");
+}
+static constexpr int resolutions[][2]={{1024,600},{1280,720},{1600,900},{1920,1080},{2560,1440}};
+static void displayOption(void* data){
+    const auto option=reinterpret_cast<size_t>(data);
+    void* prefs=GfParmReadFileLocal(screenPrefs,GFPARM_RMODE_CREAT);
+    if(prefs && option==0){
+        const auto mode=readOption(screenPrefs,screenSection,"full-screen","no");
+        GfParmSetStr(prefs,screenSection,"full-screen",mode=="yes"?"no":"yes");
+    } else if(prefs){
+        const int width=readNumber(screenPrefs,screenSection,"window width",1024);
+        unsigned next=0;
+        for(unsigned i=0;i<sizeof(resolutions)/sizeof(resolutions[0]);++i)
+            if(resolutions[i][0]==width){next=(i+1)%(sizeof(resolutions)/sizeof(resolutions[0]));break;}
+        GfParmSetNum(prefs,screenSection,"window width",nullptr,resolutions[next][0]);
+        GfParmSetNum(prefs,screenSection,"window height",nullptr,resolutions[next][1]);
+    }
+    if(saveOption(prefs,screenPrefs))feedback(Graphics,"Saved. Restart Drift School to apply.");
+}
+static void quality(void*){
+    const auto lod=readOption(graphPrefs,"Graphic","scene lod","full");
+    void* prefs=GfParmReadFileLocal(graphPrefs,GFPARM_RMODE_CREAT);
+    if(prefs)GfParmSetStr(prefs,"Graphic","scene lod",lod=="full"?"low":"full");
+    if(saveOption(prefs,graphPrefs))feedback(AdvancedGraphics,"Applies when you start your next drive.");
+}
+static const char* volumeSections[]={"Sound Settings","Music Settings","Menu SFX Settings"};
+static const char* volumeKeys[]={"volume","music volume","menusfx volume"};
+static const char* volumeNames[]={"Driving volume","Music volume","Menu sound volume"};
+static void volume(void* data){
+    const auto code=reinterpret_cast<size_t>(data);
+    const auto channel=code/2;
+    const auto section=volumeSections[channel];
+    const auto key=volumeKeys[channel];
+    const auto old=readNumber(soundPrefs,section,key,100);
+    void* prefs=GfParmReadFileLocal(soundPrefs,GFPARM_RMODE_CREAT);
+    if(prefs)GfParmSetNum(prefs,section,key,"%",std::max(0,std::min(100,old+(code%2?10:-10))));
+    if(saveOption(prefs,soundPrefs))feedback(Audio,"Saved. Restart Drift School to apply all audio changes.");
+}
 static void displayRows() {
+    GfuiButtonSetText(screen[Driving],transmissionRow,
+        readOption(driverPrefs,driverSection,"transmission","sequential")=="auto"?
+        "Transmission   Automatic":"Transmission   Manual (Sequential)");
+    GfuiButtonSetText(screen[Graphics],displayRow,
+        readOption(screenPrefs,screenSection,"full-screen","no")=="yes"?"Display mode   Fullscreen":"Display mode   Windowed");
+    const std::string resolution="Resolution   "+std::to_string(readNumber(screenPrefs,screenSection,"window width",1024))
+        +" x "+std::to_string(readNumber(screenPrefs,screenSection,"window height",600));
+    GfuiButtonSetText(screen[Graphics],resolutionRow,resolution.c_str());
+    const std::string graphics="Scene detail   "+readOption(graphPrefs,"Graphic","scene lod","full");
+    GfuiButtonSetText(screen[AdvancedGraphics],qualityRow,graphics.c_str());
+    const int volumeRows[]={volumeRow,musicRow,effectsRow};
+    for(unsigned i=0;i<3;++i){
+        const std::string value=std::string(volumeNames[i])+"   "+std::to_string(readNumber(soundPrefs,volumeSections[i],volumeKeys[i],100))+"%";
+        GfuiLabelSetText(screen[Audio],volumeRows[i],value.c_str());
+    }
     char text[120];
     const int selectedYaw=static_cast<int>((GfSchoolSetting(12)+125)/250);
     for(int i=0;i<21;++i)GfuiButtonSetText(screen[Yaw],yawTicks[i],i==selectedYaw?"|":"-");
@@ -119,7 +200,9 @@ static void row(Page page,int y,int setting,const char* name,const char* tip) {
 static void tab(void* data){open(static_cast<Page>(reinterpret_cast<size_t>(data)));}
 static void* asData(Page page){return reinterpret_cast<void*>(static_cast<size_t>(page));}
 static void back(void*){
-    if(current==AdvancedTuning || current==Yaw)open(Tuning);
+    if(schoolAxisCapture>=0 || schoolBindingCapture>=0 || schoolDrivingKeyCapture>=0){open(current);return;}
+    if(current==Driving)open(Controls);
+    else if(current==AdvancedTuning || current==Yaw)open(Tuning);
     else if(current==AdvancedGraphics)open(Graphics);
     else if(current==Diagnostics)open(Tools);
     else schoolClosePanel(nullptr);
@@ -130,21 +213,6 @@ static void changeLivery(void*){
     }
     displayRows();
     feedback(Tuning,"Livery applies when you start your next drive.");
-}
-static void native(void* value){
-    if(inRace){feedback(value==reinterpret_cast<void*>(6)?Audio:Graphics,"Change device, display or renderer settings from the main menu.");return;}
-    switch(reinterpret_cast<size_t>(value)){
-        case 0: GfuiScreenActivate(PlayerConfigMenuInit(screen[Controls]));break;
-        case 1: GfuiScreenActivate(DisplayMenuInit(screen[Graphics]));break;
-        case 2: GfuiScreenActivate(GraphMenuInit(screen[Graphics]));break;
-        case 3: GfuiScreenActivate(AdvancedGraphMenuInit(screen[AdvancedGraphics]));break;
-        case 4: GfuiScreenActivate(OpenGLMenuInit(screen[AdvancedGraphics]));break;
-        case 6: GfuiScreenActivate(SoundMenuInit(screen[Audio]));break;
-    }
-}
-static void nativeControls(void*) {
-    if(inRace){feedback(Controls,"Controller calibration is available in Controls from the main menu.");return;}
-    native(nullptr);
 }
 static void onLog(void* code){
     switch(reinterpret_cast<size_t>(code)){
@@ -164,28 +232,44 @@ static void rig(void*){
 static void refreshActionCells(){
     for(int i=0;i<schoolActionCount;++i){
         const auto& b=schoolActions[i];
-        GfuiButtonSetText(screen[Controls],actionKeys[i],SDL_GetScancodeName(static_cast<SDL_Scancode>(b.key)));
-        const char* name=SDL_GameControllerGetStringForButton(static_cast<SDL_GameControllerButton>(b.button));
-        std::string pad=b.raw?"Button "+std::to_string(b.button):(name?name:"Unassigned");
-        GfuiButtonSetText(screen[Controls],actionPads[i],pad.c_str());
+        if(i<schoolShortcutCount)GfuiButtonSetText(screen[Controls],actionKeys[i],SDL_GetScancodeName(static_cast<SDL_Scancode>(b.key)));
+        const auto buttonName=static_cast<SDL_GameControllerButton>(b.button);
+        const char* name=SDL_GameControllerGetStringForButton(buttonName);
+        switch(buttonName){
+            case SDL_CONTROLLER_BUTTON_A: name="A / Cross"; break;
+            case SDL_CONTROLLER_BUTTON_B: name="B / Circle"; break;
+            case SDL_CONTROLLER_BUTTON_X: name="X / Square"; break;
+            case SDL_CONTROLLER_BUTTON_Y: name="Y / Triangle"; break;
+            case SDL_CONTROLLER_BUTTON_LEFTSHOULDER: name="L1 / LB"; break;
+            case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER: name="R1 / RB"; break;
+            default: break;
+        }
+        std::string pad=b.raw?"Button "+std::to_string(b.button+1):(name?name:"Unassigned");
+        if(i==PadLookBack)GfuiButtonSetText(screen[Driving],actionPads[i],("Look back   "+pad).c_str());
+        else GfuiButtonSetText(screen[Controls],actionPads[i],pad.c_str());
     }
 }
+static void refreshControllerCells();
 static void controlsIdle(unsigned,void*){
     const int old=schoolBindingCapture;
-    schoolMenuNavigate(old>=0 || schoolDrivingKeyCapture>=0);
+    schoolMenuNavigate(old>=0 || schoolDrivingKeyCapture>=0 || schoolAxisCapture>=0);
+    if(schoolCaptureAxis())refreshControllerCells();
     schoolBindingsIdle(0,nullptr);
     schoolDrivingKeysIdle(0,nullptr);
     if(old>=0 && schoolBindingCapture<0)refreshActionCells();
 }
 static void refreshControllerCells(){
     static const char* names[]={"left steer","right steer","throttle","brake","ebrake cmd","up shift","down shift","clutch"};
-    static const char* defaultPads[]={"Left stick","Left stick","Right trigger","Left trigger","A","D-pad right","D-pad left","Unassigned","R3"};
+    static const char* defaultPads[]={"Left stick","Left stick","R2 / RT","L2 / LT","","","","","R3"};
     void* pref=GfParmReadFileLocal("drivers/human/preferences.xml",GFPARM_RMODE_STD);
-    for(int i=0;i<9;++i){
+    for(int i : {0,1,2,3,8}){
         const char* value=pref && i<8?GfParmGetStr(pref,"Preferences/Drivers/1",names[i],""):"";
         const std::string mapping=value;
         const bool device=mapping.compare(0,4,"AXIS")==0||mapping.compare(0,3,"BTN")==0;
-        GfuiLabelSetText(screen[Controls],padLabels[i],device?value:defaultPads[i]);
+        if(i<4){
+            const std::string axis=schoolAxes[i].axis>=0?"Calibrated axis "+std::to_string(schoolAxes[i].axis+1):defaultPads[i];
+            GfuiButtonSetText(screen[Controls],padLabels[i],axis.c_str());
+        } else GfuiLabelSetText(screen[Controls],padLabels[i],device?value:defaultPads[i]);
     }
     if(pref)GfParmReleaseHandle(pref);
 }
@@ -193,12 +277,14 @@ static void open(Page page){
     current=page;
     const bool sub=page>=AdvancedTuning;
     GfuiButtonSetText(screen[page],footer[page],sub?"Back":(inRace && returnScreen==rmScreenHandle?"Resume driving":"Back"));
-    schoolBindingCapture=schoolDrivingKeyCapture=-1;
+    schoolAxisCapture=schoolBindingCapture=schoolDrivingKeyCapture=-1;
+    schoolBindingsScreen=screen[page];
+    schoolBindingStatus=help[page];
     displayRows();
     GfuiScreenActivate(screen[page]);
     if(page==Tools)schoolLogRefresh();
     schoolMenuNavigate(true);
-    if(page==Controls){
+    if(page==Controls || page==Driving){
         schoolRefreshDrivingKeys();refreshActionCells();refreshControllerCells();
         GfuiApp().eventLoop().setRecomputeCB(controlsIdle,nullptr);
         GfuiApp().eventLoop().setRedisplayCB(schoolBindingsDraw);
@@ -210,7 +296,7 @@ static void create(){
         Page page=static_cast<Page>(k);
         screen[k]=GfuiScreenCreate(bg);
         help[k]=label(page,"",28,72,584,heading);
-        label(page,k<5?pageNames[k]:k==AdvancedTuning?"Advanced tuning":k==AdvancedGraphics?"Advanced graphics":k==Yaw?"Yaw inertia":"Diagnostics",28,432,560,heading);
+        label(page,k<5?pageNames[k]:k==AdvancedTuning?"Advanced tuning":k==AdvancedGraphics?"Advanced graphics":k==Yaw?"Yaw inertia":k==Driving?"Driving options":"Diagnostics",28,432,560,heading);
         for(unsigned t=0;t<5;++t){
             auto id=button(page,pageNames[t],28+t*117,394,108,tab,asData(static_cast<Page>(t)),pageNames[t]);
             if(t==k)GfuiEnable(screen[k],id,GFUI_DISABLE);
@@ -220,7 +306,6 @@ static void create(){
         GfuiAddKey(screen[k],GFUIK_ESCAPE,"Back",nullptr,back,nullptr);
     }
     schoolDrivingKeysScreen=schoolBindingsScreen=screen[Controls];
-    schoolBindingStatus=label(Controls,"",28,54,590,heading);
     label(Controls,"Action",30,366,155,heading);
     label(Controls,"Keyboard",219,366,165,heading);
     label(Controls,"Controller / wheel",410,366,180,heading);
@@ -228,9 +313,15 @@ static void create(){
         int y=341-static_cast<int>(k)*18;
         label(Controls,schoolDrivingNames[k],30,y,175);
         schoolDrivingKeyButtons[k]=button(Controls,"",219,y-3,165,schoolDrivingKeyBegin,reinterpret_cast<void*>(k),"Click, release the controls, then press the desired keyboard key.");
-        padLabels[k]=label(Controls,"",410,y,180);
+        static const int actions[]={-1,-1,-1,-1,PadHandbrake,PadShiftUp,PadShiftDown,PadClutch,-1};
+        if(actions[k]>=0)
+            actionPads[actions[k]]=button(Controls,"",410,y-3,165,schoolBindingBegin,
+                reinterpret_cast<void*>(static_cast<size_t>(2*actions[k]+1)),"Release the controls, then press the desired controller button.");
+        else if(k<4)padLabels[k]=button(Controls,"",410,y-3,165,schoolAxisBegin,
+            reinterpret_cast<void*>(k),"Calibrate a wheel, pedal or stick axis.");
+        else padLabels[k]=label(Controls,"",410,y,180);
     }
-    for(size_t k=0;k<schoolActionCount;++k){
+    for(size_t k=0;k<schoolShortcutCount;++k){
         int y=179-static_cast<int>(k)*18;
         label(Controls,schoolActionNames[k],30,y,175);
         actionKeys[k]=button(Controls,"",219,y-3,165,schoolBindingBegin,reinterpret_cast<void*>(2*k),"Assign a keyboard shortcut.");
@@ -238,16 +329,29 @@ static void create(){
         schoolBindingLabels[k]=label(Controls,"",0,0,1);
         GfuiVisibilitySet(screen[Controls],schoolBindingLabels[k],GFUI_INVISIBLE);
     }
-    button(Controls,"Controller / wheel setup",401,27,210,nativeControls,nullptr,"Configure and calibrate custom device bindings from the main menu.");
+    for(int i=schoolShortcutCount;i<schoolActionCount;++i){
+        schoolBindingLabels[i]=label(Controls,"",0,0,1);
+        GfuiVisibilitySet(screen[Controls],schoolBindingLabels[i],GFUI_INVISIBLE);
+    }
+    button(Controls,"Driving options",401,27,210,tab,asData(Driving),"Transmission and look-back binding.");
+    transmissionRow=button(Driving,"",30,339,340,transmission,nullptr,"Manual uses your shift buttons. Changes apply on the next drive.");
+    actionPads[PadLookBack]=button(Driving,"",30,287,340,schoolBindingBegin,
+        reinterpret_cast<void*>(2*PadLookBack+1),"Release the controls, then press the desired controller button.");
+    label(Driving,"Transmission changes apply when you start your next drive.",30,235,560,heading);
     motionRow=button(Graphics,"",30,340,285,toggle,reinterpret_cast<void*>(12),"Show or hide the motion panel while driving.");
     overlayRow=button(Graphics,"",30,302,285,toggle,reinterpret_cast<void*>(13),"Show or hide the G-force and yaw overlay.");
     row(Graphics,263,6,"Yaw plot range (m)","Set the distance scale on the yaw plot.");
-    button(Graphics,"Display and window mode",30,217,300,native,reinterpret_cast<void*>(1),"Set resolution and window mode from main-menu Settings.");
-    button(Graphics,"Graphics quality",30,177,300,native,reinterpret_cast<void*>(2),"Change rendering quality from the main menu.");
-    button(Graphics,"Advanced graphics",30,137,300,tab,asData(AdvancedGraphics),"Renderer settings and OpenGL options.");
-    button(AdvancedGraphics,"Advanced renderer settings",30,334,300,native,reinterpret_cast<void*>(3),"Open renderer options from the main menu.");
-    button(AdvancedGraphics,"OpenGL settings",30,290,300,native,reinterpret_cast<void*>(4),"Open graphics driver options from the main menu.");
-    button(Audio,"Sound and volume",30,335,300,native,reinterpret_cast<void*>(6),"Open sound and volume settings from the main menu.");
+    displayRow=button(Graphics,"",30,217,300,displayOption,nullptr,"Change window mode. Restart to apply.");
+    resolutionRow=button(Graphics,"",30,177,300,displayOption,reinterpret_cast<void*>(1),"Cycle window resolutions. Restart to apply.");
+    button(Graphics,"Advanced graphics",30,137,300,tab,asData(AdvancedGraphics),"Adjust scene detail.");
+    qualityRow=button(AdvancedGraphics,"",30,334,300,quality,nullptr,"Change scene detail for your next drive.");
+    int* volumeRows[]={&volumeRow,&musicRow,&effectsRow};
+    for(unsigned i=0;i<3;++i){
+        const int y=337-static_cast<int>(i)*44;
+        *volumeRows[i]=label(Audio,"",30,y,320);
+        for(unsigned up=0;up<2;++up)
+            button(Audio,up?"+":"-",490+62*up,y-5,45,volume,reinterpret_cast<void*>(2*i+up),"Adjust volume in steps of 10 percent.");
+    }
     modeRow=button(Tuning,"",30,344,280,cycle,reinterpret_cast<void*>(11),"Choose the steering-assist model. Stop the car to change it.");
     lockRow=button(Tuning,"",345,344,255,cycle,reinterpret_cast<void*>(15),"Choose Stock, Stock+ or Pro steering geometry while stopped.");
     row(Tuning,315,0,"Road follow gain","How strongly the front wheels follow their direction of travel.");

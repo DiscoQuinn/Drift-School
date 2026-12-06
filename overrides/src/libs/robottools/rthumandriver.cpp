@@ -924,10 +924,10 @@ static bool schoolHasControllerBinding(const tControlCmd& c)
 }
 
 static std::map<int, int> schoolShiftHeld;
-static bool schoolAlternateShift(const tControlCmd& cmd, int action, int index)
+static bool schoolAlternateShift(const tControlCmd&, int action, int index)
 {
     const bool down = (GfSchoolSetting(27 + action) > 0.5)
-        || (!schoolHasControllerBinding(cmd) && GfSchoolSetting(20 + action) > 0.5);
+        || (GfSchoolSetting(20 + action) > 0.5);
     int& held = schoolShiftHeld[index];
     const int mask = 1 << action;
     const bool pressed = down && !(held & mask);
@@ -1295,12 +1295,13 @@ static void common_drive(const int index, tCarElt* car, tSituation *s)
     const bool keyboardSteer=keyLeft || keyRight ||
         (cmd[CMD_LEFTSTEER].type==GFCTRL_TYPE_KEYBOARD && keyInfo[lookUpKeyMap(cmd[CMD_LEFTSTEER].val)].state) ||
         (cmd[CMD_RIGHTSTEER].type==GFCTRL_TYPE_KEYBOARD && keyInfo[lookUpKeyMap(cmd[CMD_RIGHTSTEER].val)].state);
-    const bool fallbackPadSteer=!schoolHasControllerBinding(cmd[CMD_LEFTSTEER]) && !schoolHasControllerBinding(cmd[CMD_RIGHTSTEER]);
+    const bool fallbackPadSteer=(static_cast<unsigned>(GfSchoolSetting(32))&1u) ||
+        (!schoolHasControllerBinding(cmd[CMD_LEFTSTEER]) && !schoolHasControllerBinding(cmd[CMD_RIGHTSTEER]));
     const double padSteer=fallbackPadSteer ? GfSchoolSetting(16) : 0;
     const double extraSteer=static_cast<int>(keyLeft)-static_cast<int>(keyRight);
     car->_steerCmd = keyboardSteer
         ? (keyLeft || keyRight ? extraSteer : (cmd[CMD_LEFTSTEER].type==GFCTRL_TYPE_KEYBOARD ? leftSteer : 0)+(cmd[CMD_RIGHTSTEER].type==GFCTRL_TYPE_KEYBOARD ? rightSteer : 0))
-        : (fallbackPadSteer && std::fabs(padSteer)>0.02 ? padSteer : leftSteer+rightSteer);
+        : ((static_cast<unsigned>(GfSchoolSetting(32))&1u) ? padSteer : leftSteer+rightSteer);
     const bool virtualSteering = (GfSchoolAssistMask() & (1u<<11)) != 0;
     if (virtualSteering) {
         auto rawInput = [&](int which) -> double {
@@ -1338,7 +1339,7 @@ static void common_drive(const int index, tCarElt* car, tSituation *s)
             contact.load=w.Fz;contact.valid=w.contactValid;
             contact.toe=w.relPos.az-school::linkedWheel(schoolPreviousSteer*lock,i,steering.wheelbase,steering.track,lock,steering.ackermannGap);
         }
-        steering.input=keyboardSteer ? ((keyLeft || keyRight) ? extraSteer : (cmd[CMD_LEFTSTEER].type==GFCTRL_TYPE_KEYBOARD ? rawInput(CMD_LEFTSTEER) : 0)-(cmd[CMD_RIGHTSTEER].type==GFCTRL_TYPE_KEYBOARD ? rawInput(CMD_RIGHTSTEER) : 0)) : (fallbackPadSteer && std::fabs(padSteer)>0.02 ? padSteer : rawInput(CMD_LEFTSTEER)-rawInput(CMD_RIGHTSTEER));
+        steering.input=keyboardSteer ? ((keyLeft || keyRight) ? extraSteer : (cmd[CMD_LEFTSTEER].type==GFCTRL_TYPE_KEYBOARD ? rawInput(CMD_LEFTSTEER) : 0)-(cmd[CMD_RIGHTSTEER].type==GFCTRL_TYPE_KEYBOARD ? rawInput(CMD_RIGHTSTEER) : 0)) : ((static_cast<unsigned>(GfSchoolSetting(32))&1u) ? padSteer : rawInput(CMD_LEFTSTEER)-rawInput(CMD_RIGHTSTEER));
         steering.analog=!keyboardSteer && (cmd[CMD_LEFTSTEER].type==GFCTRL_TYPE_JOY_AXIS || std::fabs(padSteer)>0.02);
         steering.gain=GfSchoolSetting(0);steering.responseMs=GfSchoolSetting(1);
         steering.trimDegrees=GfSchoolSetting(2);
@@ -1459,7 +1460,7 @@ static void common_drive(const int index, tCarElt* car, tSituation *s)
     {
         car->_lookback=true;
     }else{
-        car->_lookback=false;
+        car->_lookback=GfSchoolSetting(33)>0.5;
     }
 
     // dashboard handling
@@ -1650,7 +1651,7 @@ static void common_drive(const int index, tCarElt* car, tSituation *s)
 
     // Ebrake here so that it can override the clutch control
     if ((GfSchoolSetting(26)>0.5)
-            || (!schoolHasControllerBinding(cmd[CMD_EBRAKE]) && GfSchoolSetting(19)>0.5)
+            || (GfSchoolSetting(19)>0.5)
             || (cmd[CMD_EBRAKE].type == GFCTRL_TYPE_JOY_BUT && joyInfo->levelup[cmd[CMD_EBRAKE].val])
             || (cmd[CMD_EBRAKE].type == GFCTRL_TYPE_MOUSE_BUT && mouseInfo->button[cmd[CMD_EBRAKE].val])
             || (cmd[CMD_EBRAKE].type == GFCTRL_TYPE_KEYBOARD && keyInfo[lookUpKeyMap(cmd[CMD_EBRAKE].val)].state == GFUI_KEY_DOWN)
@@ -1727,10 +1728,18 @@ static void common_drive(const int index, tCarElt* car, tSituation *s)
         car->_accelCmd = 0;
         break;
     }
-    if (!schoolHasControllerBinding(cmd[CMD_THROTTLE]))
+    const unsigned schoolAxisMask=static_cast<unsigned>(GfSchoolSetting(32));
+    if (schoolAxisMask&2u) {
+        if (schoolHasControllerBinding(cmd[CMD_THROTTLE])) {
+            car->_accelCmd=0;
+            car->priv.schoolThrottleAxisValid=0;
+        }
         car->_accelCmd=std::max(car->_accelCmd,static_cast<tdble>(GfSchoolSetting(17)));
-    if (!schoolHasControllerBinding(cmd[CMD_BRAKE]))
+    }
+    if (schoolAxisMask&4u) {
+        if (schoolHasControllerBinding(cmd[CMD_BRAKE])) car->_brakeCmd=0;
         car->_brakeCmd=std::max(car->_brakeCmd,static_cast<tdble>(GfSchoolSetting(18)));
+    }
     if (GfSchoolSetting(24)>0.5) {
         car->_accelCmd=1;
         car->priv.schoolThrottleAxisValid=0;
@@ -2517,7 +2526,7 @@ void HumanDriver::human_prefs(const int robot_index, int player_index)
     }
 
     sprintf(sstring, "%s/%s/%d", HM_SECT_PREF, HM_LIST_DRV, player_index);
-    prm = GfParmGetStr(PrefHdle, sstring, HM_ATT_TRANS, HM_VAL_AUTO);
+    prm = GfParmGetStr(PrefHdle, sstring, HM_ATT_TRANS, HM_VAL_SEQ);
     if (!strcmp(prm, HM_VAL_AUTO))
         HCtx[idx]->transmission = GEAR_MODE_AUTO;
     else if (!strcmp(prm, HM_VAL_SEQ))
