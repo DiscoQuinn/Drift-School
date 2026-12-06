@@ -117,6 +117,30 @@ static void openSkills(void*)
     GfuiAddKey(screen,GFUIK_ESCAPE,"Back",nullptr,leaveSkills,nullptr);
     GfuiScreenActivate(screen);
 }
+static bool ensureDefaultSchoolDriver()
+{
+    const std::string root = GfLocalDir();
+    GfDirCreate((root+"drivers").c_str());
+    GfDirCreate((root+"drivers/human").c_str());
+    const char* file = "drivers/human/human.xml";
+    void* hp = GfParmReadFileLocal(file,GFPARM_RMODE_CREAT);
+    if (!hp) return false;
+    if (GfParmGetEltNb(hp,"Robots/index") > 0) {
+        GfParmReleaseHandle(hp);
+        return true;
+    }
+    const char* driver = "Robots/index/1";
+    GfParmSetStr(hp,driver,"name","Player");
+    GfParmSetStr(hp,driver,"short name","Player");
+    GfParmSetStr(hp,driver,"code name","PLA");
+    GfParmSetStr(hp,driver,"car name","sc-kanagawa-z35gts");
+    GfParmSetStr(hp,driver,"type","human");
+    GfParmSetStr(hp,driver,"skill level","pro");
+    GfParmSetNum(hp,driver,"race number",nullptr,20);
+    const bool saved = GfParmWriteFileLocal(file,hp,"human") == 0;
+    GfParmReleaseHandle(hp);
+    return saved;
+}
 static void drive(void* start) {
     unsigned pos=GfuiComboboxGetPosition(MenuHandle,lessonCombo);
     if (start) {
@@ -127,8 +151,16 @@ static void drive(void* start) {
     const auto& lesson=lessons[pos];
     auto car=GfCars::self()->getCar("sc-kanagawa-z35gts");
     if(!car) {status("Install the ZEE car data before driving.");return;}
+    if (!ensureDefaultSchoolDriver()) {
+        status("Could not initialize the local player. Check that the settings folder is writable.");
+        return;
+    }
     auto humans=GfDrivers::self()->getDriversWithTypeAndCategory("human");
-    if(humans.empty()) {status("Create a player under Settings > Controls once.");return;}
+    if (humans.empty()) {
+        GfDrivers::self()->reload();
+        humans=GfDrivers::self()->getDriversWithTypeAndCategory("human");
+    }
+    if(humans.empty()) {status("Player module unavailable. Extract the complete Windows ZIP.");return;}
     GfDriver* player=humans.front();
     player->setCar(car);
     // Persist the car for the human driver's subsequent initialization.
@@ -144,6 +176,7 @@ static void drive(void* start) {
     GfParmListClean(h,"Drivers");
     GfParmSetNum(h,"Drivers","maximum number",nullptr,1);
     GfParmSetStr(h,"Drivers/1","module",player->getModuleName().c_str());
+    GfParmSetNum(h,"Drivers/1","idx",nullptr,player->getInterfaceIndex());
     GfParmSetStr(h,"Drivers/1","driver name",player->getName().c_str());
     const bool useDriftLivery=SchoolDriftLivery();
     std::string skinName=SchoolWorkshopSkin();
@@ -175,6 +208,7 @@ static void drive(void* start) {
 }
 void* MainMenuInit(bool) {
     if(MenuHandle)return MenuHandle;
+    ensureDefaultSchoolDriver();
     // Track metadata needs an initialized loader before lesson discovery.
     LmRaceEngine().reset();
     MenuHandle=GfuiScreenCreate(bg,nullptr,SchoolMainMenuNavigation);
