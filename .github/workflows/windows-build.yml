@@ -140,32 +140,15 @@ jobs:
           $humanXml.Save((Resolve-Path -LiteralPath $human).Path)
           if (!(Test-Path -LiteralPath 'package/lib/games/speed-dreams-2/drivers/human/human.dll')) { throw 'Human driver DLL is missing' }
           $dataRoot = (Resolve-Path -LiteralPath $data).Path
-          $configFiles = @(
-            Get-ChildItem -LiteralPath "$dataRoot/config" -File -Recurse -Filter '*.xml' | Sort-Object FullName
-            Get-Item -LiteralPath "$dataRoot/drivers/human/human.xml","$dataRoot/drivers/human/preferences.xml"
-          )
-          $settings = [xml]'<params name="versions"><section name="versions"/></params>'
-          $index = 0
-          foreach ($file in $configFiles) {
-            $relative = [IO.Path]::GetRelativePath($dataRoot, $file.FullName).Replace('\', '/')
-            [xml]$defaults = Get-Content -Raw -LiteralPath $file.FullName
-            $version = $defaults.DocumentElement.GetAttribute('version').Split('.')
-            $entry = $settings.CreateElement('section')
-            $entry.SetAttribute('name', [string](++$index))
-            $settings.DocumentElement.FirstChild.AppendChild($entry) | Out-Null
-            foreach ($attribute in @(
-              @{ Type = 'attstr'; Name = 'Data location'; Value = $relative }
-              @{ Type = 'attstr'; Name = 'Local location'; Value = $relative }
-              @{ Type = 'attnum'; Name = 'Major version'; Value = $version[0] }
-              @{ Type = 'attnum'; Name = 'Minor version'; Value = $version[1] }
-            )) {
-              $element = $settings.CreateElement($attribute.Type)
-              $element.SetAttribute('name', $attribute.Name)
-              $element.SetAttribute('val', [string]$attribute.Value)
-              $entry.AppendChild($element) | Out-Null
+          # The upstream user-files reader strips LF only. A CR becomes part of the path.
+          $userFiles = Join-Path $dataRoot 'user-files'
+          $entries = [IO.File]::ReadAllLines($userFiles)
+          foreach ($required in 'config/raceengine.xml', 'config/raceman/practice.xml', 'drivers/human/human.xml', 'drivers/human/preferences.xml') {
+            if ($required -notin $entries -or !(Test-Path -LiteralPath (Join-Path $dataRoot $required))) {
+              throw "First-launch settings are missing $required"
             }
           }
-          $settings.Save("$dataRoot/version.xml")
+          [IO.File]::WriteAllText($userFiles, ($entries -join "`n") + "`n")
           
           $modules = [xml](Get-Content -Raw -LiteralPath "$dataRoot/config/raceengine.xml")
           foreach ($kind in 'racing', 'track', 'simu', 'graphic', 'sound') {
