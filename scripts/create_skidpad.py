@@ -15,7 +15,7 @@ def generate(root):
         ET.SubElement(parent,'attnum',a)
     def string(parent,name,value):ET.SubElement(parent,'attstr',name=name,val=value)
     h=section(params,'Header')
-    for k,v in [('name','Drift School - Large Flat Skidpad'),('category','circuit'),('author','Drift School'),('description','400m wide asphalt, 600m straight test area; painted 1st-, 2nd-, and 3rd-gear donut and figure-eight exercises, Full Corner and Manji. Flat, uniform surface.'),('copyright','Drift School contributors; GPL-2.0-or-later')]:string(h,k,v)
+    for k,v in [('name','Drift School - Beginner Circle'),('category','circuit'),('author','Drift School'),('description','A compact circular campus with Donuts, Figure 8, Full Corner, and Manji.'),('copyright','Drift School contributors; GPL-2.0-or-later')]:string(h,k,v)
     num(h,'version',4)
     g=section(params,'Graphic');string(g,'3d description','school-skidpad.ac')
     for c in 'RGB':num(g,'background color '+c,.45)
@@ -80,6 +80,9 @@ def generate(root):
         'I': [[(0,1),(1,1)],[(.5,1),(.5,0)],[(0,0),(1,0)]],
         ' ': [],
         'R': [[(0,0),(0,1),(1,1),(1,.5),(0,.5)],[(.5,.5),(1,0)]],
+        'W': [[(0,1),(.2,0),(.5,.65),(.8,0),(1,1)]],
+        'G': [[(1,1),(0,1),(0,0),(1,0),(1,.48),(.55,.48)]],
+        '8': [[(0,0),(1,0),(1,1),(0,1),(0,0)],[(0,.5),(1,.5)]],
     }
 
     def label(text, x, y):
@@ -88,6 +91,14 @@ def generate(root):
                 for (ax, ay), (bx, by) in zip(polyline, polyline[1:]):
                     left = x + i*1.45
                     stripe(left+ax, y+ay*1.6, left+bx, y+by*1.6, .16, 1)
+
+    def sign(text, x, y):
+        label(text, x, y)
+        # Timber posts frame the pavement labels without intruding into the line.
+        for px in (x - 1, x + 1.45*len(text)):
+            face([point(px-.14,y-1,0),point(px+.14,y-1,0),
+                  point(px+.14,y-1,2.3),point(px-.14,y-1,2.3)], 14)
+        stripe(x-1, y-.6, x+1.45*len(text), y-.6, .35, 2)
 
     def cone(x, y, solid=False):
         body = 11 if solid else 3
@@ -105,7 +116,7 @@ def generate(root):
               for i in range(12)], body)
 
     center_y = 200
-    donut_x, crossover_x = 800, 985
+    donut_x, crossover_x = 675, 835
     gears = [(12.5, '1ST'), (25, '2ND'), (50, '3RD')]
     for radius, gear in gears:
         ring(donut_x, center_y, radius)
@@ -128,13 +139,13 @@ def generate(root):
     # One U per gear, driven in either direction from its two approaches.
     for radius, half_width, gear, runup in ((12.6, 4.95, '1ST', 18.5), (28, 4.5, '2ND', 37), (50.4, 4.5, '3RD', 69.375)):
         def corner_path(r, grip=False):
-            points = [(690-runup, 88-r)]
+            points = [(790-runup, 88-r)]
             for degrees in range(0, 181, 4):
                 angle = math.radians(degrees)
                 offset = 3.2*math.cos(2*angle) if grip else 0
                 center_radius = r+offset-(3.2 if grip else 0)
-                points.append((690+center_radius*math.sin(angle), 88-center_radius*math.cos(angle)))
-            return points + [(690-runup, 88+r)]
+                points.append((790+center_radius*math.sin(angle), 88-center_radius*math.cos(angle)))
+            return points + [(790-runup, 88+r)]
 
         inner, outer = corner_path(radius-half_width), corner_path(radius+half_width)
         for i in range(len(inner)-1):
@@ -149,40 +160,62 @@ def generate(root):
         # inside at 90 degrees, so it reads the same in either direction.
         margin = half_width-1.25
         outside, inside = radius+margin, radius-margin
-        guide = [(690-runup,88-outside)]
+        guide = [(790-runup,88-outside)]
         for degrees in range(0,181,4):
             angle = math.radians(degrees)
-            guide.append((690+inside*math.sin(angle),88-outside*math.cos(angle)))
-        guide.append((690-runup,88+outside))
+            guide.append((790+inside*math.sin(angle),88-outside*math.cos(angle)))
+        guide.append((790-runup,88+outside))
         station_line(guide,.18,9,.048)
         for side in (-1,1):
-            flick = [(690+min(runup-1,31)*(t-1),
+            flick = [(790+min(runup-1,31)*(t-1),
                       88+side*(radius+2.7*math.sin(math.pi*t)**2-1.9*t**4))
                      for t in (i/32 for i in range(33))]
             station_line(flick, .17, 10, .055, dashed=True)
-            label(gear, 690-runup-7, 88+side*radius-1)
-    label('FULL CORNER', 690, 141)
-    manji_y = 325
-    label('MANJI 2ND', 584, 337)
+            label(gear, 790-runup-7, 88+side*radius-1)
+    sign('FULL CORNER', 790, 147)
+    manji_y = 310
+    sign('MANJI 2ND', 679, 322)
     for i in range(9):
-        cone(600+22*i, manji_y, solid=True)
-    for x in (580, 796):
+        cone(695+22*i, manji_y, solid=True)
+    for x in (675, 891):
         for dy in (-9, 9):
             cone(x, manji_y+dy)
         stripe(x, manji_y-9, x, manji_y+9, .18, 1)
     for dy in (-9, 9):
-        stripe(580, manji_y+dy, 796, manji_y+dy, .16, 1)
-    manji_line = [(x, manji_y+5*math.cos((x-600)*math.pi/22)
-                   * max(0, min(1, (x-580)/12, (796-x)/12)))
-                  for x in range(580, 797)]
-    stripe(580, manji_y, 796, manji_y, .25, 2)
+        stripe(675, manji_y+dy, 891, manji_y+dy, .16, 1)
+    manji_line = [(x, manji_y+5*math.cos((x-695)*math.pi/22)
+                   * max(0, min(1, (x-675)/12, (891-x)/12)))
+                  for x in range(675, 892)]
+    stripe(675, manji_y, 891, manji_y, .25, 2)
     station_line(manji_line, .18, 9)
+
+    sign('WELCOME', 776, 268)
+    sign('DONUTS', 660, 137)
+    sign('FIGURE 8', 860, 257)
+    # The original flat track still supplies contact under the disk and its runoff.
+    # Green ground masks the unused diagnostic pavement without changing station grip.
+    for i in range(96):
+        a = i*math.tau/96
+        b = (i+1)*math.tau/96
+        def campus(r, t, z):
+            return point(795+r*math.cos(t), 195+r*math.sin(t), z)
+        face([point(795,195,.006), campus(190,a,.006), campus(190,b,.006)], 12)
+        face([campus(r,t,.008) for r,t in [(185,a),(185.4,a),(185.4,b),(185,b)]], 2)
+        if i % 3 == 0:
+            x, z, neg_y = campus(199, a, 0)
+            y = -neg_y
+            for base, radius, height, mat in [(0,.45,3,14),(2,3.3,8,15),(4,2.6,11,15)]:
+                for j in range(6):
+                    c, d = j*math.tau/6, (j+1)*math.tau/6
+                    face([point(x+radius*math.cos(c),y+radius*math.sin(c),base),
+                          point(x+radius*math.cos(d),y+radius*math.sin(d),base),
+                          point(x,y,height)], mat)
     # Reuse upstream Jarama asphalt unchanged, with source attribution.
     source=Path(root)/'speed-dreams-data/data/tracks/circuit/jarama'
     shutil.copy2(source/'tr-road1.png',dest/'road-asphalt.png')
     shutil.copy2(source/'README.txt',dest/'ASPHALT-SOURCE.txt')
     lines=['AC3Db','MATERIAL "asphalt" rgb 1 1 1 amb 0.7 0.7 0.7 emis 0 0 0 spec 0 0 0 shi 0 trans 0','MATERIAL "paint" rgb 0.9 0.9 0.75 amb 0.5 0.5 0.5 emis 0 0 0 spec 0 0 0 shi 0 trans 0','MATERIAL "yellow" rgb 1 0.78 0.02 amb 0.55 0.42 0.01 emis 0 0 0 spec 0 0 0 shi 0 trans 0','MATERIAL "cone orange" rgb 1 0.25 0.03 amb 0.55 0.14 0.01 emis 0 0 0 spec 0 0 0 shi 0 trans 0','MATERIAL "cone base" rgb 0.12 0.12 0.12 amb 0.1 0.1 0.1 emis 0 0 0 spec 0 0 0 shi 0 trans 0','OBJECT world','kids 5']
-    station_materials = [["corner-setup",".18 .31 .44"],["corner-initiation",".69 .37 .12"],["corner-control",".18 .39 .32"],["corner-exit",".36 .27 .46"],["guide-grip",".49 .73 .78"],["guide-flick",".77 .43 .62"],["solid-cone-blue",".10 .37 .95"]]
+    station_materials = [["corner-setup",".18 .31 .44"],["corner-initiation",".69 .37 .12"],["corner-control",".18 .39 .32"],["corner-exit",".36 .27 .46"],["guide-grip",".49 .73 .78"],["guide-flick",".77 .43 .62"],["solid-cone-blue",".10 .37 .95"],["campus-pavement",".35 .37 .38"],["outer-ground",".23 .30 .18"],["tree-trunk",".32 .21 .13"],["evergreen",".16 .30 .20"]]
     materials = ('asphalt', 'paint', 'yellow-training-lines', 'orange-training-cones',
                  'dark-cone-bases') + tuple(name for name, _ in station_materials)
     lines = lines[:-2] + [
@@ -191,7 +224,8 @@ def generate(root):
     ]
     meshes = []
     for mat, name in enumerate(materials):
-        selected = [refs for material, refs in faces if material == mat]
+        selected = [refs for material, refs in faces if material == (0 if mat == 13 else mat)]
+        if mat == 0: continue
         for start in range(0, len(selected), 128):
             meshes.append((mat, f'{name}-{start//128 + 1}', selected[start:start+128]))
 

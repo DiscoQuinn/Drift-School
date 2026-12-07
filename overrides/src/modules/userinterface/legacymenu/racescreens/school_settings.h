@@ -295,6 +295,7 @@ static void create(){
     for(unsigned k=0;k<Count;++k){
         Page page=static_cast<Page>(k);
         screen[k]=GfuiScreenCreate(bg);
+        GfuiScreenAddBgImg(screen[k], "data/img/splash-options.jpg");
         help[k]=label(page,"",28,72,584,heading);
         label(page,k<5?pageNames[k]:k==AdvancedTuning?"Advanced tuning":k==AdvancedGraphics?"Advanced graphics":k==Yaw?"Yaw inertia":k==Driving?"Driving options":"Diagnostics",28,432,560,heading);
         for(unsigned t=0;t<5;++t){

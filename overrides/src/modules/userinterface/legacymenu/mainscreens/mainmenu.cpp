@@ -58,6 +58,7 @@ static void quit(void*) {
     static void* confirm=GfuiScreenCreate(bg,nullptr,SchoolMainMenuNavigation);
     static bool ready=false;
     if(!ready){
+        GfuiScreenAddBgImg(confirm, "data/img/splash-main.jpg");
         label(confirm,"Quit Drift School?",40,380,GFUI_FONT_BIG_C);
         button(confirm,"Back",40,45,210,nullptr,returnToMenu);
         button(confirm,"Quit",390,45,210,nullptr,quitGame);
@@ -90,6 +91,7 @@ static void openWelcome(void*){
     static void* welcome=GfuiScreenCreate(bg,nullptr,SchoolMainMenuNavigation);
     static bool ready=false;
     if(!ready){
+        GfuiScreenAddBgImg(welcome, "data/img/splash-main.jpg");
         label(welcome,"Welcome, playtester",40,429,GFUI_FONT_BIG_C);
         label(welcome,"Tell us how the ZEE feels as you start, hold and exit a drift.",40,393,GFUI_FONT_SMALL_C);
         label(welcome,"Try each Skid Pad station and work toward mastering it.",40,371,GFUI_FONT_SMALL_C);
@@ -138,6 +140,7 @@ static void openSkills(void*)
     static void* screen = nullptr;
     if (screen) GfuiScreenRelease(screen);
     screen = GfuiScreenCreate(bg);
+    GfuiScreenAddBgImg(screen, "data/img/splash-main.jpg");
     label(screen,"SKILLS TREE",40,425,GFUI_FONT_BIG_C);
     label(screen,"Silver at 8/10  |  Gold and badge after five passing runs in a row",40,380,GFUI_FONT_SMALL_C);
     void* scores = GfParmReadFileLocal("config/school-scores.xml",GFPARM_RMODE_STD);
@@ -264,6 +267,7 @@ void* MainMenuInit(bool) {
     // Track metadata needs an initialized loader before lesson discovery.
     LmRaceEngine().reset();
     MenuHandle=GfuiScreenCreate(bg,nullptr,SchoolMainMenuNavigation);
+    GfuiScreenAddBgImg(MenuHandle, "data/img/splash-main.jpg");
     RmRaceSelectMenuHandle=MenuHandle;
     label(MenuHandle,"DRIFT SCHOOL",40,420,GFUI_FONT_BIG_C);
     label(MenuHandle,"Car",40,350);

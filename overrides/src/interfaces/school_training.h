@@ -10,9 +10,9 @@ struct ConeContact { double nx, ny, armX, armY, depth; };
 
 inline ConeContact manjiContact(double x, double y, double yaw, double halfLength, double halfWidth)
 {
-    if (std::abs(y-325) > 4 || x < 596 || x > 780) return {};
-    const int i = std::max(0,std::min(8,int(std::lround((x-600)/22))));
-    const double dx = 600+22*i-x, dy = 325-y;
+    if (std::abs(y-310) > 4 || x < 691 || x > 875) return {};
+    const int i = std::max(0,std::min(8,int(std::lround((x-695)/22))));
+    const double dx = 695+22*i-x, dy = 310-y;
     const double cs = std::cos(yaw), sn = std::sin(yaw);
     const double lx = dx*cs+dy*sn, ly = -dx*sn+dy*cs;
     double ax = std::max(-halfLength,std::min(halfLength,lx));

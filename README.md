@@ -15,7 +15,7 @@
 
 ## V32 playtest controls
 
-New profiles start in sequential manual. Automatic is under **Settings → Controls → Driving options** and applies on the next drive. Use the **Playtest Guide** on the main menu to reopen the controller diagram and coaching instructions.
+New profiles start in sequential manual. Automatic is under **Settings  Controls  Driving options** and applies on the next drive. Use the **Playtest Guide** on the main menu to reopen the controller diagram and coaching instructions.
 
 On a mapped gamepad, LB/L1 is clutch, RB/R1 is Coach, LT/L2 is brake, RT/R2 is throttle, Y/Triangle looks back, X/Square shifts down, B/Circle shifts up, and A/Cross is handbrake. Select a controller binding in Controls to change it. For a wheel or pedals, select the corresponding axis, move it to full travel, then let it return to rest.
 
@@ -57,7 +57,7 @@ Additional keyboard defaults: Left Shift clutch, Z downshift, X upshift, H horn 
 
 ## V28 ZEE controls and setup
 
-Test Settings > ZEE setup changes cold tire pressure independently (front/rear, 20–50 psi), steering lock (Stock / Stock+ / Pro), and yaw inertia while stopped. Alignment response is 0–60 ms in 5 ms steps. Default settings are 2750 kg·m², gain 0.8, 20 ms, 40/120 deg/s, handbrake 0.4, 35 m yaw plot and fixed 80°C grip.
+Test Settings > ZEE setup changes cold tire pressure independently (front/rear, 20-50 psi), steering lock (Stock / Stock+ / Pro), and yaw inertia while stopped. Alignment response is 0-60 ms in 5 ms steps. Default settings are 2750 kg�m�, gain 0.8, 20 ms, 40/120 deg/s, handbrake 0.4, 35 m yaw plot and fixed 80�C grip.
 
 Keyboard and controller stay active. The existing controls screen sets primary bindings. Record / Logs > Driving keys sets alternate keyboard bindings (arrows, Space, E/Q by default). A standard mapped controller supplies fallback stick, triggers, A handbrake and D-pad right/left for shifts when no controller binding is assigned. R3 resets behind the player's car. The default controller event marker is now D-pad up. Tire-temperature behavior remains a separate investigation.
 
@@ -67,7 +67,7 @@ ZEE represents the 2003 Canadian Nissan 350Z Performance 6MT. The package calibr
 
 ## Z35 yaw inertia test
 
-The experimental **Test Settings > Yaw inertia** control opens while stopped. The scale spans 0–5000 kg·m². Zero selects the configured original (1,137 kg·m² on the reference setup). **Test target (1700)** selects the first comparison value. The CSV `yaw_inertia_kgm2` field reports the inertia used for wheel-force yaw response. Compare the same skidpad entry and handbrake tap at both settings.
+The experimental **Test Settings > Yaw inertia** control opens while stopped. The scale spans 0-5000 kg�m�. Zero selects the configured original (1,137 kg�m� on the reference setup). **Test target (1700)** selects the first comparison value. The CSV `yaw_inertia_kgm2` field reports the inertia used for wheel-force yaw response. Compare the same skidpad entry and handbrake tap at both settings.
 
 ## Download and drive
 
@@ -128,3 +128,10 @@ Read this page, [AGENTS.md](AGENTS.md), [PROJECT_STATE.json](PROJECT_STATE.json)
 - [Source reconstruction and licensing](SOURCE.md)
 
 Based on Speed Dreams 2.4.2, pinned upstream plus repository overrides. Default car: Kanagawa Z35 GT-S (non-GT-R). Keep the source/license material with redistribution.
+
+## Beginner Circle test
+This isolated test groups the four Skid Pad exercises inside a 380 m marked
+circle. The station shapes, gear lines and Manji spacing are preserved.
+The flat track surface remains underneath the surrounding scenery for recovery.
+The menu backgrounds use the handbook's grid, checker marks and accent colors.
+Windows compilation and in-game verification are pending.

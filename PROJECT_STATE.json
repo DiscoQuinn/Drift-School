@@ -3,10 +3,10 @@
   "goal": "Free downloadable companion to Quinn's real-life drift courses",
   "current_step": {
     "id": "06",
-    "title": "Playtest controls and skill stations",
+    "title": "Beginner Circle campus and handbook menu theme",
     "status": "windows_build_pending",
-    "last_result": "First-run packaging fix published. Added the default controller layout, sequential transmission, integrated settings and playtest guide.",
-    "next_action": "Verify the Windows build on a fresh profile. Playtest the ZEE and all coaching stations with Xbox and PlayStation controllers."
+    "last_result": "Station locations, coach gates, starts and cone contacts updated together in an isolated source copy.",
+    "next_action": "Compile the isolated Windows test and verify the menus, station starts, coaching and Manji cone contact in-game."
   },
   "baseline": {
     "handling_version": "V24 continuous steering retained in V25",

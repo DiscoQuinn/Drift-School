@@ -9,17 +9,17 @@ def apply(root):
         raise ValueError('Cannot locate the initial car placement in raceinit.cpp')
     code = """if (ReInfo->s->_ncars == 1 && ReInfo->track->internalname &&
         std::strcmp(ReInfo->track->internalname, "school-skidpad") == 0) {
-      const char* start = GfParmGetStr(ReInfo->params, "Drift School", "start", "");
+      const char* start = GfParmGetStr(ReInfo->params, "Drift School", "start", "donut");
       struct SkillStart { const char* id; tdble x, y, yaw; };
       const SkillStart starts[] = {
-        {"donut", 800, 181, 0},
-        {"figure-eight", 972.5, 182, 0},
-        {"manji", 560, 325, 0},
-        {"corner-left", 661.5, 75.4, 0},
-        {"corner-right", 661.5, 100.6, 0},
+        {"donut", 675, 181, 0},
+        {"figure-eight", 822.5, 182, 0},
+        {"manji", 655, 310, 0},
+        {"corner-left", 761.5, 75.4, 0},
+        {"corner-right", 761.5, 100.6, 0},
       };
       if (GfParmGetNum(ReInfo->params, "Drift School", "custom start", nullptr, 0) > 0) {
-        car->_pos_X = GfParmGetNum(ReInfo->params, "Drift School", "start x", nullptr, 800);
+        car->_pos_X = GfParmGetNum(ReInfo->params, "Drift School", "start x", nullptr, 675);
         car->_pos_Y = GfParmGetNum(ReInfo->params, "Drift School", "start y", nullptr, 200);
         car->_yaw = GfParmGetNum(ReInfo->params, "Drift School", "start yaw", nullptr, 0);
         RtTrackGlobal2Local(curseg, car->_pos_X, car->_pos_Y, &car->_trkPos, TR_LPOS_MAIN);

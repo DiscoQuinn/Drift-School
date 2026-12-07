@@ -761,6 +761,7 @@ static void schoolPauseOpen(void*)
 {
     if (!schoolPauseScreen) {
         schoolPauseScreen = GfuiScreenCreate(settings::bg);
+        GfuiScreenAddBgImg(schoolPauseScreen, "data/img/splash-stoprace.jpg");
         GfuiLabelCreate(schoolPauseScreen,"Paused",GFUI_FONT_LARGE_C,50,410,500,GFUI_ALIGN_HL,40);
         const auto button = [](const char* label, int x, int y, tfuiCallback callback, void* data) {
             return GfuiButtonCreate(schoolPauseScreen,label,GFUI_FONT_MEDIUM_C,

@@ -1,7 +1,7 @@
 name: Windows build
 on:
   push:
-    branches: [main, test/z35-yaw-inertia, test/v32-donut-coach]
+    branches: [main, test/z35-yaw-inertia, test/v32-donut-coach, test/beginner-circle]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -131,6 +131,7 @@ jobs:
           Expand-Archive summer-olsen.zip olsen-source -Force
           python scripts/prepare_v30.py stage package upstream olsen-source
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & scripts/paint-handbook-ui.ps1 package/share/games/speed-dreams-2/data/img
           $data = 'package/share/games/speed-dreams-2'
           $human = Join-Path $data 'drivers/human/human.xml'
           [xml]$humanXml = Get-Content -Raw -LiteralPath $human
@@ -200,7 +201,7 @@ jobs:
           # Release assets are durable downloads, separate from Actions artifact quota.
           # A unique tag preserves earlier playable builds and every rerun attempt.
           $tag = "windows-test-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
-          $zip = if ($env:GITHUB_REF_NAME -eq "test/v32-donut-coach") { "Drift-School-V32-Playtest-Controls-Windows.zip" } else { "Drift-School-V32-Training-Windows.zip" }
+          $zip = if ($env:GITHUB_REF_NAME -eq "test/beginner-circle") { "Drift-School-V32-Beginner-Circle-Windows.zip" } elseif ($env:GITHUB_REF_NAME -eq "test/v32-donut-coach") { "Drift-School-V32-Playtest-Controls-Windows.zip" } else { "Drift-School-V32-Training-Windows.zip" }
           @'
           @echo off
           pushd "%~dp0bin" || exit /b 1

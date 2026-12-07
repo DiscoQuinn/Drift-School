@@ -57,12 +57,12 @@ struct Lesson {
         previousY = y;
         time = now;
         if (!continuous || complete) return;
-        if (kind == Kind::None && rawOldX > 796 && rawX <= 796) {
-            const double atGate = oldY+(y-oldY)*(796-rawOldX)/(rawX-rawOldX);
-            if (std::abs(atGate-325) <= 9) manjiDirection = -1;
+        if (kind == Kind::None && rawOldX > 891 && rawX <= 891) {
+            const double atGate = oldY+(y-oldY)*(891-rawOldX)/(rawX-rawOldX);
+            if (std::abs(atGate-310) <= 9) manjiDirection = -1;
         }
-        const double x = manjiDirection > 0 ? rawX : 1376-rawX;
-        const double oldX = manjiDirection > 0 ? rawOldX : 1376-rawOldX;
+        const double x = manjiDirection > 0 ? rawX : 1566-rawX;
+        const double oldX = manjiDirection > 0 ? rawOldX : 1566-rawOldX;
         const auto crosses = [&](double gate, int sign) {
             return (oldX-gate)*sign < 0 && (x-gate)*sign >= 0;
         };
@@ -71,13 +71,13 @@ struct Lesson {
         };
 
         if (kind == Kind::None) {
-            if (crosses(580,1) && std::abs(gateY(580)-325) <= 9) {
+            if (crosses(675,1) && std::abs(gateY(675)-310) <= 9) {
                 kind = Kind::Manji;
                 gear = 2;
             } else {
                 manjiDirection = 1;
                 for (int g=1; g<=3; ++g) {
-                    const double gate = 690-schoolTraining::cornerRunup[g-1];
+                    const double gate = 790-schoolTraining::cornerRunup[g-1];
                     if (!crosses(gate,1)) continue;
                     const double offset = gateY(gate)-88;
                     if (std::abs(std::abs(offset)-schoolTraining::cornerRadius[g-1]) > schoolTraining::cornerHalfWidth[g-1]) continue;
@@ -86,7 +86,7 @@ struct Lesson {
                     radius = schoolTraining::cornerRadius[g-1];
                     halfWidth = schoolTraining::cornerHalfWidth[g-1];
                     direction = offset < 0 ? -1 : 1;
-                    cornerX = 690;
+                    cornerX = 790;
                 }
             }
         }
@@ -207,17 +207,17 @@ struct Lesson {
         if (schoolTraining::manjiContact(rawX,y,car._yaw,car._dimension.x*.5,
                                          car._dimension.y*.5).depth > 0)
             coneHit = true;
-        const bool inCones = x >= 600 && x <= 776;
+        const bool inCones = x >= 695 && x <= 871;
         if (inCones && sliding) {
             slideTime += dt;
             if (firstSlideAt < 0) firstSlideAt = x;
             if (car._gear != gear) wrongGearTime += dt;
-        } else if (sliding && firstSlideAt < 0 && x < 600) {
+        } else if (sliding && firstSlideAt < 0 && x < 695) {
             firstSlideAt = x;
         }
         if (inCones) {
             handoff.sample(now,speed,slip,std::abs(frontError),cones);
-            if ((oldY < 325 && y >= 325) || (oldY > 325 && y <= 325)) {
+            if ((oldY < 310 && y >= 310) || (oldY > 310 && y <= 310)) {
                 centerCrossAt = now;
                 if (transitionAt > -1 && now-transitionAt < .65 && timedTransitions < cones) {
                     if (now-transitionAt > .25) ++earlyTransitions;
@@ -241,18 +241,18 @@ struct Lesson {
             const double frontX = x+manjiDirection*1.25*std::cos(car._yaw);
             const double frontY = y+1.25*std::sin(car._yaw);
             if (sliding) {
-                guideError += std::abs(frontY-325-5*std::cos((frontX-600)*pi/22))*dt;
+                guideError += std::abs(frontY-310-5*std::cos((frontX-695)*pi/22))*dt;
                 guideTime += dt;
             }
-            if (std::abs(y-325) > 9) offLineTime += dt;
+            if (std::abs(y-310) > 9) offLineTime += dt;
             straightTime = sliding ? 0 : straightTime+dt;
             if (cones > 0 && straightTime > .75) {
                 lostLink = true;
                 if (!firstProblemCone) firstProblemCone = cones+1;
             }
         }
-        while (cones < 9 && crosses(600+22*cones,1)) {
-            const double offset = gateY(600+22*cones)-325;
+        while (cones < 9 && crosses(695+22*cones,1)) {
+            const double offset = gateY(695+22*cones)-310;
             const double amplitude = std::abs(offset);
             amplitudes[cones] = amplitude;
             amplitudeMin = std::min(amplitudeMin, amplitude);
@@ -270,7 +270,7 @@ struct Lesson {
             ++cones;
         }
         if (x > 786 && sliding) slidePastFinish = true;
-        if (crosses(796,1) && std::abs(gateY(796)-325) <= 9) {
+        if (crosses(891,1) && std::abs(gateY(891)-310) <= 9) {
             complete = true;
             cleanExit = hadSlide && speed >= 2 && std::abs(slip) < .16 && !spin;
         }
@@ -335,7 +335,7 @@ struct Lesson {
         out[1] = wrongGearTime > .25 ? "Setup: Use second gear through the cone line." :
                  "Setup: You entered through the Manji start gate.";
         out[2] = firstSlideAt < 0 ? "Initiation: Get the rear moving before the first cone." :
-                 firstSlideAt > 600 ? "Initiation: The slide started after cone one. Start earlier." :
+                 firstSlideAt > 695 ? "Initiation: The slide started after cone one. Start earlier." :
                  "Initiation: You had a slide going by the first cone.";
         out[3] = entryStyle;
         out[4] = "Control: "+std::to_string(linkedCones)+" of 9 cones passed in alternating slides.";
@@ -381,7 +381,7 @@ struct Lesson {
         if (coneHit) out[10] = "A blue cone was hit. Give each one enough room for the whole car.";
         const double timingPenalty = .75*(8-regular);
         const bool consistent = similar >= 7 && timingPenalty <= 2.25;
-        const bool pass = consistent && !coneHit && complete && cleanExit && firstSlideAt <= 600 &&
+        const bool pass = consistent && !coneHit && complete && cleanExit && firstSlideAt <= 695 &&
                           linkedCones >= 7 && !missedCone && !lostLink &&
                           offLineTime <= .25 && wrongGearTime <= .25;
         const int score = spin ? 0 : pass ? 8+int(similar == 9)+int(timingPenalty <= .75 && linkedCones == 9) :

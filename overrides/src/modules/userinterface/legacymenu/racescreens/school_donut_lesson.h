@@ -10,7 +10,7 @@
 namespace schoolDonut {
 constexpr double pi = 3.141592653589793;
 enum Cue : unsigned { Gear = 1, Wide = 2, Lap = 4, Lobe = 8, Eight = 16 };
-constexpr double crossoverX = 985.0, centerY = 200.0, radiusFirst = 12.5;
+constexpr double crossoverX = 835.0, centerY = 200.0, radiusFirst = 12.5;
 
 struct Lesson {
     schoolFeedback::Handoff crossovers;
@@ -252,7 +252,7 @@ struct Lesson {
         const double speed = std::sqrt(vx * vx + vy * vy);
         const double slip = std::abs(std::atan2(car._speed_y, car._speed_x));
         // The center cone and 25 m diameter match scripts/create_skidpad.py.
-        const double x = car._pos_X - 800, y = car._pos_Y - 200;
+        const double x = car._pos_X - 675, y = car._pos_Y - 200;
         const double radius = std::sqrt(x * x + y * y);
         if (!std::isfinite(now) || !std::isfinite(radius) || !std::isfinite(speed)) return;
         if (now < time) *this = Lesson{};
@@ -351,7 +351,7 @@ struct Lesson {
             const double measuredRadius = figure ?
                 std::sqrt(std::pow(worldX-(crossoverX+(worldX<crossoverX?-lobeRadius:lobeRadius)),2)
                           + std::pow(worldY-centerY,2)) : radius;
-            const double cx = figure ? crossoverX+(worldX<crossoverX?-lobeRadius:lobeRadius) : 800;
+            const double cx = figure ? crossoverX+(worldX<crossoverX?-lobeRadius:lobeRadius) : 675;
             const double rx = worldX-cx, ry = worldY-centerY;
             const double worldVx = vx*std::cos(car._yaw)-vy*std::sin(car._yaw);
             const double worldVy = vx*std::sin(car._yaw)+vy*std::cos(car._yaw);
