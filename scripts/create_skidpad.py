@@ -80,6 +80,8 @@ def generate(root):
         'I': [[(0,1),(1,1)],[(.5,1),(.5,0)],[(0,0),(1,0)]],
         ' ': [],
         'R': [[(0,0),(0,1),(1,1),(1,.5),(0,.5)],[(.5,.5),(1,0)]],
+        'X': [[(0,0),(1,1)],[(0,1),(1,0)]],
+        'P': [[(0,0),(0,1),(1,1),(1,.5),(0,.5)]],
         'W': [[(0,1),(.2,0),(.5,.65),(.8,0),(1,1)]],
         'G': [[(1,1),(0,1),(0,0),(1,0),(1,.48),(.55,.48)]],
         '8': [[(0,0),(1,0),(1,1),(0,1),(0,0)],[(0,.5),(1,.5)]],
@@ -92,13 +94,14 @@ def generate(root):
                     left = x + i*1.45
                     stripe(left+ax, y+ay*1.6, left+bx, y+by*1.6, .16, 1)
 
+    signs = []
     def sign(text, x, y):
         label(text, x, y)
-        # Timber posts frame the pavement labels without intruding into the line.
-        for px in (x - 1, x + 1.45*len(text)):
-            face([point(px-.14,y-1,0),point(px+.14,y-1,0),
-                  point(px+.14,y-1,2.3),point(px-.14,y-1,2.3)], 14)
-        stripe(x-1, y-.6, x+1.45*len(text), y-.6, .35, 2)
+        width = 9
+        signs.append((text.lower().replace(' ', '-'), x, y, width))
+        for px in (x+.25, x+width-.25):
+            face([point(px-.14,y,0),point(px+.14,y,0),
+                  point(px+.14,y,2.3),point(px-.14,y,2.3)], 14)
 
     def cone(x, y, solid=False):
         body = 11 if solid else 3
@@ -190,6 +193,7 @@ def generate(root):
     station_line(manji_line, .18, 9)
 
     sign('WELCOME', 776, 268)
+    sign('EXPERT', 924, 260)
     sign('DONUTS', 660, 137)
     sign('FIGURE 8', 860, 257)
     # The original flat track still supplies contact under the disk and its runoff.
@@ -215,7 +219,7 @@ def generate(root):
     shutil.copy2(source/'tr-road1.png',dest/'road-asphalt.png')
     shutil.copy2(source/'README.txt',dest/'ASPHALT-SOURCE.txt')
     lines=['AC3Db','MATERIAL "asphalt" rgb 1 1 1 amb 0.7 0.7 0.7 emis 0 0 0 spec 0 0 0 shi 0 trans 0','MATERIAL "paint" rgb 0.9 0.9 0.75 amb 0.5 0.5 0.5 emis 0 0 0 spec 0 0 0 shi 0 trans 0','MATERIAL "yellow" rgb 1 0.78 0.02 amb 0.55 0.42 0.01 emis 0 0 0 spec 0 0 0 shi 0 trans 0','MATERIAL "cone orange" rgb 1 0.25 0.03 amb 0.55 0.14 0.01 emis 0 0 0 spec 0 0 0 shi 0 trans 0','MATERIAL "cone base" rgb 0.12 0.12 0.12 amb 0.1 0.1 0.1 emis 0 0 0 spec 0 0 0 shi 0 trans 0','OBJECT world','kids 5']
-    station_materials = [["corner-setup",".18 .31 .44"],["corner-initiation",".69 .37 .12"],["corner-control",".18 .39 .32"],["corner-exit",".36 .27 .46"],["guide-grip",".49 .73 .78"],["guide-flick",".77 .43 .62"],["solid-cone-blue",".10 .37 .95"],["campus-pavement",".35 .37 .38"],["outer-ground",".23 .30 .18"],["tree-trunk",".32 .21 .13"],["evergreen",".16 .30 .20"]]
+    station_materials = [["corner-setup",".18 .31 .44"],["corner-initiation",".69 .37 .12"],["corner-control",".18 .39 .32"],["corner-exit",".36 .27 .46"],["guide-grip",".49 .73 .78"],["guide-flick",".77 .43 .62"],["solid-cone-blue",".10 .37 .95"],["campus-pavement",".35 .37 .38"],["outer-ground",".23 .30 .18"],["tree-trunk",".32 .21 .13"],["evergreen",".16 .30 .20"],["sign",".95 .95 .95"]]
     materials = ('asphalt', 'paint', 'yellow-training-lines', 'orange-training-cones',
                  'dark-cone-bases') + tuple(name for name, _ in station_materials)
     lines = lines[:-2] + [
@@ -229,7 +233,7 @@ def generate(root):
         for start in range(0, len(selected), 128):
             meshes.append((mat, f'{name}-{start//128 + 1}', selected[start:start+128]))
 
-    lines += ['OBJECT world', f'kids {len(meshes)}']
+    lines += ['OBJECT world', f'kids {len(meshes)+len(signs)}']
     total_indices = 0
     for mat, name, selected in meshes:
         # Small independently indexed meshes keep the legacy graphics loader
@@ -249,6 +253,11 @@ def generate(root):
             lines += [f'{mapped[coords[v]]} {vertices[v][0]/4:.6f} {-vertices[v][2]/4:.6f}'
                       for v in refs]
         lines += ['kids 0']
+    for key, x, y, width in signs:
+        lines += ['OBJECT poly', f'name "campus-{key}"', f'texture "campus-{key}.png"',
+                  'numvert 4', f'{x} 1.15 {-y}', f'{x+width} 1.15 {-y}',
+                  f'{x+width} 3 {-y}', f'{x} 3 {-y}', 'numsurf 1', 'SURF 0x20',
+                  'mat 16', 'refs 4', '0 1 0', '1 0 0', '2 0 1', '3 1 1', 'kids 0']
     if total_indices >= 32768:
         raise ValueError(f'Skid Pad exceeds the 16-bit signed triangle-index budget: {total_indices}')
     (dest/'school-skidpad.ac').write_text('\n'.join(lines)+'\n')

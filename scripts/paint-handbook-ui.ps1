@@ -38,3 +38,28 @@ foreach ($asset in (Get-ChildItem -LiteralPath $directory.FullName -File | Where
         $graphics.Dispose(); $canvas.Dispose(); $grid.Dispose(); $accent.Dispose(); $checker.Dispose()
     }
 }
+
+$trackDirectory = Join-Path $directory.Parent.Parent.FullName 'tracks/circuit/school-skidpad'
+$signs = [ordered]@{
+    'welcome' = @('WELCOME', 'SPEEDHERO   /   DRIFT SCHOOL')
+    'donuts' = @('DONUTS', 'CONTROL   /   FIRST TO THIRD')
+    'figure-8' = @('FIGURE 8', 'EXIT   /   TRANSITION')
+    'full-corner' = @('FULL CORNER', 'SETUP   /   INITIATION   /   CONTROL   /   EXIT')
+    'manji-2nd' = @('MANJI', 'RHYTHM   /   BLUE CONES ARE SOLID')
+    'expert' = @('EXPANSION', 'EXPERT   /   PRO')
+}
+foreach ($key in $signs.Keys) {
+    $canvas = [Drawing.Bitmap]::new(512,128)
+    $graphics = [Drawing.Graphics]::FromImage($canvas)
+    $title = [Drawing.Font]::new('Arial',37,[Drawing.FontStyle]::Bold)
+    $subtitle = [Drawing.Font]::new('Arial',14,[Drawing.FontStyle]::Bold)
+    try {
+        $graphics.Clear([Drawing.Color]::FromArgb(21,25,25))
+        $graphics.FillRectangle([Drawing.Brushes]::Gold,0,0,512,9)
+        $graphics.DrawString($signs[$key][0],$title,[Drawing.Brushes]::White,18,19)
+        $graphics.DrawString($signs[$key][1],$subtitle,[Drawing.Brushes]::Gold,22,91)
+        $canvas.Save((Join-Path $trackDirectory "campus-$key.png"),[Drawing.Imaging.ImageFormat]::Png)
+    } finally {
+        $graphics.Dispose(); $canvas.Dispose(); $title.Dispose(); $subtitle.Dispose()
+    }
+}
