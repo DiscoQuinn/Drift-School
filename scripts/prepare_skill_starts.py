@@ -13,7 +13,7 @@ def apply(root):
       struct SkillStart { const char* id; tdble x, y, yaw; };
       const SkillStart starts[] = {
         {"donut", 675, 181, 0},
-        {"figure-eight", 822.5, 182, 0},
+        {"figure-eight", 822.5, 194, 0},
         {"manji", 655, 310, 0},
         {"corner-left", 761.5, 75.4, 0},
         {"corner-right", 761.5, 100.6, 0},

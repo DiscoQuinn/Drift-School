@@ -120,19 +120,29 @@ def generate(root):
 
     center_y = 200
     donut_x, crossover_x = 675, 835
+    figure_y = 212
+
+    def painted_ring(x, y, inner, outer, material):
+        for i in range(48):
+            a, b = i*math.tau/48, (i+1)*math.tau/48
+            face([point(x+r*math.cos(t), y+r*math.sin(t), .012)
+                  for r, t in [(inner,a),(outer,a),(outer,b),(inner,b)]], material)
     gears = [(12.5, '1ST'), (25, '2ND'), (50, '3RD')]
     for radius, gear in gears:
+        painted_ring(donut_x, center_y, radius-2, radius+2, 7)
         ring(donut_x, center_y, radius)
         label(gear, donut_x-7, center_y+radius-4)
         for direction in (-1, 1):
             figure_x = crossover_x + direction*radius
-            ring(figure_x, center_y, radius)
-            label(gear, figure_x-2, center_y+radius-4)
+            painted_ring(figure_x, figure_y, radius-2, radius, 5)
+            ring(figure_x, figure_y, radius)
+            label(gear, figure_x-2, figure_y+radius-4)
     stripe(donut_x-52, center_y, donut_x+52, center_y, .55, 2)
     stripe(donut_x, center_y-52, donut_x, center_y+52, .55, 2)
-    stripe(crossover_x-12.5, center_y, crossover_x+12.5, center_y, .55, 2)
-    for x in (donut_x, crossover_x-12.5, crossover_x+12.5):
-        cone(x, center_y)
+    stripe(crossover_x-12.5, figure_y, crossover_x+12.5, figure_y, .55, 2)
+    cone(donut_x, center_y)
+    for x in (crossover_x-12.5, crossover_x+12.5):
+        cone(x, figure_y)
     # The coaching gates in school_station_coach.h use these world coordinates.
     def station_line(points, width, mat, height=.042, dashed=False):
         for i, (a, b) in enumerate(zip(points, points[1:])):
@@ -177,6 +187,9 @@ def generate(root):
             label(gear, 790-runup-7, 88+side*radius-1)
     sign('FULL CORNER', 790, 147)
     manji_y = 310
+    for start, end, material in ((675,695,5),(695,871,7),(871,891,5)):
+        face([point(x,manji_y+dy,.012) for x,dy in
+              [(start,-9),(end,-9),(end,9),(start,9)]], material)
     sign('MANJI 2ND', 679, 322)
     for i in range(9):
         cone(695+22*i, manji_y, solid=True)
@@ -195,7 +208,7 @@ def generate(root):
     sign('WELCOME', 776, 268)
     sign('EXPERT', 924, 260)
     sign('DONUTS', 660, 137)
-    sign('FIGURE 8', 860, 257)
+    sign('FIGURE 8', 860, 269)
     # The original flat track still supplies contact under the disk and its runoff.
     # Green ground masks the unused diagnostic pavement without changing station grip.
     for i in range(96):
@@ -244,7 +257,7 @@ def generate(root):
         mapped = {point: i for i, point in enumerate(points)}
         total_indices += sum(3*(len(refs)-2) for refs in selected)
         lines += ['OBJECT poly', f'name "{name}"']
-        if mat == 0:
+        if mat == 12:
             lines += ['texture "road-asphalt.png"']
         lines += [f'numvert {len(points)}'] + ['%.6f %.6f %.6f' % point for point in points]
         lines += [f'numsurf {len(selected)}']

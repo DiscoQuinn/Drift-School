@@ -10,7 +10,7 @@
 namespace schoolDonut {
 constexpr double pi = 3.141592653589793;
 enum Cue : unsigned { Gear = 1, Wide = 2, Lap = 4, Lobe = 8, Eight = 16 };
-constexpr double crossoverX = 835.0, centerY = 200.0, radiusFirst = 12.5;
+constexpr double crossoverX = 835.0, figureCenterY = 212.0, radiusFirst = 12.5;
 
 struct Lesson {
     schoolFeedback::Handoff crossovers;
@@ -170,10 +170,10 @@ struct Lesson {
     void identifyFigureRing(double x, double y, double dt)
     {
         if (figureGear) return;
-        if (std::abs(x-crossoverX) < 3 && std::abs(y-centerY) < 5)
+        if (std::abs(x-crossoverX) < 3 && std::abs(y-figureCenterY) < 5)
             enteredCrossoverBeforeLock = true;
         if (std::abs(x-crossoverX) < 5) return;
-        const double across = std::abs(x-crossoverX), dy = y-centerY;
+        const double across = std::abs(x-crossoverX), dy = y-figureCenterY;
         int closest = 0;
         double best = 1e6, runnerUp = 1e6;
         for (int gear=1; gear<=3; ++gear) {
@@ -199,12 +199,12 @@ struct Lesson {
     void sampleFigure(double x, double y, double speed, double slip)
     {
         const double offset = x - crossoverX;
-        const bool insideCrossover = std::abs(offset) < 3 && std::abs(y - centerY) < 5;
+        const bool insideCrossover = std::abs(offset) < 3 && std::abs(y - figureCenterY) < 5;
         if (insideCrossover) crossTime = time;
         const int nextSide = offset < -1 ? -1 : offset > 1 ? 1 : side;
         const double target = figureRadius(figureGear);
         const double dx = offset - nextSide * target;
-        const double dy = y - centerY;
+        const double dy = y - figureCenterY;
         const double radius = std::sqrt(dx * dx + dy * dy);
         const bool onLobe = nextSide && std::abs(radius - target) <= std::max(4.0,target*.20) &&
                             speed >= 2 && (insideCrossover || (slip >= .16 && slip <= 1.2));
@@ -267,7 +267,7 @@ struct Lesson {
             return;
         }
         const double worldX = car._pos_X, worldY = car._pos_Y;
-        const bool inFigure = std::abs(worldX-crossoverX) <= 111 && std::abs(worldY-centerY) <= 60;
+        const bool inFigure = std::abs(worldX-crossoverX) <= 111 && std::abs(worldY-figureCenterY) <= 60;
         const bool inDonut = radius >= 3 && radius <= 62;
         const double signedSlip = std::atan2(vy, vx);
         const bool activeSlide = speed >= 2 && slip >= .16 && slip < 1.2;
@@ -350,9 +350,9 @@ struct Lesson {
             const double lobeRadius = figure ? figureRadius(figureGear) : radiusFirst;
             const double measuredRadius = figure ?
                 std::sqrt(std::pow(worldX-(crossoverX+(worldX<crossoverX?-lobeRadius:lobeRadius)),2)
-                          + std::pow(worldY-centerY,2)) : radius;
+                          + std::pow(worldY-figureCenterY,2)) : radius;
             const double cx = figure ? crossoverX+(worldX<crossoverX?-lobeRadius:lobeRadius) : 675;
-            const double rx = worldX-cx, ry = worldY-centerY;
+            const double rx = worldX-cx, ry = worldY-(figure ? figureCenterY : 200.0);
             const double worldVx = vx*std::cos(car._yaw)-vy*std::sin(car._yaw);
             const double worldVy = vx*std::sin(car._yaw)+vy*std::cos(car._yaw);
             const double radial = rx*worldVx+ry*worldVy;
@@ -392,7 +392,7 @@ struct Lesson {
             const int sideNow = signedSlip > 0 ? 1 : -1;
             if (figure) {
                 if (!movedThroughGate && gateTime < 0 && std::abs(worldX-crossoverX) < 2 &&
-                    std::abs(worldY-centerY) < 5 && elapsedSlide > .8) {
+                    std::abs(worldY-figureCenterY) < 5 && elapsedSlide > .8) {
                     gateTime = now;
                     gateSpeed = speed;
                 }
@@ -411,7 +411,7 @@ struct Lesson {
         const double frontSteer = .5*(car.priv.wheel[FRNT_RGT].relPos.az +
                                       car.priv.wheel[FRNT_LFT].relPos.az);
         const double frontTravelError = std::abs(std::remainder(frontSteer-signedSlip,2*pi));
-        if (figure && std::abs(worldX-crossoverX) < 9 && std::abs(worldY-centerY) < 10)
+        if (figure && std::abs(worldX-crossoverX) < 9 && std::abs(worldY-figureCenterY) < 10)
             crossovers.sample(now,speed,signedSlip,frontTravelError,0);
         if (!figure && activeSlide && elapsedSlide > .5 && dt > 0) {
             if (std::abs(previousRingSlip) >= .16 && std::abs(previousRingSlip) < 1.2) {

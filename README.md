@@ -135,3 +135,9 @@ circle. The station shapes, gear lines and Manji spacing are preserved.
 The flat track surface remains underneath the surrounding scenery for recovery.
 The menu backgrounds use the handbook's grid, checker marks and accent colors.
 Windows compilation and in-game verification are pending.
+
+### Beginner Circle surface update
+
+The campus disk uses the Jarama asphalt texture. Donut rings, Figure 8
+loops, and Manji lanes have painted surfaces. Figure 8 moved 12 m north
+with its spawn and scoring zone, giving Full Corner more clearance.
