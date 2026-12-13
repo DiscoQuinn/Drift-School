@@ -8,6 +8,7 @@
 #include <school_scores.h>
 #endif
 #include <school_feedback_cues.h>
+#include "school_review.h"
 
 namespace schoolStation {
 using schoolTraining::firstCone;
@@ -20,6 +21,13 @@ struct Lesson {
     double time = -1, previousX = 0, previousY = 0;
     double cornerX = 0, radius = 0, halfWidth = 4.5;
     int manjiDirection = 1;
+    schoolReview::Inputs inputs;
+    double lineError=0,lineTime=0,apexError=0,apexDelta=99,exitSpeed=0,arcExitSpeed=0;
+    double lossLocation=-1,firstFailure=-1,upSpeed=0,ratios=0,gasChange=0;
+    double prevSwitch=-1,periodSum=0,periodMin=999,periodMax=0;
+    double widths[2]={},peakGas=0,minGas=1,straightBefore=0;
+    int sideCount[2]={},switches=0,periods=0,gasWaves=0,rescues=0,failCone=0;
+    std::string technique;
     bool coneHit = false;
     std::array<double,9> amplitudes{};
     std::array<bool,8> transitions{};
@@ -103,9 +111,10 @@ struct Lesson {
         const double slip = std::atan2(car._speed_y,car._speed_x);
         const bool sliding = speed >= 2 && std::abs(slip) >= .16 && std::abs(slip) <= 1.2;
         const bool hadSlide = initiated;
+        inputs.sample(now,dt,car,slip,speed,hadSlide);
         const bool handbrake = car._ebrakeCmd != 0;
         if (handbrake) handbrakeAt = now;
-        if (car._brakeCmd > .15) brakeAt = now;
+        if (car.priv.schoolBrakeInput > .15) brakeAt = now;
         if (car.priv.schoolClutchInput > .5) clutchAt = now;
         if (hadSlide && handbrake && !previousHandbrake) ++handbrakeUses;
         previousHandbrake = handbrake;
@@ -123,27 +132,27 @@ struct Lesson {
             frontPush += dt;
         if (!hadSlide && kind == Kind::Corner && direction*car._yaw_rate > .18)
             oppositeYawAt = now;
-        if (car._accelCmd > .5) highThrottleAt = now;
+        if (car.priv.schoolThrottleMapped > .5) highThrottleAt = now;
         if (!hadSlide && sliding) {
             if (now-handbrakeAt < .5) entryStyle = "Likely a handbrake entry.";
-            else if (now-clutchAt < .45 && rear > 1.5) entryStyle = "Likely a clutch kick.";
+            else if (now-inputs.lastClutch < .45 && rear > 1.5) entryStyle = "Likely a clutch kick.";
             else if (now-brakeAt < .55 && (speed < previousSpeed || rear < -1))
                 entryStyle = "Likely a brake entry.";
-            else if (rear > 2 && car._accelCmd > .35) entryStyle = "Likely a power entry.";
+            else if (rear > 2 && car.priv.schoolThrottleMapped > .35) entryStyle = "Likely a power entry.";
             else if (kind == Kind::Corner && now-oppositeYawAt < 1.2 && direction*car._yaw_rate < -.2)
                 entryStyle = "Likely a Scandinavian flick. You turned away first, then into the corner.";
-            else if (now-highThrottleAt < .65 && car._accelCmd < .18 && speed < previousSpeed)
+            else if (now-highThrottleAt < .65 && car.priv.schoolThrottleMapped < .18 && speed < previousSpeed)
                 entryStyle = "Likely lift-off oversteer. The rear came around after you lifted.";
             else if (std::abs(car._yaw_rate-previousYawRate) > .35)
                 entryStyle = "Yaw built quickly. This looks like a weight transfer entry.";
             else entryStyle = "The initiation style was unclear from the inputs.";
         }
         if (hadSlide) {
-            if (std::abs(car._accelCmd-lastThrottle) > 3*dt) pedalChangeAt = now;
-            if (std::abs(car._steerCmd-lastSteer) > 3.5*dt) steeringChangeAt = now;
+            if (std::abs(car.priv.schoolThrottleMapped-lastThrottle) > 3*dt) pedalChangeAt = now;
+            if (std::abs(car.priv.schoolSteerInput-lastSteer) > 3.5*dt) steeringChangeAt = now;
         }
-        lastThrottle = car._accelCmd;
-        lastSteer = car._steerCmd;
+        lastThrottle = car.priv.schoolThrottleMapped;
+        lastSteer = car.priv.schoolSteerInput;
         if (kind == Kind::Corner && hadSlide && sliding && x >= cornerX) {
             const double change = std::abs(slip-lastSlip);
             slideVariation += change;
@@ -161,7 +170,8 @@ struct Lesson {
         if (!spin && hadSlide && speed >= 2 && std::abs(slip) > 1.35 &&
             std::abs(car._yaw_rate) > .5) {
             spin = true;
-            if (rear > 3 && car._accelCmd > .65)
+            inputs.capture(now);
+            if (rear > 3 && car.priv.schoolThrottleMapped > .65)
                 spinHint = std::string("Rear wheel speed surged under throttle. ")+schoolFeedback::easeThrottle();
             else if (std::abs(frontError) > .35 && now-transitionAt < 1.0)
                 spinHint = frontError*slip < 0 ?
@@ -182,6 +192,11 @@ struct Lesson {
             if (sliding && car._gear != gear) wrongGearTime += dt;
             if (inArc) {
                 curveTime += dt;
+                const double margin=halfWidth-1.25;
+                const double normalized=std::hypot(u/(radius-margin),v/(radius+margin));
+                const double error=std::hypot(u,v)-std::hypot(u,v)/std::max(.001,normalized);
+                lineError+=std::abs(error)*dt;lineTime+=dt;arcExitSpeed=speed;
+                if(std::abs(theta-pi*.5)<apexDelta) {apexDelta=std::abs(theta-pi*.5);apexError=error;}
                 const bool inside = std::abs(pathError) <= halfWidth;
                 if (!inside) offLineTime += dt;
                 if (std::abs(slip) > 1.2 && hadSlide) overAngleTime += dt;
@@ -192,11 +207,14 @@ struct Lesson {
                     cornerGripTime = sliding ? 0 : cornerGripTime+dt;
                     if (cornerGripTime >= .30) cornerLostDrift = true;
                 }
+                if(lossLocation<0 && (spin || cornerLostDrift || overRotated || offLineTime>.25)) {
+                    lossLocation=theta*180/pi;inputs.capture(now);
+                }
                 if (pathError > widest) {
                     widest = pathError;
                     const double targetHeading = -direction*theta;
                     wideSteerError = std::abs(std::remainder(frontHeading-targetHeading,2*pi));
-                    wideThrottle = car._accelCmd;
+                    wideThrottle = car.priv.schoolThrottleMapped;
                 }
                 if (sliding && inside) {
                     slideTime += dt;
@@ -206,6 +224,7 @@ struct Lesson {
             const double exitGate = cornerX-schoolTraining::cornerRunup[gear-1];
             if (crosses(exitGate,-1)) {
                 if (std::abs(direction*(gateY(exitGate)-88)+radius) <= halfWidth) {
+                    exitSpeed=speed;
                     complete = true;
                     cleanExit = hadSlide && speed >= 2 && std::abs(slip) < .16 && !spin;
                 }
@@ -229,6 +248,8 @@ struct Lesson {
         if (inCones) {
             overAngleTime = hadSlide && speed >= 2 && std::abs(slip) > 1.2 ? overAngleTime+dt : 0;
             if (overAngleTime >= .12) overRotated = true;
+            peakGas=std::max(peakGas,inputs.lastGas);minGas=std::min(minGas,inputs.lastGas);
+            if(sliding && straightTime>.30 && straightTime<=.75 && cones>0) ++rescues;
             handoff.sample(now,speed,slip,std::abs(frontError),cones);
             if ((oldY < 310 && y >= 310) || (oldY > 310 && y <= 310)) {
                 centerCrossAt = now;
@@ -241,6 +262,15 @@ struct Lesson {
                 const int side = slip > 0 ? 1 : -1;
                 if (previousSlideSide && side != previousSlideSide) {
                     transitionAt = now;
+                    if(cones>=1 && cones<=8 && now-prevSwitch>.20) {
+                        if(prevSwitch>=0) {
+                            double period=now-prevSwitch;
+                            periodSum+=period; ++periods;periodMin=std::min(periodMin,period);periodMax=std::max(periodMax,period);
+                        }
+                        prevSwitch=now;
+                        technique=inputs.method(now);
+                        if(upSpeed>1) {ratios+=speed/upSpeed;++switches;}
+                    }
                     const int gap = int(std::lround((x-firstSwitch)/spacing));
                     if (gap >= 0 && gap < 8 && std::abs(x-(firstSwitch+spacing*gap)) <= 5)
                         transitions[gap] = true;
@@ -267,6 +297,9 @@ struct Lesson {
         while (cones < 9 && crosses(firstCone+spacing*cones,1)) {
             const double offset = gateY(firstCone+spacing*cones)-310;
             const double amplitude = std::abs(offset);
+            if(cones>0) {gasChange+=peakGas-minGas;++gasWaves;}
+            peakGas=minGas=inputs.lastGas;upSpeed=speed;
+            int flank=offset>0?1:0; widths[flank]+=amplitude;++sideCount[flank];
             amplitudes[cones] = amplitude;
             amplitudeMin = std::min(amplitudeMin, amplitude);
             amplitudeMax = std::max(amplitudeMax, amplitude);
@@ -282,6 +315,9 @@ struct Lesson {
             lastDriftSide = sliding ? driftSide : 0;
             ++cones;
         }
+        if(!failCone && (spin || coneHit || overRotated || lostLink || offLineTime>.25)) {
+            failCone=std::min(9,cones+1); inputs.capture(now);
+        }
         if (x > lastCone && sliding) slidePastFinish = true;
         if (crosses(891,1) && std::abs(gateY(891)-310) <= 9) {
             complete = true;
@@ -292,6 +328,7 @@ struct Lesson {
     bool finish(std::array<std::string, 12>& out) const
     {
         if (kind == Kind::None) return false;
+        using namespace schoolReview;
         out = {};
         if (kind == Kind::Corner) {
             const int arcs = std::count(arcSections.begin(),arcSections.end(),true);
@@ -338,7 +375,10 @@ struct Lesson {
             const bool zero = spin || overRotated || cornerLostDrift || offLineTime > .25;
             const bool pass = !zero && !wobbly && complete && cleanExit && arcs >= 7 && curveTime > 0 &&
                               slideTime/curveTime >= .65 && wrongGearTime <= .25 && offLineTime <= .25;
-            const int score = zero ? 0 : pass ? (arcs == 9 && slideTime/curveTime >= .85 ? 10 : 8) :
+            const double meanError=lineError/std::max(.001,lineTime);
+            const bool apexSeen=apexDelta<.20;
+            const bool precise=apexSeen && std::abs(apexError)<=1.75 && meanError<=2.25;
+            const int score = zero ? 0 : pass ? (arcs == 9 && slideTime/curveTime >= .85 ? (precise?10:9) : 8) :
                 std::min(7,arcs*5/9+int(complete)+int(cleanExit));
             out[8] = schoolScores::verdict(score,"corner-"+std::to_string(gear)+
                                           (direction < 0 ? "-left" : "-right"));
@@ -346,6 +386,28 @@ struct Lesson {
                 overRotated ? "Over-rotation" : offLineTime > .25 ? "Off course" :
                 cornerLostDrift ? "Drift lost before exit" : !initiated ? "No drift detected" :
                 "Too little of the corner drifted");
+            const std::string key="corner-"+std::to_string(gear)+(direction<0?"-left":"-right");
+            out[7]="Drifted "+num(arcs)+"/9 sections. Mean guide error "+tenths(meanError)+" m."+
+                (apexSeen?" Apex "+tenths(std::abs(apexError))+" m "+(apexError>0?"outside":"inside")+".":"");
+            if(complete) out[6]+= " "+num(exitSpeed*3.6)+" km/h ("+
+                (exitSpeed>=arcExitSpeed?"+":"")+num((exitSpeed-arcExitSpeed)*3.6)+" km/h since arc end).";
+            if(lossLocation>=0) out[4]+=" At "+num(lossLocation)+" deg.";
+            std::string detail=!inputs.event.empty()?inputs.event:!out[10].empty()?out[10]:
+                !out[9].empty()?out[9]:inputs.summary();
+            std::string issue=spin?"spin":overRotated?"rotation":offLineTime>.25?"line":cornerLostDrift?"continuity":
+                wrongGearTime>.25?"gear":!initiated||firstSlideAt>18?"entry":wobbly?"angle":
+                !complete||!cleanExit?"exit":!precise?"apex":arcs<9?"coverage":"clean";
+            std::string goal=spin ? (spinHint.find("surged")!=std::string::npos?"Ease off as rotation builds.":"Repeat with a steadier entry and watch the first catch.") :
+                overRotated?"Reduce angle earlier as the car rotates.":
+                offLineTime>.25?"Keep the car between the white edges before chasing the guide.":
+                cornerLostDrift?"Carry the slide through the next section.":
+                wrongGearTime>.25?"Select the marked gear on the approach.":
+                !initiated||firstSlideAt>18?"Start the slide in the orange zone.":
+                wobbly?"Use one smaller correction and hold the angle.":
+                !complete||!cleanExit?"Unwind through the exit cones.":
+                !precise?(apexSeen && apexError>1.75?"Clip closer to the inside guide at mid-corner.":"Follow the guide from wide entry through apex to wide exit."):
+                arcs<9?"Hold the drift through all nine sections.":"Repeat the same line in the opposite direction.";
+            review(out,key,score,issue,goal,detail,sideAdvice(gear));
             return true;
         }
         out[0] = "Manji - second gear";
@@ -413,6 +475,43 @@ struct Lesson {
             overRotated ? "Over-rotation" : offLineTime > .25 ? "Off course" :
             coneHit ? "Cone contact" : lostLink ? "Drift link broken" :
             !initiated ? "No drift detected" : "Too few linked waves");
+        const double asym=sideCount[0] && sideCount[1] ?
+            widths[1]/sideCount[1]-widths[0]/sideCount[0]:0;
+        const bool growing=cones==9 && amplitudes[6]+amplitudes[7]+amplitudes[8]>
+            amplitudes[0]+amplitudes[1]+amplitudes[2]+4.5;
+        const bool irregular=periods>1 && periodMax-periodMin>.35;
+        out[4]="Control: "+num(linkedCones)+"/9 linked, "+num(similar)+"/9 similar, "+num(regular)+"/8 on time.";
+        out[5]=std::string("Switches: ")+(switches?num(100*ratios/switches)+"% speed retained":"no speed sample")+
+            (periods?", "+tenths(periodSum/periods)+" s apart":"")+(technique.empty()?"":". Last: "+technique+".");
+        out[7]="Throttle range per wave "+num(gasWaves?gasChange*100/gasWaves:0)+
+            "%. Clutch "+num(inputs.clutches)+", handbrake "+num(inputs.pulls)+", recoveries "+num(rescues)+".";
+        std::string issue=spin?"spin":overRotated?"rotation":offLineTime>.25?"line":coneHit?"cone":lostLink?"link":
+            missedCone?"miss":wrongGearTime>.25?"gear":!initiated||firstSlideAt>firstCone?"entry":
+            !complete||!cleanExit?"exit":growing?"growth":std::abs(asym)>1?"width":
+            regular<5||irregular?"timing":similar<7?"shape":handoff.issue?"switch":linkedCones<7?"link":"clean";
+        std::string detail=failCone?"Near cone "+num(failCone)+". "+inputs.event:
+            firstProblemCone?"First broken pattern at cone "+num(firstProblemCone)+".":
+            growing?"The final three waves were wider than the opening three.":
+            std::abs(asym)>1?"Mean left/right clearance differs by "+tenths(std::abs(asym))+" m.":
+            irregular?"Switch interval spread "+tenths(periodMax-periodMin)+" s.":
+            !out[9].empty()?out[9]:!out[10].empty()?out[10]:out[11];
+        std::string goal=spin||overRotated?"Reduce the angle before the next switch.":
+            offLineTime>.25?"Keep both sides of the wave inside the white boundaries.":
+            coneHit?"Leave clearance for the rear of the car as it swings past.":
+            lostLink?"Begin the next slide before the car stays straight.":
+            missedCone?"Alternate sides at every cone.":
+            wrongGearTime>.25?"Set second gear before the first cone.":
+            !initiated||firstSlideAt>firstCone?"Start the first slide before cone one.":
+            !complete||!cleanExit?"Settle the car after cone nine and cross the finish.":
+            growing?"Reduce the size of each new flick.":
+            std::abs(asym)>1?"Match clearance on the two sides.":
+            regular<5||irregular?(lateTransitions>earlyTransitions?"Start switching sooner at the midpoints.":
+            earlyTransitions>lateTransitions?"Hold the old slide closer to the midpoint.":"Make one switch at each midpoint."):
+            similar<7?"Match the width of seven waves.":handoff.issue?handoff.advice():
+            inputs.clutches||inputs.pulls?"Repeat using lift and throttle between cones.":
+            "Repeat in the other direction with the same rhythm.";
+        const auto eight=read("figure-eight-2");
+        review(out,"manji",score,issue,goal,detail,eight.runs && eight.mean()<8?"Revisit Figure 8.":"");
         return true;
     }
 };

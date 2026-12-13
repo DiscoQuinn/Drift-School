@@ -54,7 +54,7 @@ struct Session {
             if (!file) { failed=true; return; }
             file.imbue(std::locale::classic());
             file << std::fixed << std::setprecision(5)
-                 << "# V34 school-skidpad; input counters cumulative since car creation; clutch threshold 0.5\n";
+                 << "# V35 school-skidpad; input counters cumulative since car creation; clutch threshold 0.5\n";
             writeHeader(file);
             start=flushed=now;
         } else if (now-last<.0099 && count==edges) return;

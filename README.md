@@ -1,4 +1,15 @@
-# Drift School V34 coaching test
+# Drift School V35 coaching playtest
+
+Extract separately and start bin/speed-dreams-2.exe. Enable Coach before approaching a station. Toggle it off to review. Read the next goal below the score. V34 badges are shared. V35 history starts fresh under telemetry/v35-*.txt in the local player profile. No drives are uploaded.
+
+- Donuts: try both directions. A brief setup slide can be superseded before an orbit is established. A shallow dip of up to 0.25 s holds progress without adding angle. Try two laps, then unwind for at least 0.35 s or stop.
+- Figure 8: compare the two loop ratings, switch and speed retained. Loop diagnostics use coverage and mean radius error. Overall medals still require the linked exercise.
+- Full Corner: follow the wide-inside-wide guide. Top marks also require mean line error within 2.25 m and apex error within 1.75 m. Exit speed is descriptive.
+- Manji: compare links, wave width, midpoint timing, gas range and switch speed relative to the preceding cone. Aim for consistent waves before speed.
+
+These are test thresholds. No handling changes. Driving validation pending.
+
+## V34 reference
 
 Extract separately. Launch bin/speed-dreams-2.exe. Toggle Coach on before starting and off to review. The score line gives the reason for a zero. Check the textured campus and painted Full Corner lanes.
 

@@ -2,8 +2,11 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#ifndef SCHOOL_STATION_TEST
 #include "school_coach_progress.h"
 #include <school_scores.h>
+#endif
+#include "school_review.h"
 #include <school_feedback_cues.h>
 #include "school_station_coach.h"
 
@@ -20,6 +23,14 @@ struct Lesson {
     int side = 0, firstSide = 0, firstTurn = 0;
     bool figure = false, previousLobeSample = false;
     Run recording;
+    schoolReview::Inputs inputs;
+    double bestArc=0, gap=0, fadedAt=0, lastActive=-10, lastRadius=0;
+    double lapStart=-1,lastLap=0,lapDiff=0,firstLap=0;
+    double confidence=0,sideArc[2]={},sideTime[2]={},sideError[2]={};
+    double kickRpm=0,kickBegin=0,kickRise=0,lastKickRise=0,entryHandTime=0;
+    int laps=0,recovered=0,trackSide=0;
+    bool committed=false;
+    std::string transitionMethod;
     int lapDirection = 0;
     double frontTime = 0, frontMiss = 0, pushTime = 0;
     double steerSteps = 0, gasSteps = 0, previousSteer = 0, pedalTime = -1;
@@ -64,9 +75,14 @@ struct Lesson {
     {
         if (!running) return;
         running = false;
-        if (elapsedSlide < .45) return;
+        if (elapsedSlide < .45 && !spun) {
+            report[0]="Brief slide - no scored attempt";
+            report[8]="Unscored - less than 0.45 s of drift";
+            report[10]="Next: Establish the slide before reviewing.";
+            return;
+        }
         const bool complete = figure ? (pending & Eight) != 0 : (pending & Lap) != 0;
-        const double driftWide = outside / elapsedSlide;
+        const double driftWide = outside / std::max(.001,elapsedSlide);
         const bool correctGear = startGear == (figure ? figureGear : ring) && !(pending & Gear);
         const bool clean = complete && (figure || lapDirection != 0) && correctGear && !spun && !lostExit &&
                            driftWide < .2 && (!figure || (movedThroughGate && !earlyFlip && !lateFlip));
@@ -75,95 +91,117 @@ struct Lesson {
         score += int(18 * (1 - std::min(1.0, driftWide)));
         if (spun || lostExit) score -= 20;
         if (figure && movedThroughGate && !earlyFlip && !lateFlip) score += 10;
-        if (!figure && stopped && !spun && !lostExit) score += 10;
+        if (!figure && (stopped || alignedExit) && !spun && !lostExit) score += 10;
 
         const std::string direction = lapDirection < 0 ? "cw" : "ccw";
         const std::string progressKey = figure && figureGear != 0 ?
             "figure-eight-"+std::to_string(figureGear) : !figure ?
             "donut-"+std::to_string(ring)+"-"+(lapDirection == 0 && angle < 0 ? "cw" : direction) : "";
-        if (!progressKey.empty()) retain(progressKey,score,clean,recording);
-        const int grade = spun ? 0 : std::max(0,std::min(clean ? 10 : 7,int((score+5)/10)));
-        report[9] = frontTime > .3 ?
-            (frontMiss > frontTime*.5 ? "Front tires: Aimed away from the next bit of arc for much of the run." :
-             frontMiss > frontTime*.2 ? "Front tires: Wandering off the arc in spots. Look a little farther ahead." :
-             "Front tires: Nice job keeping them aimed along the arc.") : "";
-        if (pushTime > .3)
-            report[9] = "Front push: The nose went wide while the loaded fronts scrubbed. Try less steering.";
-        report[10] = steerSteps > .12 ? "Hands: Steering corrections stacked up. Aim the fronts along your path, then hold the wheel steadier." : "";
-        report[11] = gasSteps > .12 ? "Gas: Several sharp pedal changes. Try feeding it in and easing it back out." : "";
-        report[0] = correctGear ? "Setup: Good gear choice for that ring." :
-            "Setup: Use gear " + std::to_string(figure ? 1 : ring) + " for that ring before you start.";
-        if (entrySpeed >= 2.5 && settledTime > .3) {
-            const double pace = settledSpeed / settledTime;
-            if (entryWide > .22 && entrySpeed > pace * 1.12)
-                report[0] += " You carried more speed in and ran past the arc. Try a little less speed.";
-            else if (entryTight > .22 && entrySpeed < pace * .88)
-                report[0] += " You were slower coming in and tucked in early. Try carrying a bit more roll.";
-        }
-        report[1] = std::string("Initiation: ") + entry;
-        report[2] = frontTime > .3 && frontMiss/frontTime > .3 ?
-            "Aim the front wheels farther along the painted arc as you catch it." :
-            frontTime > .3 ? "You mostly kept the front wheels aimed along your next bit of arc." : "";
-        report[3] = spun || lostExit ? "Control: You spun out." : driftWide > .2 ?
-            "Control: You drifted off the painted radius." :
-            complete ? "Control: Nice work holding the slide around the ring." :
-            "Control: You got it sliding. Try holding the same arc a bit longer.";
-        report[4] = spun || lostExit ?
-            (droveTooHard ? schoolFeedback::easeThrottle() :
-             lateCatchOnSpin ? schoolFeedback::steerEarlier() :
-             liftedHard ? schoolFeedback::smoothLift() :
-             "I could not isolate the cause from this run. Repeat at a steadier entry speed and compare your inputs.") :
-            (yawChange / elapsedSlide > 3 ? "The body kept swinging. Try smaller steering and gas corrections." :
-             driftWide > .2 ? "Look a quarter-circle ahead and make small corrections to hold the line." :
-             "");
-        if (!figure) {
-            report[5] = spun || lostExit ? "Exit: Settle the car before you try to drive away." :
-                        alignedExit ? "Exit: Good rolling exit. You let the angle come out before stopping." :
-                        "Exit: A deliberate stop is a good way to finish this drill.";
-        } else {
-            report[5] = complete ? "Exit / Transition: You linked both loops. Nice work." :
-                        "Exit / Transition: Keep the first slide going to the crossover.";
-            report[6] = earlyFlip ? "You changed sides early. Hold the first slide to the line." :
-                        lateFlip ? "You changed sides late. Start the switch closer to the line." :
-                        movedThroughGate ? "Good timing. You switched sides near the line." :
-                        "As the slide changes sides, aim the fronts down the next loop and roll back onto the gas.";
-            if (movedThroughGate && gateSpeed > 0 && sampledTransitionSpeed < gateSpeed * .7)
-                report[7] = "You gave up speed in the switch. Try a shorter lift, then get back on drive.";
-            else if (movedThroughGate && flipDelay > 0)
-                report[7] = lateFlip ? "After the transition, the second slide took a while to settle." :
-                    "After the transition, you got it sliding the other way. Now settle into the new ring.";
-        }
-        if (lateCatchOnSpin && droveTooHard)
-            report[2] = schoolFeedback::steerEarlier();
-        else if (earlyCatch && !(spun || lostExit))
-            report[2] = "The front wheels lined up early and the slide faded. Let the rear move a little farther before adding countersteer.";
-        if (quickReversal)
-            report[10] = "The car snapped back and forth. Countersteer once toward the new path, then make smaller corrections.";
-        if (whipOnSpin)
-            report[11] = "The body was already whipping around as it spun. Try a smaller flick next run.";
-        if (!figure && handbrakeCorrections && !(spun || lostExit))
-            report[4] = "The handbrake helped adjust the slide. Next run, try holding the ring with gas and steering.";
-        else if (!(spun || lostExit) && driftWide > .2)
-            report[4] = wider > tighter ?
-                "You spent more time outside the ring. Look farther around and ease the car back onto it." :
-                "You cut inside the ring more than you ran wide. Open the arc a little earlier.";
-        if (handbrakeCorrections)
-            report[10] = "Handbrake: " + std::to_string(handbrakeCorrections) +
-                (handbrakeCorrections == 1 ? " pull during the slide." : " pulls during the slide.") +
-                (handbrakeTime > .65 ? " You held it long enough to drag speed off." : "");
-        if (!spun && !lostExit && figure && crossovers.issue && crossovers.issueIndex > 1)
-            report[7] = "Crossover "+std::to_string(crossovers.issueIndex)+": "+crossovers.advice();
-        else if (!spun && !lostExit && figure && crossovers.clean >= 2 && report[11].empty())
-            report[11] = "The fronts lined up promptly through multiple switches. Keep that rhythm.";
-        if (!figure && !spun && !lostExit && driftWide <= .2 && ringAngleTime > 1 && report[4].empty())
-            report[4] = ringAngleVariation/ringAngleTime > .55 ?
-                "Your radius held, but the drift angle varied. Hold the gas steady and make smaller steering changes." :
-                "You held a steady angle and radius. Repeat that pace and pedal pressure.";
+        
+        const int grade = spun || lostExit ? 0 : std::max(0,std::min(clean ? 10 : 7,int((score+5)/10)));
+        if (!progressKey.empty()) retain(progressKey,grade*10,clean,recording);
         report[8] = schoolScores::verdict(grade,progressKey);
         if (!grade) report[8] = std::string("0/10 - ")+(spun ? "Spin" :
             lostExit ? "Control lost on exit" : driftWide >= .2 ? "Outside the marked ring" :
             !correctGear ? "Wrong gear and too little drift" : "Insufficient drift time");
+        explain(grade,progressKey,correctGear,complete,driftWide);
         session.result(progressKey,report[8]);
+    }
+
+    void explain(int grade,const std::string& key,bool gearOK,bool complete,double off)
+    {
+        using namespace schoolReview;
+        const int g=figure?figureGear:ring;
+        if (!g) {
+            report[0]="Figure 8 - loop size unclear";
+            report[8]="Unscored - no established loop";
+            report[10]="Next: Follow one painted loop through the first turn.";
+            return;
+        }
+        const double r=figureRadius(g);
+        report[0]=std::string(figure?"Figure 8":lapDirection<0?"Donut CW":"Donut CCW")+
+            "  |  Gear "+num(g)+"  |  "+tenths(r)+" m radius  |  "+tenths(elapsedSlide)+" s sliding";
+        report[1]=std::string("Initiation: ")+entry;
+        report[2]="Entry "+num(entrySpeed*3.6)+" km/h. "+
+            (kickRpm>0 ? "Clutch release at "+num(kickRpm)+" rpm, change "+num(kickRise)+" rpm." :
+             entryHandTime>0 ? "Handbrake held "+tenths(entryHandTime)+" s before the slide." :
+             settledTime>.3 ? "Settled speed "+num(3.6*settledSpeed/settledTime)+" km/h." : "");
+        std::string issue="clean", goal="Repeat the same line in the opposite direction.";
+        const bool erratic=ringAngleTime>1 && ringAngleVariation/ringAngleTime>.55;
+        if(figure) {
+            auto part=[&](int i) {
+                if(sideTime[i]<=0) return std::string("--");
+                return num(std::min(10.,10*std::min(1.,sideArc[i]/5.25)*
+                    std::max(0.,1.-sideError[i]/sideTime[i]/r)))+"/10";
+            };
+            int sw=!movedThroughGate ? 0 : std::max(0,10-4*int(earlyFlip||lateFlip)-
+                2*int(gateSpeed>0 && sampledTransitionSpeed<gateSpeed*.7)-2*int(crossovers.issue!=0));
+            report[3]="Left loop "+part(0)+"   |   Switch "+num(sw)+"/10   |   Right loop "+part(1);
+            report[4]=!movedThroughGate ? "No switch detected yet." :
+                "Switch: "+transitionMethod+(earlyFlip?" / early":lateFlip?" / late":" / on time")+
+                (gateSpeed>0?" / "+num(100*sampledTransitionSpeed/gateSpeed)+"% speed retained":"");
+            report[5]=complete?"Both loops linked in opposite directions." :
+                firstSide?"One loop complete. The second loop was incomplete.":"First loop incomplete.";
+            report[6]=crossovers.issue ? "Switch "+num(crossovers.issueIndex)+": "+crossovers.advice() :
+                sideTime[0] && sideTime[1] ? "Mean radius error: left "+tenths(sideError[0]/sideTime[0])+
+                    " m, right "+tenths(sideError[1]/sideTime[1])+" m." : "";
+        } else {
+            report[3]="Laps "+num(laps)+"   |   Best continuous arc "+num(std::min(360.,bestArc*57.29578))+
+                " deg   |   Recoveries "+num(recovered);
+            report[4]="Within radius tolerance "+num((1-off)*100)+"% of slide time. "+
+                (off>.2 ? (wider>tighter?"Mostly wide.":"Mostly tight.") :
+                 erratic ? "Angle varied." : ringAngleTime>1?"Angle steady.":"");
+            report[5]=laps>1 ? "Last lap "+tenths(lastLap)+" s. Difference from previous lap "+tenths(lapDiff)+" s." :
+                fadedAt && !complete ? "Slide interrupted around "+num(fadedAt*57.296)+" deg into the circle." :
+                recovered?"You recovered a shallow slide without breaking the orbit.":
+                complete?"Full circle completed.":"A full circle needs one continuous drift.";
+            report[6]=spun?"Control: Spin.":lostExit?"Exit: Over-rotation.":alignedExit?"Exit: Controlled rolling unwind.":
+                stopped?"Exit: Stopped.":complete?"Exit: Still sliding or not yet settled.":"Exit: Lap incomplete.";
+        }
+        report[7]=inputs.summary();
+        std::string why=pushTime>.3?"The loaded front tire scrubbed as the car ran wide.":
+            frontTime>.3 && frontMiss>frontTime*.3?"The fronts often pointed away from the next section.":
+            quickReversal?"The drift switched sides twice in quick succession.":
+            handbrakeTime>.65?"The handbrake stayed on for "+tenths(handbrakeTime)+" s during the slide.":
+            steerSteps>.12?"Rapid steering input for "+tenths(steerSteps)+" s.":
+            gasSteps>.12?"Rapid throttle changes for "+tenths(gasSteps)+" s.":
+            "The recorded inputs showed no sustained abrupt corrections.";
+        if(spun || lostExit) {
+            issue=spun?"spin":"exit";why=inputs.event.empty()?"The car rotated past the exit angle.":inputs.event;
+            goal=droveTooHard?"Ease the gas as the angle grows. Watch for rotation to slow.":
+                lateCatchOnSpin?"Countersteer earlier as the rear starts moving.":
+                liftedHard?"Ease off the gas more progressively.":
+                whipOnSpin?"Try a smaller flick to start rotation.":"Repeat at a steadier speed and unwind sooner.";
+        } else if(!gearOK) {
+            issue="gear";why="The established ring calls for gear "+num(g)+".";
+            goal="Select gear "+num(g)+" before the rear steps out.";
+        } else if(figure && (earlyFlip||lateFlip||crossovers.issue)) {
+            issue="switch";why=report[4];
+            goal=earlyFlip?"Stay in the first slide to the crossover.":lateFlip?"Start the switch closer to the line.":crossovers.advice();
+        } else if(off>=.2) {
+            issue=wider>tighter?"wide":"tight";
+            if(settledTime>.3 && entryWide>.22 && entrySpeed>1.12*settledSpeed/settledTime)
+                goal="Reduce entry speed slightly and aim around the ring.";
+            else if(settledTime>.3 && entryTight>.22 && entrySpeed<.88*settledSpeed/settledTime)
+                goal="Carry a little more speed into the first quarter.";
+            else goal=wider>tighter?"Look farther around the circle and ease back onto the ring.":"Open the arc sooner to follow the painted ring.";
+        } else if(!complete) {
+            issue="continuity";
+            goal=figure?"Finish each loop through the centre gate.":
+                earlyCatch?"Let the angle build a little more before the catch.":
+                "Maintain the slide through the next quarter of the ring.";
+        } else if(!figure && !alignedExit && !stopped) {
+            issue="exit";goal="Unwind and roll straight for 0.35 s before reviewing.";
+        } else if(inputs.clutches>1 || inputs.pulls) {
+            issue="pedals";goal="Repeat with one initiation. Hold the arc with gas and steering.";
+        } else if(erratic || quickReversal) {
+            issue="angle";goal="Use smaller corrections and hold a steadier angle.";
+        } else if(!figure && laps<2) goal="Link two circles at the same pace, then unwind.";
+        else if(figure && sideTime[0] && sideTime[1]) {
+            const double diff=sideError[0]/sideTime[0]-sideError[1]/sideTime[1];
+            if(std::abs(diff)>.08*r) goal=diff>0?"Practise the left loop alone before linking.":"Practise the right loop alone before linking.";
+        }
+        review(report,key,grade,issue,goal,why,figure?sideAdvice(g):"");
     }
 
     static double figureRadius(int gear)
@@ -238,6 +276,7 @@ struct Lesson {
         figureBearing = nextBearing;
         previousLobeSample = true;
         // The crossover corridor is shared. Allow for its width at each end.
+        if(side) sideArc[side>0?1:0]=std::max(sideArc[side>0?1:0],std::abs(figureAngle));
         if (std::abs(figureAngle) < 5.25 || !insideCrossover) return;
         const int turn = figureAngle < 0 ? -1 : 1;
         if (firstSide == -side && firstTurn == -turn) {
@@ -281,21 +320,25 @@ struct Lesson {
         const double limitRpm = car._enginerpmRedLine > 0 ? car._enginerpmRedLine : car._enginerpmMax;
         const double rpmFraction = limitRpm > 0 ? car._enginerpm/limitRpm : 0;
         if (clutch > .45) {
-            if (!clutchWasDown) clutchPeak = 0;
+            if (!clutchWasDown) {clutchPeak = 0;kickBegin=car._enginerpm;}
             clutchWasDown = true;
             clutchPeak = std::max(clutchPeak, rpmFraction);
         } else if (clutchWasDown && clutch < .3) {
             clutchWasDown = false;
+            lastKickRise=(car._enginerpm-kickBegin)*9.5493;
             releasedPeak = std::max(clutchPeak, rpmFraction);
             clutchReleaseAt = now;
         }
-        if (!running && car._ebrakeCmd) handbrakeAt = now;
-        if (!running && car._brakeCmd > .15) footbrakeAt = now;
+        if (!running && car._ebrakeCmd) {if(now-handbrakeAt>.4) entryHandTime=0;handbrakeAt=now;entryHandTime+=dt;}
+        if (running && !figure && !committed && !spun && !activeSlide && now-lastActive>.65 && elapsedSlide<.65) {
+            running=false;pending=seen=0;
+        }
+        if (!running && car.priv.schoolBrakeInput > .15) footbrakeAt = now;
         if (!running) {
             if (!activeSlide || (!inFigure && !inDonut) || stopped) {
                 approachSpeed = speed;
                 preRear = rear;
-                preBrake = car._brakeCmd;
+                preBrake = car.priv.schoolBrakeInput;
                 return;
             }
             const double recentPeak = now-clutchReleaseAt <= .7 ? releasedPeak : 0;
@@ -309,16 +352,19 @@ struct Lesson {
                 now-footbrakeAt < .4 && rear < .5 ? "Foot brake. You were on the pedal when the rear came around." :
                 now-handbrakeAt < .4 ? "You pulled the handbrake at entry. The rear slowdown was unclear." :
                 recentPeak >= .5 ? kick :
-                rear > 2 && car._accelCmd > .3 ? "Power start. The rear tires spun faster than the road." :
-                rear < -2 && (car._brakeCmd > .1 || preBrake > .1) ? "Brake-type start. The rears slowed before the car rotated." :
+                rear > 2 && car.priv.schoolThrottleMapped > .3 ? "Power start. The rear tires spun faster than the road." :
+                rear < -2 && (car.priv.schoolBrakeInput > .1 || preBrake > .1) ? "Brake-type start. The rears slowed before the car rotated." :
                 rear < -2 ? "Rear wheel speed dropped. Looks like a slowing-type entry." :
                 std::abs(preRear) < 2 ? "The rear stepped out without a big wheel-speed change." :
                 "The rear stepped out. The inputs don't point to one clear entry type.";
             // Preserve the displayed report until motion starts a new attempt.
             const int selectedRing = radius < 18.75 ? 1 : radius < 37.5 ? 2 : 3;
             const double carry = approachSpeed;
+            const double rpm=recentPeak*limitRpm*9.5493, rise=lastKickRise;
+            const double pull=now-handbrakeAt<.4 ? entryHandTime : 0;
             *this = Lesson{};
             entrySpeed = carry;
+            kickRpm=rpm;kickRise=rise;entryHandTime=pull;
             time = now;
             stopped = false;
             running = true;
@@ -326,21 +372,41 @@ struct Lesson {
             ring = selectedRing;
             startGear = car._gear;
             entry = detected;
-            previousSteer = car._steerCmd;
+            previousSteer = car.priv.schoolSteerInput;
             pedalTime = now;
             lastYaw = car._yaw_rate;
-            previousGas = car._accelCmd;
+            previousGas = car.priv.schoolThrottleMapped;
             previousRear = rear;
             wasHandbrake = car._ebrakeCmd != 0;
             catchStart = now;
             recording.reset(now);
         }
+        if (!figure && !committed && activeSlide) {
+            const double tangent=(x*(vx*std::sin(car._yaw)+vy*std::cos(car._yaw))-
+                y*(vx*std::cos(car._yaw)-vy*std::sin(car._yaw)))/std::max(1.,radius*speed);
+            const int candidate=radius<18.75?1:radius<37.5?2:3;
+            const int sg=car._gear;
+            const int desired=sg>=1 && sg<=3 && std::abs(radius-figureRadius(sg))<figureRadius(sg)*.25 ? sg:candidate;
+            if(desired!=ring || (sg==desired && startGear!=sg)) {
+                ring=desired;startGear=sg;confidence=0;
+                orbit=false;angle=bestArc=gap=gearTime=wideTime=0;
+                outside=tighter=wider=elapsedSlide=0;pending=seen=0;
+                frontMiss=frontTime=pushTime=settledTime=settledSpeed=0;
+                entryWide=entryTight=0;lapStart=-1;
+            }
+            if(std::abs(tangent)>.6 && std::abs(radius-figureRadius(ring))<figureRadius(ring)*.28)
+                confidence+=dt;
+            else confidence=0;
+            if(confidence>=.65 || bestArc>=1.57) committed=true;
+        }
+        if(activeSlide) lastActive=now;
+        inputs.sample(now,dt,car,signedSlip,speed,elapsedSlide>.35);
         recording.sample(now, car);
         if (dt > .006 && now - pedalTime > .15 && speed > 2) {
-            if (std::abs(car._steerCmd-previousSteer)/dt > 3.5) steerSteps += dt;
-            if (std::abs(car._accelCmd-previousGas)/dt > 3.0) gasSteps += dt;
+            if (std::abs(car.priv.schoolSteerInput-previousSteer)/dt > 3.5) steerSteps += dt;
+            if (std::abs(car.priv.schoolThrottleMapped-previousGas)/dt > 3.0) gasSteps += dt;
         }
-        previousSteer = car._steerCmd;
+        previousSteer = car.priv.schoolSteerInput;
         if (elapsedSlide > .35 && speed > 2 && car._ebrakeCmd) {
             if (!wasHandbrake) ++handbrakeCorrections;
             handbrakeTime += dt;
@@ -363,6 +429,11 @@ struct Lesson {
             const double turn = rx*worldVy-ry*worldVx;
             const double ratio = measuredRadius * speed;
             const double target = figure ? lobeRadius : 12.5 * (ring == 3 ? 4 : ring);
+            if(figure && std::abs(worldX-crossoverX)>3) {
+                int k=worldX<crossoverX?0:1;
+                sideError[k]+=dt*std::abs(measuredRadius-target);
+                sideTime[k]+=dt;
+            }
             if (ratio > 8 && std::abs(turn) > ratio*.65 &&
                 (!figure || std::abs(worldX-crossoverX)>4)) {
                 const double direction = turn >= 0 ? 1 : -1;
@@ -402,6 +473,7 @@ struct Lesson {
                 }
                 if (!movedThroughGate && slipSide && sideNow != slipSide && elapsedSlide > .8) {
                     movedThroughGate = true;
+                    transitionMethod=inputs.method(now);
                     earlyFlip = gateTime < 0 && std::abs(worldX-crossoverX) > 2;
                     flipDelay = gateTime >= 0 ? now-gateTime : 0;
                     lateFlip = flipDelay > 1 || (gateTime >= 0 && std::abs(worldX-crossoverX) > 6);
@@ -445,10 +517,11 @@ struct Lesson {
                 whipAt = now;
         }
         if (!spun && rear > std::max(4.0,std::abs(vx)*.5) &&
-            (car._accelCmd > .55 || rear-previousRear > .5)) powerSurgeAt = now;
+            (car.priv.schoolThrottleMapped > .55 || rear-previousRear > .5)) powerSurgeAt = now;
         previousRear = rear;
         if (elapsedSlide > .3 && speed > 2.5 && slip > 1.35 && std::abs(car._yaw_rate) > .5) {
             if (!spun) {
+                inputs.capture(now);
                 droveTooHard = now-powerSurgeAt < .5;
                 liftedHard = now-liftAt < .5;
                 lateCatchOnSpin = now-lastLateCatch < .55;
@@ -457,9 +530,9 @@ struct Lesson {
             spun = true;
             queue(Wide);
         }
-        if (!spun && previousGas - car._accelCmd > .22) liftAt = now;
+        if (!spun && previousGas - car.priv.schoolThrottleMapped > .22) liftAt = now;
         lastYaw = car._yaw_rate;
-        previousGas = car._accelCmd;
+        previousGas = car.priv.schoolThrottleMapped;
 
         // A lap queues the cue. Keep observing the exit until the driver reviews it.
         if ((pending & Lap) && !exitFinished) {
@@ -475,8 +548,8 @@ struct Lesson {
             } else {
                 alignedTime = 0;
             }
-            if (!alignedExit && speed >= 2.0 && slip > 1.2) lostExit = true;
-            return;
+            if (!alignedExit && speed >= 2.0 && slip > 1.2) { lostExit = true; inputs.capture(now); }
+            if(alignedExit && activeSlide) {alignedExit=false; alignedTime=0;}
         }
 
         if (stopped) {
@@ -500,18 +573,29 @@ struct Lesson {
                              slip >= .16 && slip <= 1.2;
         gearTime = sliding && car._gear != ring ? gearTime + dt : 0;
         if (gearTime >= .6) queue(Gear);
+        if (orbit && speed>=2 && car._gear==ring && slip>=.09 && slip<.16 &&
+            std::abs(radius-targetRadius)<=targetRadius*.32 && (gap+=dt)<=.25) {
+            bearing=std::atan2(y,x);
+            return;
+        }
         if (!sliding || car._gear != ring) {
+            if(orbit && std::abs(angle)>.35) fadedAt=std::abs(angle);
+            gap=0;lapStart=-1;
             orbit = false;
             angle = wideTime = 0;
             return;
         }
+        if(gap>0 && orbit) { ++recovered; bearing=std::atan2(y,x); }
+        gap=0;
         wideTime = radius > targetRadius * 1.28 ? wideTime + dt : 0;
         if (wideTime >= .8) queue(Wide);
 
         const double next = std::atan2(y, x);
         const bool onRing = std::abs(radius - targetRadius) <= targetRadius * .32;
         if (onRing && orbit) angle += std::remainder(next - bearing, 2 * pi);
-        if (!onRing) angle = 0;
+        if (!onRing) {angle=0;lapStart=-1;}
+        if(onRing && lapStart<0) lapStart=now;
+        bestArc=std::max(bestArc,std::abs(angle));
         if (std::abs(angle) >= 2 * pi) {
             lapDirection = angle < 0 ? -1 : 1;
             if (exitFinished) {
@@ -519,8 +603,13 @@ struct Lesson {
                 alignedExit = lostExit = exitFinished = false;
             }
             queue(Lap);
-            orbit = false;
-            angle = 0;
+            const double duration=now-lapStart;
+            if(laps) lapDiff=std::abs(duration-lastLap);
+            else firstLap=duration;
+            lastLap=duration;lapStart=now;
+            ++laps;committed=true;
+            orbit=true;bearing=next;
+            angle=std::remainder(angle,2*pi);
             return;
         }
         orbit = onRing;
@@ -529,6 +618,7 @@ struct Lesson {
 
 };
 
+#ifndef SCHOOL_STATION_TEST
 static Lesson lesson;
 static schoolStation::Lesson station;
 static bool enabled = false, available = false;
@@ -625,9 +715,9 @@ static void init(void* screen)
     button = GfuiButtonCreate(screen, "Feedback ready", GFUI_FONT_SMALL_C, 458, 365, 145,
                               GFUI_ALIGN_HC, GFUI_MOUSE_UP, nullptr, toggle,
                               nullptr, nullptr, nullptr);
-    headings[0] = GfuiLabelCreate(screen,"Four parts of the drift",GFUI_FONT_MEDIUM_C,15,354,280,GFUI_ALIGN_HL,48);
+    headings[0] = GfuiLabelCreate(screen,"Coach review",GFUI_FONT_MEDIUM_C,15,354,280,GFUI_ALIGN_HL,48);
     headings[1] = GfuiLabelCreate(screen,"____________________",GFUI_FONT_SMALL_C,15,349,280,GFUI_ALIGN_HL,48);
-    headings[2] = GfuiLabelCreate(screen,"General driving feedback",GFUI_FONT_MEDIUM_C,15,189,300,GFUI_ALIGN_HL,48);
+    headings[2] = GfuiLabelCreate(screen,"Focus for the next run",GFUI_FONT_MEDIUM_C,15,189,300,GFUI_ALIGN_HL,48);
     headings[3] = GfuiLabelCreate(screen,"_______________________",GFUI_FONT_SMALL_C,15,184,300,GFUI_ALIGN_HL,48);
     for (const int id : headings) GfuiVisibilitySet(screen,id,GFUI_INVISIBLE);
     for (unsigned i=0; i<labels.size(); ++i) {
@@ -637,4 +727,5 @@ static void init(void* screen)
     }
     GfuiVisibilitySet(screen, button, GFUI_INVISIBLE);
 }
+#endif
 }

@@ -8,11 +8,13 @@ std::string verdict(int n, const std::string&) { return std::to_string(n); }
 }
 enum { FRNT_RGT, FRNT_LFT, REAR_RGT, REAR_LFT };
 struct tCarElt {
+    double _enginerpm=300,_enginerpmRedLine=700,_enginerpmMax=750;
     double _pos_X=0,_pos_Y=0,_speed_x=12,_speed_y=0,_yaw=0,_yaw_rate=0;
     double _ebrakeCmd=0,_brakeCmd=0,_clutchCmd=0,_accelCmd=0,_steerCmd=0;
     int _gear=2;
     struct { double x=4.3,y=1.8; } _dimension;
-    struct { double schoolClutchInput=0; struct { struct { double az=0; } relPos; } wheel[4]; } priv;
+    struct { double schoolClutchInput=0,schoolSteerInput=0,schoolThrottleMapped=0,schoolBrakeInput=0;
+    unsigned schoolClutchPresses=0,schoolHandbrakePresses=0; struct { struct { double az=0; } relPos; } wheel[4]; } priv;
     double _wheelSpinVel(int) const {return 40;}
     double _wheelRadius(int) const {return .3;}
     double _wheelFz(int) const {return 3000;}
@@ -20,7 +22,12 @@ struct tCarElt {
     double _wheelSlipNorm(int) const {return 0;}
     double _wheelSlipSide(int) const {return 0;}
 };
-#include <school_station_coach.h>
+namespace schoolDonut {
+struct Run {void reset(double){} void sample(double,const tCarElt&){}};
+void retain(std::string,int,bool,const Run&){}
+struct Session {void result(std::string,std::string){}} session;
+}
+#include <school_donut_lesson.h>
 using schoolStation::Lesson;
 void check(bool ok,const char* message) { if(!ok) throw std::runtime_error(message); }
 int grade(Lesson run) {
@@ -46,7 +53,54 @@ Lesson waves(bool reverse, int error) {
     }
     return run;
 }
+void circles(int gear,int sign,int dip,bool rolling) {
+    schoolDonut::Lesson a; tCarElt car; car._gear=gear;
+    double r=schoolDonut::Lesson::figureRadius(gear);
+    double t=0;
+    if(gear==1) {
+        car._pos_X=675; car._pos_Y=181; car._speed_y=4;
+        for(int i=0;i<5;++i) {a.sample(t,car); t+=.02;}
+        car._speed_y=0;
+        for(int i=0;i<45;++i){a.sample(t,car); t+=.02;}
+    }
+    for(int i=0;i<760;++i) {
+        double theta=sign*i*schoolDonut::pi/180;
+        car._pos_X=675+r*std::cos(theta); car._pos_Y=200+r*std::sin(theta);
+        car._speed_y=(i>=90 && i<90+dip)?1.55:4;
+        car._yaw=theta+sign*schoolDonut::pi/2-std::atan2(car._speed_y,car._speed_x);
+        car._steerCmd=i%2?1:-1;
+        a.sample(t,car); t+=.02;
+    }
+    check(a.ring==gear && a.lapDirection==sign,"ring or direction");
+    check(a.steerSteps==0,"assist attributed to student");
+    if(dip>12) check(a.laps==1 && a.recovered==0,"long dropout");
+    else check(a.laps==2 && a.recovered==(dip?1:0),"lap recovery");
+    car._speed_y=0;
+    if(!rolling) car._speed_x=0;
+    for(int i=0;i<22;++i){a.sample(t,car); t+=.02;}
+    a.finish();
+    check(a.report[8]=="10","exit parity");
+}
+void eights(int gear) {
+    schoolDonut::Lesson a;tCarElt car;car._gear=gear;
+    const double r=schoolDonut::Lesson::figureRadius(gear);
+    double t=0;
+    for(int side:{-1,1}) for(int i=0;i<=360;++i) {
+        double theta=(side<0?0:schoolDonut::pi)-side*i*schoolDonut::pi/180;
+        car._pos_X=835+side*r+r*std::cos(theta);car._pos_Y=200+r*std::sin(theta);
+        car._speed_y=side*4;
+        car._yaw=theta-side*schoolDonut::pi/2-std::atan2(car._speed_y,car._speed_x);
+        a.sample(t,car);t+=.02;
+    }
+    a.finish();
+    check(a.figureGear==gear && a.movedThroughGate && (a.pending&schoolDonut::Eight),"figure link");
+    check(a.report[3].find("Right loop")!=std::string::npos && a.report[8]=="10","figure report");
+}
 int main() try {
+    for(int g=1;g<=3;++g) {
+        for(int sign:{-1,1}) for(int dip:{0,6,18}) for(bool rolling:{false,true}) circles(g,sign,dip,rolling);
+        eights(g);
+    }
     for(bool reverse:{false,true}) {
         auto run=waves(reverse,0);
         check(run.complete && !run.slidePastFinish,"finish");
@@ -75,7 +129,8 @@ int main() try {
         for(double x=start;x<790;x+=1) step(x,88+side*r,4);
         for(int a=0;a<=180;++a) {
             double theta=a*3.141592653589793/180;
-            step(790+r*std::sin(theta),88+side*r*std::cos(theta),4);
+            double margin=schoolTraining::cornerHalfWidth[gear-1]-1.25;
+            step(790+(r-margin)*std::sin(theta),88+side*(r+margin)*std::cos(theta),4);
         }
         check(run.initiated && run.firstSlideAt<-.9,"lost early initiation");
         for(double x=789;x>start;x-=1) step(x,88-side*r,0);
@@ -83,11 +138,12 @@ int main() try {
         step(start-.1,88-side*r,0);
         check(run.complete && run.cleanExit && grade(run)==10,"corner finish");
         std::array<std::string,12> report;
+        run.apexError=3.2;check(grade(run)==9,"missed apex");
         run.offLineTime=.3;
         check(run.finish(report) && report[8]=="0/10 - Off course","corner off course");
         run.spin=true;
         check(run.finish(report) && report[8]=="0/10 - Spin","corner spin");
     }
-    std::cout<<"V33 Manji and Full Corner checks passed\n";
+    std::cout<<"V35 donut, figure eight, Manji and Full Corner checks passed\n";
     return 0;
 } catch(const std::exception& e) { std::cerr<<e.what()<<'\n'; return 1; }
