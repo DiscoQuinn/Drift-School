@@ -26,5 +26,6 @@ static void schoolCapturePhysics(tCar* car,double time){
         out<<','<<z.valid<<','<<z.dt<<','<<z.alpha<<','<<z.sx<<','<<z.sy<<','<<z.load<<','<<z.rawFt<<','<<z.rawFn<<','<<z.usedFt<<','<<z.usedFn<<','<<z.spin<<','<<car->wheel[i].spinVel<<','<<z.vx<<','<<z.vy<<','<<z.x<<','<<z.y;
     }
     for(unsigned i=0;i<8;++i)out<<','<<GfSchoolSteeringDetail(i);
+    schoolInputs::append(out,*car->carElt);
     GfSchoolTracePush(ticket,index,time,out.str().c_str());
 }

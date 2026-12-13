@@ -219,7 +219,7 @@ def generate(root):
     shutil.copy2(source/'tr-road1.png',dest/'road-asphalt.png')
     shutil.copy2(source/'README.txt',dest/'ASPHALT-SOURCE.txt')
     lines=['AC3Db','MATERIAL "asphalt" rgb 1 1 1 amb 0.7 0.7 0.7 emis 0 0 0 spec 0 0 0 shi 0 trans 0','MATERIAL "paint" rgb 0.9 0.9 0.75 amb 0.5 0.5 0.5 emis 0 0 0 spec 0 0 0 shi 0 trans 0','MATERIAL "yellow" rgb 1 0.78 0.02 amb 0.55 0.42 0.01 emis 0 0 0 spec 0 0 0 shi 0 trans 0','MATERIAL "cone orange" rgb 1 0.25 0.03 amb 0.55 0.14 0.01 emis 0 0 0 spec 0 0 0 shi 0 trans 0','MATERIAL "cone base" rgb 0.12 0.12 0.12 amb 0.1 0.1 0.1 emis 0 0 0 spec 0 0 0 shi 0 trans 0','OBJECT world','kids 5']
-    station_materials = [["corner-setup",".18 .31 .44"],["corner-initiation",".69 .37 .12"],["corner-control",".18 .39 .32"],["corner-exit",".36 .27 .46"],["guide-grip",".49 .73 .78"],["guide-flick",".77 .43 .62"],["solid-cone-blue",".10 .37 .95"],["campus-pavement",".35 .37 .38"],["outer-ground",".23 .30 .18"],["tree-trunk",".32 .21 .13"],["evergreen",".16 .30 .20"],["sign",".95 .95 .95"]]
+    station_materials = [["corner-setup",".18 .31 .44"],["corner-initiation",".69 .37 .12"],["corner-control",".18 .39 .32"],["corner-exit",".36 .27 .46"],["guide-grip",".49 .73 .78"],["guide-flick",".77 .43 .62"],["solid-cone-blue",".10 .37 .95"],["campus-pavement",".84 .86 .88"],["outer-ground",".23 .30 .18"],["tree-trunk",".32 .21 .13"],["evergreen",".16 .30 .20"],["sign",".95 .95 .95"]]
     materials = ('asphalt', 'paint', 'yellow-training-lines', 'orange-training-cones',
                  'dark-cone-bases') + tuple(name for name, _ in station_materials)
     lines = lines[:-2] + [
@@ -244,13 +244,14 @@ def generate(root):
         mapped = {point: i for i, point in enumerate(points)}
         total_indices += sum(3*(len(refs)-2) for refs in selected)
         lines += ['OBJECT poly', f'name "{name}"']
-        if mat == 0:
+        # Tile the actual campus disk and the painted corner surfaces.
+        if mat in (5,6,7,8,12):
             lines += ['texture "road-asphalt.png"']
         lines += [f'numvert {len(points)}'] + ['%.6f %.6f %.6f' % point for point in points]
         lines += [f'numsurf {len(selected)}']
         for refs in selected:
             lines += ['SURF 0x20', f'mat {mat}', f'refs {len(refs)}']
-            lines += [f'{mapped[coords[v]]} {vertices[v][0]/4:.6f} {-vertices[v][2]/4:.6f}'
+            lines += [f'{mapped[coords[v]]} {vertices[v][0]/5:.6f} {-vertices[v][2]/5:.6f}'
                       for v in refs]
         lines += ['kids 0']
     for key, x, y, width in signs:

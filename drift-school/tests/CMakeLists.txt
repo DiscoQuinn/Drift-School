@@ -52,3 +52,8 @@ add_executable(station_coach station_coach.cpp)
 target_include_directories(station_coach PRIVATE ../../overrides/src/interfaces ../../overrides/src/modules/userinterface/legacymenu/racescreens)
 target_compile_features(station_coach PRIVATE cxx_std_17)
 add_test(NAME station_coach COMMAND station_coach)
+
+add_executable(coach_inputs coach_inputs.cpp)
+target_include_directories(coach_inputs PRIVATE ../../overrides/src/interfaces ../../overrides/src/modules/userinterface/legacymenu/racescreens)
+target_compile_features(coach_inputs PRIVATE cxx_std_17)
+add_test(NAME coach_inputs COMMAND coach_inputs)

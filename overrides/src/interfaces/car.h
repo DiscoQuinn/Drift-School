@@ -487,6 +487,11 @@ typedef struct
     double schoolThrottleRawAxis, schoolThrottleCalibrated, schoolThrottleMapped;
     double schoolThrottleSensitivity, schoolThrottleGain;
     int schoolThrottleAxisValid;
+    /* Mapped driver intent before assists and automatic clutch. */
+    double schoolSteerInput, schoolBrakeInput, schoolClutchInput;
+    unsigned schoolClutchPresses, schoolClutchReleases;
+    unsigned schoolHandbrakePresses, schoolHandbrakeReleases;
+    int schoolHandbrakeDown;
 } tPrivCar;
 /* structure access */
 #define _fuelTotal      priv.fuel_consumption_total

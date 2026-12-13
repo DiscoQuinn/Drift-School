@@ -106,7 +106,7 @@ struct Lesson {
         const bool handbrake = car._ebrakeCmd != 0;
         if (handbrake) handbrakeAt = now;
         if (car._brakeCmd > .15) brakeAt = now;
-        if (car._clutchCmd > .5) clutchAt = now;
+        if (car.priv.schoolClutchInput > .5) clutchAt = now;
         if (hadSlide && handbrake && !previousHandbrake) ++handbrakeUses;
         previousHandbrake = handbrake;
         const double frontHeading = car._yaw + .5*(car.priv.wheel[FRNT_RGT].relPos.az +
@@ -342,6 +342,10 @@ struct Lesson {
                 std::min(7,arcs*5/9+int(complete)+int(cleanExit));
             out[8] = schoolScores::verdict(score,"corner-"+std::to_string(gear)+
                                           (direction < 0 ? "-left" : "-right"));
+            if (!score) out[8] = std::string("0/10 - ")+(spin ? "Spin" :
+                overRotated ? "Over-rotation" : offLineTime > .25 ? "Off course" :
+                cornerLostDrift ? "Drift lost before exit" : !initiated ? "No drift detected" :
+                "Too little of the corner drifted");
             return true;
         }
         out[0] = "Manji - second gear";
@@ -405,6 +409,10 @@ struct Lesson {
         const int score = zero ? 0 : pass ? 8+int(similar == 9)+int(timingPenalty <= .75 && linkedCones == 9) :
             std::min(7,int((similar+.75*regular)*6/15)+int(complete)+int(cleanExit));
         out[8] = schoolScores::verdict(score,"manji");
+        if (!score) out[8] = std::string("0/10 - ")+(spin ? "Spin" :
+            overRotated ? "Over-rotation" : offLineTime > .25 ? "Off course" :
+            coneHit ? "Cone contact" : lostLink ? "Drift link broken" :
+            !initiated ? "No drift detected" : "Too few linked waves");
         return true;
     }
 };

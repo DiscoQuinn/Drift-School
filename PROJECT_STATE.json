@@ -2,11 +2,10 @@
   "updated_on": "2026-12-12",
   "goal": "Free downloadable companion to Quinn's real-life drift courses",
   "current_step": {
-    "id": "07",
-    "title": "V33 coaching test",
+    "id": "08",
+    "title": "V34 coach inputs, zero reasons and asphalt",
     "status": "playtest_pending",
-    "last_result": "Branched from V32 Beginner Circle build 131. Scoring and telemetry changes only.",
-    "next_action": "Drive both Manji directions and all corner exits."
+    "next_action": "Check session CSVs, zero scores and skid pad surfaces in Windows."
   },
   "baseline": {
     "handling_version": "V24 continuous steering retained in V25",

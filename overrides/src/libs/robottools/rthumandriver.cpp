@@ -1302,6 +1302,7 @@ static void common_drive(const int index, tCarElt* car, tSituation *s)
     car->_steerCmd = keyboardSteer
         ? (keyLeft || keyRight ? extraSteer : (cmd[CMD_LEFTSTEER].type==GFCTRL_TYPE_KEYBOARD ? leftSteer : 0)+(cmd[CMD_RIGHTSTEER].type==GFCTRL_TYPE_KEYBOARD ? rightSteer : 0))
         : ((static_cast<unsigned>(GfSchoolSetting(32))&1u) ? padSteer : leftSteer+rightSteer);
+    car->priv.schoolSteerInput=car->_steerCmd;
     const bool virtualSteering = (GfSchoolAssistMask() & (1u<<11)) != 0;
     if (virtualSteering) {
         auto rawInput = [&](int which) -> double {
@@ -1340,6 +1341,7 @@ static void common_drive(const int index, tCarElt* car, tSituation *s)
             contact.toe=w.relPos.az-school::linkedWheel(schoolPreviousSteer*lock,i,steering.wheelbase,steering.track,lock,steering.ackermannGap);
         }
         steering.input=keyboardSteer ? ((keyLeft || keyRight) ? extraSteer : (cmd[CMD_LEFTSTEER].type==GFCTRL_TYPE_KEYBOARD ? rawInput(CMD_LEFTSTEER) : 0)-(cmd[CMD_RIGHTSTEER].type==GFCTRL_TYPE_KEYBOARD ? rawInput(CMD_RIGHTSTEER) : 0)) : ((static_cast<unsigned>(GfSchoolSetting(32))&1u) ? padSteer : rawInput(CMD_LEFTSTEER)-rawInput(CMD_RIGHTSTEER));
+        car->priv.schoolSteerInput=steering.input;
         steering.analog=!keyboardSteer && (cmd[CMD_LEFTSTEER].type==GFCTRL_TYPE_JOY_AXIS || std::fabs(padSteer)>0.02);
         steering.gain=GfSchoolSetting(0);steering.responseMs=GfSchoolSetting(1);
         steering.trimDegrees=GfSchoolSetting(2);
@@ -1645,6 +1647,12 @@ static void common_drive(const int index, tCarElt* car, tSituation *s)
     if (GfSchoolSetting(30)>0.5)
         car->_clutchCmd=1;
 
+    // Count mapped transitions at driver update rate, even between coach samples.
+    if ((car->priv.schoolClutchInput > .5) != (car->_clutchCmd > .5)) {
+        if (car->_clutchCmd > .5) ++car->priv.schoolClutchPresses;
+        else ++car->priv.schoolClutchReleases;
+    }
+    car->priv.schoolClutchInput=car->_clutchCmd;
     // if player's used the clutch manually then we dispense with autoClutch
     if (car->_clutchCmd != 0.0f)
         HCtx[idx]->autoClutch = false;
@@ -1746,6 +1754,12 @@ static void common_drive(const int index, tCarElt* car, tSituation *s)
     }
     if (GfSchoolSetting(25)>0.5)
         car->_brakeCmd=1;
+    if (car->priv.schoolHandbrakeDown != car->_ebrakeCmd) {
+        if (car->_ebrakeCmd) ++car->priv.schoolHandbrakePresses;
+        else ++car->priv.schoolHandbrakeReleases;
+    }
+    car->priv.schoolHandbrakeDown=car->_ebrakeCmd;
+    car->priv.schoolBrakeInput=car->_brakeCmd;
     car->priv.schoolThrottleMapped=car->_accelCmd;
 
 

@@ -1,4 +1,10 @@
-# Drift School V33 coaching test
+# Drift School V34 coaching test
+
+Extract separately. Launch bin/speed-dreams-2.exe. Toggle Coach on before starting and off to review. The score line gives the reason for a zero. Check the textured campus and painted Full Corner lanes.
+
+Every skid pad coaching session writes a separate coach-session-*.csv in the profile telemetry folder, including approaches and failures. Keep the latest file for review. Lines starting with # are metadata or results. Input columns record mapped driver requests. Compare clutch_input with clutch_cmd for automatic operation. Press and release totals count driver updates since car creation, using a 0.5 clutch threshold. Compare adjacent rows to locate taps. Sampling follows available race frames, with extra rows for button changes. Full physics recordings append the same input columns. Existing best-run archives are retained.
+
+## Previous V33 coaching test
 
 Compare with V32 Beginner Circle build 131. Keep the folders separate and double-click `bin/speed-dreams-2.exe`. Settings and medals still use the shared player profile.
 

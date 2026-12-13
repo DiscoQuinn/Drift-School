@@ -160,6 +160,10 @@ struct Lesson {
                 "Your radius held, but the drift angle varied. Hold the gas steady and make smaller steering changes." :
                 "You held a steady angle and radius. Repeat that pace and pedal pressure.";
         report[8] = schoolScores::verdict(grade,progressKey);
+        if (!grade) report[8] = std::string("0/10 - ")+(spun ? "Spin" :
+            lostExit ? "Control lost on exit" : driftWide >= .2 ? "Outside the marked ring" :
+            !correctGear ? "Wrong gear and too little drift" : "Insufficient drift time");
+        session.result(progressKey,report[8]);
     }
 
     static double figureRadius(int gear)
@@ -273,7 +277,7 @@ struct Lesson {
         const bool activeSlide = speed >= 2 && slip >= .16 && slip < 1.2;
         const double rear = (car._wheelSpinVel(REAR_RGT)*car._wheelRadius(REAR_RGT) +
                             car._wheelSpinVel(REAR_LFT)*car._wheelRadius(REAR_LFT)) * .5 - vx;
-        const double clutch = car._clutchCmd;
+        const double clutch = car.priv.schoolClutchInput;
         const double limitRpm = car._enginerpmRedLine > 0 ? car._enginerpmRedLine : car._enginerpmMax;
         const double rpmFraction = limitRpm > 0 ? car._enginerpm/limitRpm : 0;
         if (clutch > .45) {
@@ -540,12 +544,17 @@ static void toggle(void*)
 {
     if (!available) return;
     if (enabled) {
-        if (!station.finish(lesson.report)) lesson.finish();
+        if (station.finish(lesson.report)) session.result(lesson.report[0],lesson.report[8]);
+        else lesson.finish();
+        session.close();
+        if (session.failed) lesson.report[11]="Could not save the coach log. Check the telemetry folder.";
         enabled = false;
         if (!lesson.report[0].empty()) lesson.note = "review";
     } else {
         lesson = Lesson{};
         station = schoolStation::Lesson{};
+        session.close();
+        session.failed=false;
         enabled = true;
     }
 }
@@ -553,6 +562,7 @@ static void toggle(void*)
 static void sample(double time, const tCarElt& car)
 {
     if (enabled) {
+        session.sample(time, car);
         station.sample(time, car);
         if (station.kind == schoolStation::Lesson::Kind::None) lesson.sample(time, car);
     }
@@ -588,9 +598,10 @@ static void refresh(void* screen)
                 GfuiLabelSetText(screen, labels[i], formatted.c_str());
                 if (i == 8) {
                     static const float gold[] = {1.f,.83f,.30f,1.f};
+                    static const float failure[] = {1.f,.52f,.39f,1.f};
                     static const float neutral[] = {.93f,.96f,1.f,1.f};
                     GfuiLabelSetColor(screen, labels[i],
-                        lesson.report[i].find("GOLD") != std::string::npos ? gold : neutral);
+                        raw.find("0/10") == 0 ? failure : lesson.report[i].find("GOLD") != std::string::npos ? gold : neutral);
                 }
             }
             GfuiVisibilitySet(screen, labels[i], visible ? GFUI_VISIBLE : GFUI_INVISIBLE);
@@ -600,6 +611,7 @@ static void refresh(void* screen)
 
 static void init(void* screen)
 {
+    session.close();
     lesson = Lesson{};
     station = schoolStation::Lesson{};
     available = false;

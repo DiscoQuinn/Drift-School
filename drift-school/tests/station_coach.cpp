@@ -12,7 +12,7 @@ struct tCarElt {
     double _ebrakeCmd=0,_brakeCmd=0,_clutchCmd=0,_accelCmd=0,_steerCmd=0;
     int _gear=2;
     struct { double x=4.3,y=1.8; } _dimension;
-    struct { struct { struct { double az=0; } relPos; } wheel[4]; } priv;
+    struct { double schoolClutchInput=0; struct { struct { double az=0; } relPos; } wheel[4]; } priv;
     double _wheelSpinVel(int) const {return 40;}
     double _wheelRadius(int) const {return .3;}
     double _wheelFz(int) const {return 3000;}
@@ -52,7 +52,12 @@ int main() try {
         check(run.complete && !run.slidePastFinish,"finish");
         check(std::count(run.transitions.begin(),run.transitions.end(),true)==8,"switches");
         check(grade(run)==10,"perfect waves");
-        for(int err=1;err<=5;++err) check(grade(waves(reverse,err))==0,"failure grade");
+        const char* reasons[]={"","Drift link broken","Off course","Over-rotation","Spin","Cone contact"};
+        for(int err=1;err<=5;++err) {
+            auto bad=waves(reverse,err);
+            std::array<std::string,12> report;
+            check(bad.finish(report) && report[8]==std::string("0/10 - ")+reasons[err],"failure reason");
+        }
         run.transitions[0]=run.transitions[1]=run.transitions[2]=false;
         check(grade(run)>=8,"five switches");
         run.transitions[3]=false;
@@ -77,6 +82,11 @@ int main() try {
         check(!run.complete,"premature exit");
         step(start-.1,88-side*r,0);
         check(run.complete && run.cleanExit && grade(run)==10,"corner finish");
+        std::array<std::string,12> report;
+        run.offLineTime=.3;
+        check(run.finish(report) && report[8]=="0/10 - Off course","corner off course");
+        run.spin=true;
+        check(run.finish(report) && report[8]=="0/10 - Spin","corner spin");
     }
     std::cout<<"V33 Manji and Full Corner checks passed\n";
     return 0;
