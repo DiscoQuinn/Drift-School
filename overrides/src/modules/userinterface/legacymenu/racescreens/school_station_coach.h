@@ -193,8 +193,8 @@ struct Lesson {
             if (inArc) {
                 curveTime += dt;
                 const double margin=halfWidth-1.25;
-                const double normalized=std::hypot(u/(radius-margin),v/(radius+margin));
-                const double error=std::hypot(u,v)-std::hypot(u,v)/std::max(.001,normalized);
+                const double normalized=magnitude(u/(radius-margin),v/(radius+margin));
+                const double error=normalized>.001 ? magnitude(u,v)*(1.-1./normalized) : -radius;
                 lineError+=std::abs(error)*dt;lineTime+=dt;arcExitSpeed=speed;
                 if(std::abs(theta-pi*.5)<apexDelta) {apexDelta=std::abs(theta-pi*.5);apexError=error;}
                 const bool inside = std::abs(pathError) <= halfWidth;

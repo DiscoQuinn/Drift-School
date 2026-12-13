@@ -376,7 +376,7 @@ struct Lesson {
                 for(int g=1;g<=3;++g) {
                     const double rr=figureRadius(g);
                     donutError=std::min(donutError,std::abs(radius-rr));
-                    figureError=std::min(figureError,std::abs(std::hypot(std::abs(worldX-crossoverX)-rr,worldY-centerY)-rr));
+                    figureError=std::min(figureError,std::abs(schoolStation::Lesson::magnitude(std::abs(worldX-crossoverX)-rr,worldY-centerY)-rr));
                 }
                 figure=figureError<donutError;
             }
