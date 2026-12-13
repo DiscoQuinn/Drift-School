@@ -15,7 +15,7 @@ class SchoolLog {
     unsigned rows=0;
 public:
     std::string path,status="Ready";
-    double referenceX=800,referenceY=200,targetRadius=50;
+    double referenceX=675,referenceY=200,targetRadius=50;
     bool active() const {return file!=nullptr;}
     ~SchoolLog(){stop();}
     void stop(){if(file){bool ok=gzclose(file)==Z_OK;file=nullptr;status=ok?"Saved "+std::to_string(rows)+" samples":"ERROR closing log";}}

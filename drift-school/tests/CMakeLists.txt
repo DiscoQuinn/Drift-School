@@ -47,3 +47,8 @@ if(MSVC)
 else()
  target_compile_options(workshop_native PRIVATE -UNDEBUG)
 endif()
+
+add_executable(station_coach station_coach.cpp)
+target_include_directories(station_coach PRIVATE ../../overrides/src/interfaces ../../overrides/src/modules/userinterface/legacymenu/racescreens)
+target_compile_features(station_coach PRIVATE cxx_std_17)
+add_test(NAME station_coach COMMAND station_coach)

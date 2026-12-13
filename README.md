@@ -1,17 +1,10 @@
-# Drift School - start here
+# Drift School V33 coaching test
 
-**Goal:** a free Windows companion to Quinn's real-life drift courses.
+Compare with V32 Beginner Circle build 131. Keep the folders separate and double-click `bin/speed-dreams-2.exe`. Settings and medals still use the shared player profile.
 
-## YOU ARE HERE: Step 1 - confirm a repeatable driving baseline
+Try second-gear Manji in both directions. Check the eight switch counts, try a broken link, and check that the coach reports zero. Try an early Full Corner initiation and unwind at the physical third-gear exit. The recording centre for donuts is now (675, 200). Handling remains unchanged. Driving validation is pending.
 
-| Item | Current answer |
-| --- | --- |
-| Latest playable version | **V25 game + V25.1 replay viewer** |
-| Last meaningful handling improvement | **V24 continuous steering**, retained in V25 |
-| Current task | Restore the download, then confirm the improved handling is still recognizable |
-| Unresolved problem | Drifts can still feel knife-edged; remaining balance/snap cause is not established |
-| Next decision | Which reference setup feels controllable enough to investigate? |
-| School-ready? | **No.** Teaching suitability has not been established |
+## Historical baseline
 
 ## V32 playtest controls
 
@@ -57,7 +50,7 @@ Additional keyboard defaults: Left Shift clutch, Z downshift, X upshift, H horn 
 
 ## V28 ZEE controls and setup
 
-Test Settings > ZEE setup changes cold tire pressure independently (front/rear, 20-50 psi), steering lock (Stock / Stock+ / Pro), and yaw inertia while stopped. Alignment response is 0-60 ms in 5 ms steps. Default settings are 2750 kg�m�, gain 0.8, 20 ms, 40/120 deg/s, handbrake 0.4, 35 m yaw plot and fixed 80�C grip.
+Test Settings > ZEE setup changes cold tire pressure independently (front/rear, 20-50 psi), steering lock (Stock / Stock+ / Pro), and yaw inertia while stopped. Alignment response is 0-60 ms in 5 ms steps. Default settings are 2750 kg?m?, gain 0.8, 20 ms, 40/120 deg/s, handbrake 0.4, 35 m yaw plot and fixed 80?C grip.
 
 Keyboard and controller stay active. The existing controls screen sets primary bindings. Record / Logs > Driving keys sets alternate keyboard bindings (arrows, Space, E/Q by default). A standard mapped controller supplies fallback stick, triggers, A handbrake and D-pad right/left for shifts when no controller binding is assigned. R3 resets behind the player's car. The default controller event marker is now D-pad up. Tire-temperature behavior remains a separate investigation.
 
@@ -67,7 +60,7 @@ ZEE represents the 2003 Canadian Nissan 350Z Performance 6MT. The package calibr
 
 ## Z35 yaw inertia test
 
-The experimental **Test Settings > Yaw inertia** control opens while stopped. The scale spans 0-5000 kg�m�. Zero selects the configured original (1,137 kg�m� on the reference setup). **Test target (1700)** selects the first comparison value. The CSV `yaw_inertia_kgm2` field reports the inertia used for wheel-force yaw response. Compare the same skidpad entry and handbrake tap at both settings.
+The experimental **Test Settings > Yaw inertia** control opens while stopped. The scale spans 0-5000 kg?m?. Zero selects the configured original (1,137 kg?m? on the reference setup). **Test target (1700)** selects the first comparison value. The CSV `yaw_inertia_kgm2` field reports the inertia used for wheel-force yaw response. Compare the same skidpad entry and handbrake tap at both settings.
 
 ## Download and drive
 
