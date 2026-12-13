@@ -71,6 +71,7 @@ void circles(int gear,int sign,int dip,bool rolling) {
         car._steerCmd=i%2?1:-1;
         a.sample(t,car); t+=.02;
     }
+    check(!a.figure,"donut assigned to figure eight");
     check(a.ring==gear && a.lapDirection==sign,"ring or direction");
     check(a.steerSteps==0,"assist attributed to student");
     if(dip>12) check(a.laps==1 && a.recovered==0,"long dropout");
@@ -93,11 +94,13 @@ void eights(int gear) {
         a.sample(t,car);t+=.02;
     }
     a.finish();
+    std::cout<<"Figure "<<gear<<" identified "<<a.figureGear<<" flip "<<a.movedThroughGate<<" pending "<<a.pending<<" result "<<a.report[8]<<" "<<a.report[4]<<std::endl;
     check(a.figureGear==gear && a.movedThroughGate && (a.pending&schoolDonut::Eight),"figure link");
     check(a.report[3].find("Right loop")!=std::string::npos && a.report[8]=="10","figure report");
 }
 int main() try {
     for(int g=1;g<=3;++g) {
+        std::cout<<"Donut gear "<<g<<std::endl;
         for(int sign:{-1,1}) for(int dip:{0,6,18}) for(bool rolling:{false,true}) circles(g,sign,dip,rolling);
         eights(g);
     }

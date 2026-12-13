@@ -368,7 +368,18 @@ struct Lesson {
             time = now;
             stopped = false;
             running = true;
+            // The two broad capture regions overlap at the outer donut.
+            // Resolve the overlap using distance to actual painted paths.
             figure = inFigure;
+            if(inFigure && inDonut) {
+                double donutError=1e6,figureError=1e6;
+                for(int g=1;g<=3;++g) {
+                    const double rr=figureRadius(g);
+                    donutError=std::min(donutError,std::abs(radius-rr));
+                    figureError=std::min(figureError,std::abs(std::hypot(std::abs(worldX-crossoverX)-rr,worldY-centerY)-rr));
+                }
+                figure=figureError<donutError;
+            }
             ring = selectedRing;
             startGear = car._gear;
             entry = detected;
