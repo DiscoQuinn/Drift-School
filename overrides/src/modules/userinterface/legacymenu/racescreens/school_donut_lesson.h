@@ -40,6 +40,7 @@ struct Lesson {
     bool earlyCatch = false, caught = false;
     int lastDriftSide = 0, flips = 0;
     double previousRear = 0;
+    bool joinedMidSlide=false;
     double entryAngle=-1;
     double approachSpeed = 0, entrySpeed = 0, entryWide = 0, entryTight = 0;
     double settledSpeed = 0, settledTime = 0;
@@ -364,6 +365,7 @@ struct Lesson {
             const double rpm=recentPeak*limitRpm*9.5493, rise=lastKickRise;
             const double pull=now-handbrakeAt<.4 ? entryHandTime : 0;
             *this = Lesson{};
+            joinedMidSlide=dt==0;
             entrySpeed = carry>0?carry:speed;
             kickRpm=rpm;kickRise=rise;entryHandTime=pull;
             time = now;
@@ -535,6 +537,7 @@ struct Lesson {
         previousRear = rear;
         if (elapsedSlide > .3 && speed > 2.5 && slip > 1.35 && std::abs(car._yaw_rate) > .5) {
             if (!spun) {
+                inputs.spinWindow(now);
                 inputs.capture(now);
                 droveTooHard = now-powerSurgeAt < .5;
                 liftedHard = now-liftAt < .5;
@@ -651,8 +654,7 @@ static void toggle(void*)
     if (enabled) {
         if (station.finish(lesson.report)) session.result(lesson.report[0],lesson.report[8]);
         else lesson.finish();
-        session.close();
-        if (session.failed) lesson.report[11]="Could not save the coach log. Check the telemetry folder.";
+
         enabled = false;
         if (!lesson.report[0].empty()) {
             feedback=assess(lesson,station);
@@ -666,6 +668,13 @@ static void toggle(void*)
             feedback.exit="No drift to finish yet.";
             feedback.next="Try one deliberate start with Coach on.";
         }
+        if(session.file.is_open()) {
+            session.file<<"# instructor  "<<feedback.name<<" | "<<feedback.setup<<" | "<<feedback.start
+                <<" | "<<feedback.balance<<" | "<<feedback.exit<<" | "<<feedback.next<<std::endl;
+            if(!session.file)session.failed=true;
+        }
+        session.close();
+        if(session.failed)feedback.data[7]="Log save failed";
         lesson.note="review";
     } else {
         lesson = Lesson{};

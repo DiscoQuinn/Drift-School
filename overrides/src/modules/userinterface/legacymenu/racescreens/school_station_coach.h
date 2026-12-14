@@ -28,7 +28,7 @@ struct Lesson {
     double widths[2]={},peakGas=0,minGas=1,straightBefore=0;
     int sideCount[2]={},switches=0,periods=0,gasWaves=0,rescues=0,failCone=0;
     std::string technique;
-    bool coneHit = false;
+    bool coneHit = false,linkLift=false,linkBrake=false;
     std::array<double,9> amplitudes{};
     std::array<bool,8> transitions{};
     schoolFeedback::Handoff handoff;
@@ -175,6 +175,7 @@ struct Lesson {
         if (!spin && hadSlide && speed >= 2 && std::abs(slip) > 1.35 &&
             std::abs(car._yaw_rate) > .5) {
             spin = true;
+            inputs.spinWindow(now);
             inputs.capture(now);
             if (rear > 3 && car.priv.schoolThrottleMapped > .65)
                 spinHint = std::string("Rear wheel speed surged under throttle. ")+schoolFeedback::easeThrottle();
@@ -295,6 +296,10 @@ struct Lesson {
             if (std::abs(y-310) > 9) offLineTime += dt;
             straightTime = sliding ? 0 : straightTime+dt;
             if (cones > 0 && straightTime > .75) {
+                if(!lostLink) {
+                    linkLift=inputs.lastGas<.1;
+                    linkBrake=now-inputs.lastBrake<.45 || now-inputs.lastHand<.45;
+                }
                 lostLink = true;
                 if (!firstProblemCone) firstProblemCone = cones+1;
             }

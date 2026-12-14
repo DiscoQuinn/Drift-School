@@ -123,8 +123,22 @@ inline Debrief assess(const Lesson& d,const schoolStation::Lesson& s) {
             bool late=s.lateTransitions>s.earlyTransitions;
             b.balance=s.lostLink?"The rear hooked up between slides.":late?"You held the old slide too long.":s.earlyTransitions?"You changed sides before the midpoint.":
                 s.linkedCones>=7?"You kept a rhythm from side to side.":"The waves still need a steadier rhythm.";
-            b.next=s.lostLink?"Take less time off the gas between catches.":late?"Look across sooner and release the old angle.":
+            b.next=s.lostLink?(s.linkBrake?"Release the brake as you cross the middle.":s.linkLift?"Feed the gas back in as you change sides.":"Start the next arc as you pass the midpoint."):late?"Look across sooner and release the old angle.":
                 s.earlyTransitions?"Hold each arc closer to the midpoint.":!s.cleanExit?"Let the last wave unwind into a straight exit.":"Repeat that rhythm in the opposite direction.";
+        }
+    }
+    if(pad && d.joinedMidSlide){
+        b.setup="I joined after the slide had started.";
+        b.start="Turn Coach on before the break next time.";
+        b.data[0]="Entry  --";b.data[1]="Line offset  --";
+    }
+    if(pad?d.spun:s.spin){
+        if(in.atLock){
+            b.balance="You ran out of steering as angle built.";
+            b.next=in.powerAtLock?"Ease the gas before you reach full lock.":"Start with less angle to keep steering in reserve.";
+        }else if(in.delayed){
+            b.balance="The wheel stayed centred as angle built.";
+            b.next="Begin the catch as soon as the rear steps out.";
         }
     }
     return b;

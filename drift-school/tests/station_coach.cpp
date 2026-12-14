@@ -99,6 +99,18 @@ void eights(int gear) {
     check(a.report[3].find("Right loop")!=std::string::npos && a.report[8]=="10","figure report");
 }
 int main() try {
+    for(int hz:{30,60,120,240}) for(int side:{-1,1}) for(bool caught:{false,true}) {
+        schoolReview::Inputs history;
+        tCarElt car;
+        for(int frame=0;frame<=hz;frame++){
+            double t=double(frame)/hz;
+            car.priv.schoolSteerInput=(caught || t>.54)?side:0;
+            car.priv.schoolThrottleMapped=caught && t<.32?1:0;
+            history.sample(t,1./hz,car,side*(.23+1.14*t),10,true);
+        }
+        history.spinWindow(1.);
+        check(history.atLock==caught && history.powerAtLock==caught && history.delayed!=caught,"countersteer history");
+    }
     {
         schoolDonut::Lesson d;
         Lesson s;

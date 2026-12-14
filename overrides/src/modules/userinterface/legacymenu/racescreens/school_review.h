@@ -13,8 +13,8 @@ inline std::string tenths(double v) {
 }
 // Summarize a half-second of driver intent independently of the assisted rack.
 struct Inputs {
-    struct Point { double t,slip,gas,steer,speed; };
-    std::array<Point,128> history{};
+    struct Point { double t,slip,gas,steer,speed,side; };
+    std::array<Point,512> history{};
     int next=0,count=0,clutches=0,pulls=0;
     double first=-1,lastGas=0,lastSteer=0,lastClutch=-10,lastHand=-10;
     double lastBrake=-10,lastLift=-10,lastPress=-10,held=0,braking=0;
@@ -36,16 +36,41 @@ struct Inputs {
         if(c._ebrakeCmd) held+=dt;
         if(lastGas-gas>.18) lastLift=t;
         cp=p.schoolClutchPresses;hp=p.schoolHandbrakePresses;
-        history[next]={t,std::abs(slip),gas,steer,speed};
-        next=(next+1)%128;count=std::min(count+1,128);
+        history[next]={t,std::abs(slip),gas,steer,speed,slip};
+        next=(next+1)%512;count=std::min(count+1,512);
         lastGas=gas;lastSteer=steer;
+    }
+    // Compare the requested countersteer during the build-up with the final catch.
+    // Weight by elapsed time, not frame count. Never infer steering from a spin alone.
+    bool atLock=false,delayed=false,powerAtLock=false,spinSeen=false;
+    void spinWindow(double t) {
+        if(spinSeen || count<2)return;
+        spinSeen=true;
+        const Point end=history[(next+511)%512];
+        double later=t,lock=0,open=0,powered=0,catchTime=0;
+        for(int i=2;i<=count;i++){
+            const Point& p=history[(next+512-i)%512];
+            const double age=t-p.t,dt=later-p.t;
+            if(age>1.05 || dt>.10 || p.side*end.side<=0 || p.speed<2)break;
+            later=p.t;
+            if(dt<=0 || p.slip<.22 || p.slip>end.slip-.06)continue;
+            const double counter=p.side>0?p.steer:-p.steer;
+            if(age>.42 && p.slip<.95) {
+                if(counter>.88){lock+=dt;if(p.gas>.65)powered+=dt;}
+                if(std::abs(counter)<.16)open+=dt;
+            }
+            if(age<=.42 && counter>.6)catchTime+=dt;
+        }
+        atLock=lock>.19;
+        powerAtLock=powered>.11;
+        delayed=!atLock && open>.18 && catchTime>.09;
     }
     void capture(double t) {
         if(!event.empty() || !count) return;
-        auto end=history[(next+127)%128],begin=end;
+        auto end=history[(next+511)%512],begin=end;
         double avg=0;int n=0;
         for(int i=1;i<=count;++i) {
-            auto p=history[(next+128-i)%128]; if(t-p.t>.51) break;
+            auto p=history[(next+512-i)%512]; if(t-p.t>.51) break;
             begin=p;avg+=p.gas;++n;
         }
         if(n && t-begin.t>.05)
