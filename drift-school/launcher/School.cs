@@ -367,9 +367,17 @@ class School:Form {
             if(args.Length==1&&args[0]=="--self-test"){
                 cfg=Path.Combine(Path.GetTempPath(),"speedhero-"+Guid.NewGuid());
                 using(var form=new School()){
+                    foreach(string file in new[]{"screen.xml","graph.xml","sound.xml"}){
+                        var options=LoadDoc(file);SaveDoc(file,options);
+                        if(LoadDoc(file).Root.Name!="params")throw new InvalidDataException(file);
+                    }
                     form.Options(false);form.Options(true);form.ControlsPage();
                     for(int i=0;i<7;i++)form.Intro(i);
-                    form.Read(1,-1);form.Home();
+                    for(int i=1;i<=23;i++){
+                        if(!File.Exists(form.spread(i)))throw new FileNotFoundException(form.spread(i));
+                        form.Read(i,-1);
+                    }
+                    form.Home();
                     var d=LoadDoc("school-controls.xml");Set(d,"driving keys","Throttle",82);SaveDoc("school-controls.xml",d);
                     if(Get(LoadDoc("school-controls.xml"),"driving keys","Throttle","")!="82")return 2;
                 }

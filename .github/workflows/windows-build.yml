@@ -200,11 +200,13 @@ jobs:
           Copy-Item workshop-dist/Drift-School-Workshop.exe package/bin/Drift-School-Workshop.exe
       - name: Build and check the student launcher
         run: |
-          & "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /target:winexe /platform:x64 /out:package/Drift-School.exe drift-school/launcher/School.cs
+          & "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /target:winexe /platform:x64 "/out:$pwd\package\Drift-School.exe" "$pwd\drift-school\launcher\School.cs"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          if (Test-Path 'drift-school/launcher/Handbook') { Copy-Item 'drift-school/launcher/Handbook' package/Handbook -Recurse }
+          Copy-Item 'drift-school/launcher/Handbook' package/Handbook -Recurse
+          if ((Get-ChildItem package/Handbook -Filter 'book-*.jpg').Count -ne 23) { throw 'Incomplete handbook' }
           $test = Start-Process -FilePath "$pwd/package/Drift-School.exe" -ArgumentList '--self-test' -PassThru -Wait
           if ($test.ExitCode -ne 0) { Get-Content package/launcher-error.txt; throw 'Launcher check failed' }
+          Write-Host 'Launcher verified 23 handbook spreads, intro, graphics, sound and controls.'
       - name: Publish Windows test download
         env:
           GH_TOKEN: ${{ github.token }}
