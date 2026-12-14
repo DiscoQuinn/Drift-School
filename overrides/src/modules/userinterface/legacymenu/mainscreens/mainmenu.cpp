@@ -269,11 +269,11 @@ void* MainMenuInit(bool) {
     MenuHandle=GfuiScreenCreate(bg,nullptr,SchoolMainMenuNavigation);
     GfuiScreenAddBgImg(MenuHandle, "data/img/splash-main.jpg");
     RmRaceSelectMenuHandle=MenuHandle;
-    label(MenuHandle,"DRIFT SCHOOL",40,420,GFUI_FONT_BIG_C);
-    label(MenuHandle,"Car",40,350);
+    label(MenuHandle,"LEARNING TO DRIFT",40,420,GFUI_FONT_BIG_C);
+    label(MenuHandle,"01   Pick car",40,350);
     int cars=GfuiComboboxCreate(MenuHandle,GFUI_FONT_LARGE_C,40,305,560,24,24,"",80,text,text,nullptr,nullptr,nullptr,nullptr,nullptr);
     GfuiComboboxAddText(MenuHandle,cars,"ZEE - rear-wheel drive");
-    label(MenuHandle,"Lesson",40,250);
+    label(MenuHandle,"02   Pick course",40,250);
     lessonCombo=GfuiComboboxCreate(MenuHandle,GFUI_FONT_LARGE_C,40,205,560,24,24,"",90,text,text,nullptr,nullptr,nullptr,nullptr,nullptr);
     // Only these two venues are available in this build, including with older profiles.
     for(const auto& venue : {SchoolLesson{"school-skidpad","Skid Pad","school-skidpad","","free-practice"},
@@ -289,22 +289,21 @@ void* MainMenuInit(bool) {
         static char left[] = "corner-left", right[] = "corner-right";
         button(MenuHandle,"Donut",40,162,102,donut,drive);
         button(MenuHandle,"Figure 8",154,162,102,eight,drive);
-        button(MenuHandle,"Manji",268,162,102,manji,drive);
-        button(MenuHandle,"Corner L",382,162,102,left,drive);
-        button(MenuHandle,"Corner R",496,162,104,right,drive);
+        button(MenuHandle,"Corner L",268,162,102,left,drive);
+        button(MenuHandle,"Corner R",382,162,102,right,drive);
+        button(MenuHandle,"Manji",496,162,104,manji,drive);
     }
     button(MenuHandle,"DRIVE",40,115,260,nullptr,drive);
-    button(MenuHandle,"Settings",340,115,260,nullptr,settings);
+    button(MenuHandle,"Quick settings",340,115,260,nullptr,settings);
     button(MenuHandle,"Skills Tree",40,25,180,nullptr,openSkills);
     button(MenuHandle,"Playtest Guide",238,25,210,nullptr,openWelcome);
     button(MenuHandle,"Quit",480,25,120,nullptr,quit);
-    statusLabel=GfuiLabelCreate(MenuHandle,"Choose a lesson and drive.",GFUI_FONT_MEDIUM_C,40,70,560,GFUI_ALIGN_HL,160,text);
+    statusLabel=GfuiLabelCreate(MenuHandle,"Setup     /     Initiation     /     Control     /     Exit",GFUI_FONT_MEDIUM_C,40,70,560,GFUI_ALIGN_HL,160,text);
     GfuiMenuDefaultKeysAdd(MenuHandle);
     GfuiAddKey(MenuHandle,GFUIK_ESCAPE,"Quit",nullptr,quit,nullptr);
     return MenuHandle;
 }
 int MainMenuRun() {
-    if(!welcomeSeen && !hideWelcome())openWelcome(nullptr);
-    else GfuiScreenActivate(MenuHandle);
+    GfuiScreenActivate(MenuHandle);
     return 0;
 }

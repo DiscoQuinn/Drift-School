@@ -391,7 +391,6 @@ static void create(){
     button(Tools,"Use skidpad centre",330,237,265,onLog,reinterpret_cast<void*>(3),"Use the built-in skidpad centre while stopped.");
     button(Tools,"Centre at parked car",30,199,265,onLog,reinterpret_cast<void*>(4),"Use the parked car as the recording reference point.");
     button(Tools,"Cycle target radius",330,199,265,onLog,reinterpret_cast<void*>(5),"Change the reference circle radius used in recordings.");
-    button(Tools,"Car Workshop",30,151,265,schoolOpenWorkshop,nullptr,"Open the standalone car and profile editor.");
     button(Tools,"Profile folder",330,151,265,schoolOpenWorkshopFolder,nullptr,"Open your local settings and car profiles.");
     button(Tools,"Diagnostics",30,113,265,tab,asData(Diagnostics),"Open the controlled tire test.");
     button(Diagnostics,"Run tire rig and save CSV",30,330,325,rig,nullptr,"Run the controlled single-tire test in a driving session.");

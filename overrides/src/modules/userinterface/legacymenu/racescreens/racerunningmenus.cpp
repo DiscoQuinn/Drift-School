@@ -54,6 +54,7 @@ static bool schoolPanelOpen=false;
 #include "school_log_panel.h"
 #include "school_drift_feedback.h"
 #include "school_donut_lesson.h"
+#include "school_student.h"
 static bool schoolCoachRecordToggle()
 {
     const auto* data = LmRaceEngine().outData();
@@ -426,7 +427,9 @@ rmRedisplay()
         schoolDrawMotionPanel(player);
         if(player)schoolDrift::draw();
     }
-	// Really do the display work.
+	if((bUpdateGraphics || rmbMenuChanged) && !schoolPanelOpen)
+        if(const auto* driver=schoolLogPlayer())schoolStudent::draw(*driver);
+    // Really do the display work.
 	if (bUpdateGraphics || rmbMenuChanged)
 		GfuiSwapBuffers();
 
@@ -854,6 +857,7 @@ RmScreenInit()
     rmScreenHandle = GfuiScreenCreate(black, 0, rmScreenActivate, 0, [](void*){schoolHornHeld=false;}, 0);
     schoolActionsInit();
     schoolDonut::init(rmScreenHandle);
+    schoolStudent::load();
     schoolHelpId = GfuiLabelCreate(rmScreenHandle, "F1 - Controls & Help", GFUI_FONT_MEDIUM_C, 12, 450, 360, GFUI_ALIGN_HL, 80);
     GfuiVisibilitySet(rmScreenHandle, schoolHelpId, GFUI_INVISIBLE);
     schoolPanelOpen=false;

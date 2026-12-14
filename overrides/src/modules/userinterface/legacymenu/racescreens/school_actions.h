@@ -168,7 +168,7 @@ static void schoolActionsInit(){
         const int key=static_cast<int>(GfParmGetNum(config,"driving keys",schoolDrivingNames[i],nullptr,schoolDrivingKeys[i]));
         if(key>0 && key<SDL_NUM_SCANCODES){
             const bool oldDefault=(i==5 && key==SDL_SCANCODE_E)||(i==6 && key==SDL_SCANCODE_Q);
-            if(!oldDefault)schoolDrivingKeys[i]=key;
+            if(!oldDefault || GfParmGetNum(config,"driving keys","custom",nullptr,0)>0)schoolDrivingKeys[i]=key;
         }
     }
     auto& marker=schoolActions[2];

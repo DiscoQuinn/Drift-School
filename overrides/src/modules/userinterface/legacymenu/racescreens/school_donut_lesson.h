@@ -40,6 +40,7 @@ struct Lesson {
     bool earlyCatch = false, caught = false;
     int lastDriftSide = 0, flips = 0;
     double previousRear = 0;
+    double entryAngle=-1;
     double approachSpeed = 0, entrySpeed = 0, entryWide = 0, entryTight = 0;
     double settledSpeed = 0, settledTime = 0;
     double clutchPeak = 0, releasedPeak = 0, clutchReleaseAt = -10;
@@ -331,7 +332,7 @@ struct Lesson {
         }
         if (!running && car._ebrakeCmd) {if(now-handbrakeAt>.4) entryHandTime=0;handbrakeAt=now;entryHandTime+=dt;}
         if (running && !figure && !committed && !spun && !activeSlide && now-lastActive>.65 && elapsedSlide<.65) {
-            running=false;pending=seen=0;
+            finish();pending=seen=0;
         }
         if (!running && car.priv.schoolBrakeInput > .15) footbrakeAt = now;
         if (!running) {
@@ -363,7 +364,7 @@ struct Lesson {
             const double rpm=recentPeak*limitRpm*9.5493, rise=lastKickRise;
             const double pull=now-handbrakeAt<.4 ? entryHandTime : 0;
             *this = Lesson{};
-            entrySpeed = carry;
+            entrySpeed = carry>0?carry:speed;
             kickRpm=rpm;kickRise=rise;entryHandTime=pull;
             time = now;
             stopped = false;
@@ -439,6 +440,8 @@ struct Lesson {
             const double radial = rx*worldVx+ry*worldVy;
             const double turn = rx*worldVy-ry*worldVx;
             const double ratio = measuredRadius * speed;
+            if(entryAngle<0 && ratio>1 && elapsedSlide<.65)
+                entryAngle=std::atan2(std::abs(radial),std::abs(turn))*180/pi;
             const double target = figure ? lobeRadius : 12.5 * (ring == 3 ? 4 : ring);
             if(figure && std::abs(worldX-crossoverX)>3) {
                 int k=worldX<crossoverX?0:1;
@@ -629,15 +632,16 @@ struct Lesson {
 
 };
 
+}
+#include "school_instructor.h"
+namespace schoolDonut {
 #ifndef SCHOOL_STATION_TEST
 static Lesson lesson;
 static schoolStation::Lesson station;
 static bool enabled = false, available = false;
 static int toggleButton = -1;
 static int button = -1;
-static std::array<int, 12> labels;
-static std::array<int, 4> headings;
-static const char* shownNote = nullptr;
+static Debrief feedback;
 static bool shownCue = false;
 
 
@@ -650,7 +654,19 @@ static void toggle(void*)
         session.close();
         if (session.failed) lesson.report[11]="Could not save the coach log. Check the telemetry folder.";
         enabled = false;
-        if (!lesson.report[0].empty()) lesson.note = "review";
+        if (!lesson.report[0].empty()) {
+            feedback=assess(lesson,station);
+            if(session.failed) feedback.data[7]="Log save failed";
+        } else {
+            feedback=Debrief{};
+            feedback.name="Practice";feedback.score="Unscored - no slide recorded";
+            feedback.setup="Start beside the cone or enter a marked lane.";
+            feedback.start="I could not see a clear traction break.";
+            feedback.balance="No sustained slide to review yet.";
+            feedback.exit="No drift to finish yet.";
+            feedback.next="Try one deliberate start with Coach on.";
+        }
+        lesson.note="review";
     } else {
         lesson = Lesson{};
         station = schoolStation::Lesson{};
@@ -683,33 +699,7 @@ static void refresh(void* screen)
         shownCue = cue;
         GfuiVisibilitySet(screen, button, cue ? GFUI_VISIBLE : GFUI_INVISIBLE);
     }
-    if (shownNote != lesson.note) {
-        shownNote = lesson.note;
-        for (const int id : headings)
-            GfuiVisibilitySet(screen,id,shownNote?GFUI_VISIBLE:GFUI_INVISIBLE);
-        for (unsigned i=0; i<labels.size(); ++i) {
-            const bool visible = shownNote && !lesson.report[i].empty();
-            if (visible) {
-                const std::string& raw = lesson.report[i];
-                const bool phase = raw.compare(0,6,"Setup:") == 0 ||
-                    raw.compare(0,11,"Initiation:") == 0 || raw.compare(0,8,"Control:") == 0 ||
-                    raw.compare(0,4,"Exit") == 0;
-                const std::string formatted = phase || i >= 9 ? "- "+raw :
-                    i > 0 && i < 8 ? "    "+raw : raw;
-                GfuiLabelSetText(screen, labels[i], formatted.c_str());
-                if (i == 8) {
-                    static const float gold[] = {1.f,.83f,.30f,1.f};
-                    static const float failure[] = {1.f,.52f,.39f,1.f};
-                    static const float neutral[] = {.93f,.96f,1.f,1.f};
-                    GfuiLabelSetColor(screen, labels[i],
-                        raw.find("0/10") == 0 ? failure : lesson.report[i].find("GOLD") != std::string::npos ? gold : neutral);
-                }
-            }
-            GfuiVisibilitySet(screen, labels[i], visible ? GFUI_VISIBLE : GFUI_INVISIBLE);
-        }
-    }
 }
-
 static void init(void* screen)
 {
     session.close();
@@ -722,20 +712,9 @@ static void init(void* screen)
                                     nullptr, toggle, nullptr, nullptr, nullptr);
     GfuiVisibilitySet(screen, toggleButton, GFUI_INVISIBLE);
     shownCue = false;
-    shownNote = nullptr;
     button = GfuiButtonCreate(screen, "Feedback ready", GFUI_FONT_SMALL_C, 458, 365, 145,
                               GFUI_ALIGN_HC, GFUI_MOUSE_UP, nullptr, toggle,
                               nullptr, nullptr, nullptr);
-    headings[0] = GfuiLabelCreate(screen,"Coach review",GFUI_FONT_MEDIUM_C,15,354,280,GFUI_ALIGN_HL,48);
-    headings[1] = GfuiLabelCreate(screen,"____________________",GFUI_FONT_SMALL_C,15,349,280,GFUI_ALIGN_HL,48);
-    headings[2] = GfuiLabelCreate(screen,"Focus for the next run",GFUI_FONT_MEDIUM_C,15,189,300,GFUI_ALIGN_HL,48);
-    headings[3] = GfuiLabelCreate(screen,"_______________________",GFUI_FONT_SMALL_C,15,184,300,GFUI_ALIGN_HL,48);
-    for (const int id : headings) GfuiVisibilitySet(screen,id,GFUI_INVISIBLE);
-    for (unsigned i=0; i<labels.size(); ++i) {
-        const int y = i < 9 ? 331-15*int(i) : 166-16*int(i-9);
-        labels[i] = GfuiLabelCreate(screen, "", GFUI_FONT_SMALL_C, 15, y, 605, GFUI_ALIGN_HL, 128);
-        GfuiVisibilitySet(screen, labels[i], GFUI_INVISIBLE);
-    }
     GfuiVisibilitySet(screen, button, GFUI_INVISIBLE);
 }
 #endif

@@ -99,6 +99,21 @@ void eights(int gear) {
     check(a.report[3].find("Right loop")!=std::string::npos && a.report[8]=="10","figure report");
 }
 int main() try {
+    {
+        schoolDonut::Lesson d;
+        Lesson s;
+        d.spun=true;d.lateCatchOnSpin=true;d.entry="Clutch kick from mid revs.";
+        auto b=assess(d,s);
+        check(b.start.find("Accel")!=std::string::npos && b.balance.find("countersteer")!=std::string::npos,"late catch");
+        d.lateCatchOnSpin=false;d.droveTooHard=true;
+        check(assess(d,s).next!=b.next,"spin feedback must depend on evidence");
+        d.spun=false;d.figure=true;d.figureGear=1;d.elapsedSlide=4;d.earlyFlip=true;
+        check(assess(d,s).exit.find("before")!=std::string::npos,"early link");
+        s.kind=Lesson::Kind::Corner;s.initiated=true;s.cornerLostDrift=true;
+        check(assess(d,s).balance.find("gripped")!=std::string::npos,"corner coaching");
+        s.kind=Lesson::Kind::Manji;s.lostLink=true;
+        check(assess(d,s).exit.find("straightened")!=std::string::npos,"wave coaching");
+    }
     for(int g=1;g<=3;++g) {
         std::cout<<"Donut gear "<<g<<std::endl;
         for(int sign:{-1,1}) for(int dip:{0,6,18}) for(bool rolling:{false,true}) circles(g,sign,dip,rolling);

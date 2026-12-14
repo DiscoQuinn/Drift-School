@@ -40,7 +40,7 @@ struct Lesson {
     bool initiated = false;
     double firstSlideAt = -1, curveTime = 0, slideTime = 0;
     double offLineTime = 0, wrongGearTime = 0, straightTime = 0;
-    double approachSpeed = 0;
+    double approachSpeed = 0, entryAngle=-1,entryPace=0,paceChange=0,gatePace=-1;
     double handbrakeAt = -10, brakeAt = -10, clutchAt = -10, previousSpeed = 0;
     double previousYawRate = 0, centerCrossAt = -10, amplitudeMin = 99, amplitudeMax = 0;
     double guideError = 0, guideTime = 0;
@@ -111,6 +111,11 @@ struct Lesson {
         const double slip = std::atan2(car._speed_y,car._speed_x);
         const bool sliding = speed >= 2 && std::abs(slip) >= .16 && std::abs(slip) <= 1.2;
         const bool hadSlide = initiated;
+        if(gatePace<0)gatePace=speed;
+        if(!hadSlide) {
+            entryPace=speed;paceChange=speed-gatePace;
+            entryAngle=std::abs(std::remainder(car._yaw+slip-(manjiDirection<0?pi:0.),2*pi))*180/pi;
+        }
         inputs.sample(now,dt,car,slip,speed,hadSlide);
         const bool handbrake = car._ebrakeCmd != 0;
         if (handbrake) handbrakeAt = now;

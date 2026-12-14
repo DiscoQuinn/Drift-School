@@ -1,3 +1,12 @@
+# Drift School V36 • Learning to Drift
+
+Extract in a new folder. Start Drift-School.exe for the launcher or bin/speed-dreams-2.exe for direct play. The shared player profile retains V35 scores and logs. Run the launcher with the game closed. Graphics, audio and input changes save on request and create .v36-backup files for existing settings. Intro and pedal toggles save immediately.
+
+- Select the keyboard or an attached SDL controller/wheel. Click an action and press a key or button. For steering, throttle and brake start at rest, move fully in the requested direction and release. Calibrate both steering directions. Raw button numbers are shared. Use the existing in-game calibration for an analog clutch. Controller camera reset stays on R3.
+- Use the offline lesson guide or open your handbook. If no image pack is installed, select a local PDF once. A private handbook pack may be placed under Handbook/book-01.jpg through book-23.jpg next to the launcher or in the local config folder.
+- Toggle Coach on before the attempt, off to review. The left column describes the four phases and one change to try. Run data is on the right. Line offset is the travel direction relative to the painted tangent on the pad, or lane heading at the start of the slide. Technique and causes are estimates. Grade rules, car handling and telemetry schema are unchanged.
+- Test a spin under power versus a late catch. Try an early crossover, a corner that straightens, and a broken Manji link. Check the explanation against your replay. Kidney Bean remains the handbook track exercise.
+
 # Drift School V35 coaching playtest
 
 Extract separately and start bin/speed-dreams-2.exe. Enable Coach before approaching a station. Toggle it off to review. Read the next goal below the score. V34 badges are shared. V35 history starts fresh under telemetry/v35-*.txt in the local player profile. No drives are uploaded.
