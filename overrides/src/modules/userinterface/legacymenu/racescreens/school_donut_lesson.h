@@ -459,12 +459,12 @@ struct Lesson {
             const double radial = rx*worldVx+ry*worldVy;
             const double turn = rx*worldVy-ry*worldVx;
             const double ratio = measuredRadius * speed;
+            const double target = figure ? lobeRadius : 12.5 * (ring == 3 ? 4 : ring);
             if(entryAngle<0 && ratio>1 && elapsedSlide<.65){
                 entryAngle=std::atan2(std::abs(radial),std::abs(turn))*180/pi;
                 entryOffset=(measuredRadius-target)/target;
                 initialTurn=radial/ratio;initialMeasured=true;
             }
-            const double target = figure ? lobeRadius : 12.5 * (ring == 3 ? 4 : ring);
             if(figure && std::abs(worldX-crossoverX)>3) {
                 int k=worldX<crossoverX?0:1;
                 sideError[k]+=dt*std::abs(measuredRadius-target);
