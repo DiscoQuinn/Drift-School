@@ -38,7 +38,55 @@ class School:Form {
         var c=new CheckBox{Text=text,Bounds=new Rectangle(565,y,407,34),Font=face(17),Checked=Flag(file),BackColor=Color.Transparent};
         c.CheckedChanged+=(s,e)=>Try(()=>Write(file,c.Checked?"1":"0"));area.Controls.Add(c);
     }
+    class LayoutItem {
+        public Control control;
+        public Rectangle bounds;
+        public float size;
+        public FontStyle style;
+    }
+    readonly List<LayoutItem> layout=new List<LayoutItem>();
+    float zoom=1;
+    void Snapshot(Control parent){
+        foreach(Control c in parent.Controls){
+            if(parent is TabControl){Snapshot(c);continue;}
+            layout.Add(new LayoutItem{control=c,bounds=c.Bounds,size=c.Font.SizeInPoints*96f/72f,style=c.Font.Style});
+            if(c is TabControl || c is TabPage)Snapshot(c);
+        }
+    }
+    void FinishPage(){
+        layout.Clear();Snapshot(area);Fit();
+    }
+    void Fit(){
+        if(ClientSize.Width<200||ClientSize.Height<200)return;
+        zoom=Math.Min(ClientSize.Width/1020f,ClientSize.Height/670f);
+        int w=(int)(1020*zoom),h=(int)(670*zoom);
+        area.SuspendLayout();
+        area.Bounds=new Rectangle((ClientSize.Width-w)/2,(ClientSize.Height-h)/2,w,h);
+        foreach(var it in layout){
+            var c=it.control;if(c.IsDisposed)continue;
+            var r=it.bounds;
+            var old=c.Font;float px=Math.Max(8,it.size*zoom);
+            if(Math.Abs(old.SizeInPoints*96/72f-px)>.2f)c.Font=face(px,it.style);
+            c.Bounds=new Rectangle((int)(r.X*zoom),(int)(r.Y*zoom),(int)(r.Width*zoom),(int)(r.Height*zoom));
+        }
+        area.ResumeLayout();area.Invalidate(true);
+        if(fitImage!=null)fitImage();
+    }
+    Action fitImage;
+    Timer pulse=new Timer{Interval=55};
+    Button activeTab;
+    int visited=0,part=-1;
+    bool CanAdvance(int step){return step!=0 || visited==15;}
+    void StartIntro(){visited=0;part=-1;Intro(0);}
+    void ChoosePart(int n){part=n;visited|=1<<n;Intro(0);}
+    void ToggleFull(){
+        bool full=FormBorderStyle==FormBorderStyle.None;
+        WindowState=FormWindowState.Normal;
+        FormBorderStyle=full?FormBorderStyle.Sizable:FormBorderStyle.None;
+        WindowState=FormWindowState.Maximized;Fit();
+    }
     void Clear(string title){
+        pulse.Stop();activeTab=null;fitImage=null;layout.Clear();
         StopDevices();
         foreach(Control c in area.Controls.Cast<Control>().ToArray()){
             PictureBox pic=c as PictureBox;if(pic!=null && pic.Image!=null)pic.Image.Dispose();c.Dispose();
@@ -49,7 +97,7 @@ class School:Form {
         if(title!="Launcher")B("Back to launcher",805,12,184,Home);
     }
     void Grid(object sender,PaintEventArgs e){
-        var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;
+        var g=e.Graphics;g.ScaleTransform(zoom,zoom);g.SmoothingMode=SmoothingMode.AntiAlias;
         using(var pen=new Pen(Color.FromArgb(39,42,49))){
             for(int i=-30;i<=30;i++)g.DrawLine(pen,510+i*18,70,510+i*70,680);
             for(int i=0;i<19;i++)g.DrawLine(pen,0,70+i*i*2,1020,70+i*i*2);
@@ -71,13 +119,13 @@ class School:Form {
     bool home;Image cover;
     void Home(){
         home=true;Clear("Launcher");area.Invalidate();
-        B("Preview intro",805,12,184,()=>Intro(0));
+        B("Preview intro",805,12,184,StartIntro);
         string[] labels={"Start school","Handbook","Controls","Graphics","Audio","Workshop"};
-        Action[] acts={()=>{if(Flag("school-intro.txt"))Intro(0);else Play();},()=>Read(1,-1),ControlsPage,()=>Options(false),()=>Options(true),()=>Launch("Drift-School-Workshop.exe")};
+        Action[] acts={()=>{if(Flag("school-intro.txt"))StartIntro();else Play();},()=>Read(1,-1),ControlsPage,()=>Options(false),()=>Options(true),()=>Launch("Drift-School-Workshop.exe")};
         for(int j=0;j<labels.Length;j++){
             int i=j;var b=B("",551,110+i*63,469,acts[i],60);b.BackColor=Color.Black;b.FlatAppearance.BorderSize=0;
             b.Paint+=(s,e)=>{
-                var g=e.Graphics;
+                var g=e.Graphics;g.ScaleTransform(zoom,zoom);
                 using(var f=face(34,i==0?FontStyle.Italic|FontStyle.Bold:FontStyle.Regular))
                 using(var little=face(18))
                 using(var brush=new SolidBrush(bands[i])){
@@ -90,7 +138,9 @@ class School:Form {
         }
         Check("Show student introduction on launch","school-intro.txt",527);
         Check("Show pedals and steering in the car","student-inputs.txt",568);
-        L("V36    /    WINDOWS PLAYTEST",566,630,400,25,14,Color.Silver);
+        L("V37    /    F11   FULL SCREEN",566,640,400,25,14,Color.Silver);
+        Check("Borderless game window at desktop size","desktop-window.txt",602);
+        FinishPage();
     }
     void Page(string title){home=false;Clear(title);area.Invalidate();}
     void Launch(string name){
@@ -99,35 +149,72 @@ class School:Form {
         StopDevices();Process.Start(new ProcessStartInfo(path){WorkingDirectory=bin});Close();
     }
     void Play(){Launch("speed-dreams-2.exe");}
-    string[] titles={"Four parts of a drift","Donuts","Balance the donut","Figure 8s","Full Corner","Manji","Kidney Bean"};
+    string[] titles={"Four parts of a drift","Donuts","Figure 8s","Full Corner","Manji","Skills Tree","Your coach"};
     string[] tips={
-        "Setup is your angle of approach and the momentum you carry. Initiation breaks rear traction. Control balances the slide. Exit brings back grip or connects you to the next drift.",
-        "Start about two car widths beside the cone. Turn toward it. In the clutch kick exercise, watch the clutch bar fall while the throttle stays up. Compare that with a decel entry using the handbrake.",
-        "Catch the rear with countersteer. Balance the throttle to keep a steady circle. If the rear grips up, feel for the moment just before it happens. Repeat in both directions.",
+        "Open each of the four coloured tabs below. Look for how one part sets up the next.",
+        "Set up and initiate an endless donut around a cone. This exercise teaches you how to balance the throttle and steering to maintain an infinite drift.",
         "Link two donuts. Look past the centre to the next cone. The exit from one circle sets up the other. Feel for the moment the car changes direction.",
         "Set up on the outside. Initiate before the bend, carry the slide past the apex and open the steering as you return to grip.",
-        "Simulator drill. Carry the rhythm of Figure 8s down the lane. Switch between the cones and let the final wave unwind.",
-        "The handbook's Level 1 final test joins your donut, Figure 8 and corner skills on a small course. This is the track-day goal. The simulator offers Manji for extra transition practice."};
-    string[] coach={"Trace the four parts on the diagram with your instructor.","Ask your coach to watch your starting position and turn-in.","Have your coach watch for a change in circle size. Stop and reset if the slide gets messy.","Point out the crossover before starting.","Walk the line with your coach and pick your exit.","Ask your coach where the rhythm changes.","Review the course with your instructor before driving."};
-    int[] refs={7,15,13,16,17,14,17};
+        "Manji lets you learn the rhythm of multiple transitions between left and right drifts. The focus is on perfecting the transition from one drift into the next.",
+        "Start with Donuts to learn balance. Link two circles in Figure 8s. Then carry a drift through Full Corner or practise repeated changes of direction in Manji.",
+        "Free-roam on the Skid Pad. Choose a station and turn the coach on before your approach. Use the on-screen button or your mapped Coach key."};
+    string[] coach={"Each tab opens the matching handbook spread.","Can you keep the circle the same size in both directions?","Point out where one drift feeds into the next.","Walk the line with your coach and pick your exit.","Can you carry the same momentum into each catch without rushing the next switch?","Pass with 8/10 or better. Five consecutive passes on the same variation earn its gold sticker. Check your progress in Skills Tree.","The left side covers Setup, Initiation, Control and Exit. Think about the question and try one change. The right side shows your run data. A 10/10 celebrates what worked."};
+    string[] parts={"Setup","Initiation","Control","Exit"};
+    string[] lessons={
+        "How will you approach? Choose a line into the corner and decide how much momentum to bring with you.",
+        "How will you break rear traction? Compare an acceleration entry like a clutch kick with a deceleration entry like the handbrake.",
+        "Catch the rear with countersteer. Balance throttle and steering to keep the car on the arc you chose.",
+        "Let grip return as the steering unwinds, or use the exit to set up the next drift."};
+    int[] pages={8,9,13,14};
+    Color[] phaseColors={sky,Color.Cyan,mint,Color.Gold};
+    int[] refs={7,15,16,0,0,0,0};
     string spread(int n){return Path.Combine(book,"book-"+n.ToString("00")+".jpg");}
+    string introPath(int step){
+        if(step==0&&part>=0)return spread(pages[part]);
+        return step<3?spread(refs[step]):Path.Combine(book,new[]{"corner.png","manji.png","skills.png"}[step-3]);
+    }
+    void ZoomArt(string file){
+        using(var viewer=new Form{Text="Click to zoom  /  Esc to return",BackColor=Color.Black,KeyPreview=true,WindowState=FormWindowState.Maximized})
+        using(var img=Image.FromFile(file)){
+            var pane=new Panel{Dock=DockStyle.Fill,AutoScroll=true};
+            var pic=new PictureBox{Image=img,Dock=DockStyle.Fill,SizeMode=PictureBoxSizeMode.Zoom,Cursor=Cursors.Hand};
+            pic.Click+=(s,e)=>{if(pic.Dock==DockStyle.Fill){pic.Dock=DockStyle.None;pic.Size=new Size(Math.Max(img.Width,pane.Width*2),Math.Max(img.Height,pane.Height*2));}else{pane.AutoScrollPosition=Point.Empty;pic.Dock=DockStyle.Fill;}};
+            pane.Controls.Add(pic);viewer.Controls.Add(pane);
+            viewer.KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Escape)viewer.Close();};viewer.ShowDialog(this);
+        }
+    }
     void Intro(int i){
         Page("Student introduction   /   "+(i+1)+" of 7");
-        bool art=File.Exists(spread(refs[i]));
-        if(art)area.Controls.Add(new PictureBox{Image=Image.FromFile(spread(refs[i])),Bounds=new Rectangle(15,85,515,421),SizeMode=PictureBoxSizeMode.Zoom});
-        int x=art?550:80,w=art?450:830;
-        L(titles[i],x,95,w,65,38,Color.White).Font=face(38,FontStyle.Bold|FontStyle.Italic);
-        L(tips[i],x,170,w,195,22,Color.White);
-        L("WITH YOUR INSTRUCTOR",x,375,w,32,16,Color.Gold);
-        L(coach[i],x,410,w,122,19,Color.White);
-        for(int j=0;j<4;j++){
-            int n=j;
-            var b=B(new[]{"Setup","Initiation","Control","Exit"}[n],19+n*247,537,244,()=>Read(new[]{8,9,13,14}[n],i));
-            b.BackColor=new[]{sky,Color.Cyan,mint,Color.Gold}[n];b.ForeColor=Color.Black;
+        if(i<6){
+            string file=introPath(i);
+            var pic=new PictureBox{Image=Image.FromFile(file),Bounds=new Rectangle(13,69,570,443),SizeMode=PictureBoxSizeMode.Zoom,Cursor=Cursors.Hand};
+            pic.Click+=(s,e)=>Try(()=>ZoomArt(file));area.Controls.Add(pic);
+        }else{
+            string[] taps={"Start coach","Review the run","Clear feedback"};
+            string[] what={"The coach watches your next attempt.","Recording ends. Your review stays visible.","Return to free driving. Tap again to start."};
+            for(int j=0;j<3;j++){
+                int y=97+132*j;L("0"+(1+j),25,y,89,80,51,phaseColors[j]).Font=face(51,FontStyle.Bold|FontStyle.Italic);
+                L(taps[j],120,y,445,45,30,phaseColors[j]);L(what[j],120,y+48,438,72,20,Color.White);
+            }
         }
+        int x=608,w=393;bool detail=i==0 && part>=0;
+        L(detail?parts[part]:titles[i],x,93,w,65,36,detail?phaseColors[part]:Color.White).Font=face(36,FontStyle.Bold|FontStyle.Italic);
+        L(detail?lessons[part]:tips[i],x,167,w,179,21,Color.White);
+        L(i==0?"EXPLORE ALL FOUR PARTS":i==5?"EARNING A STICKER":i==6?"READ YOUR REVIEW":i==4?"SIMULATOR DRILL":"WITH YOUR INSTRUCTOR",x,354,w,28,16,Color.Gold);
+        L(i==0?System.Linq.Enumerable.Range(0,4).Count(n=>(visited&(1<<n))!=0)+" of 4 viewed. Click the diagram to enlarge it.":coach[i],x,392,w,137,18,Color.White);
+        if(i==0){
+            for(int j=0;j<4;j++){
+                int n=j;var tab=B(((visited&(1<<n))!=0?"✓   ":"")+parts[n],19+n*247,533,244,()=>ChoosePart(n),49);
+                tab.BackColor=phaseColors[n];tab.ForeColor=Color.Black;tab.Font=face(19,FontStyle.Bold);
+                if(part==n){activeTab=tab;tab.FlatAppearance.BorderSize=4;tab.FlatAppearance.BorderColor=Color.White;pulse.Start();}
+            }
+        }else if(i<6)L("Click the diagram to enlarge it.",24,535,540,34,17,Color.Silver);
         if(i>0)B("Previous",20,601,150,()=>Intro(i-1));
-        B("Handbook",184,601,160,()=>Read(refs[i],i));B("Skip intro",584,601,160,Play);
-        B(i==6?"Start school":"Next",757,601,244,()=>{if(i==6)Play();else Intro(i+1);}).ForeColor=mint;
+        B("Handbook",184,601,160,()=>Read(i==0&&part>=0?pages[part]:i<3?refs[i]:i==3?7:i==4?14:17,i));
+        var next=B(i==6?"Start school":"Next",757,601,244,()=>{if(!CanAdvance(i))return;if(i==6)Play();else Intro(i+1);});
+        next.ForeColor=mint;next.Enabled=CanAdvance(i);
+        if(!next.Enabled){next.Text="View all four to continue";next.BackColor=Color.LightGray;}
+        FinishPage();
     }
     string[] chapters={"Cover","Contents","Timeline","Noticing Drifting","You Can Do It Too","Buying a Drift Car","Four parts","Approach","Initiation","Clutch Kick","Hand Brake","Advanced Skills","Control","Exit and transitions","Donuts","Figure 8s","Skills Tree 1","Skills Tree 2","Troubleshooting","Troubleshooting 2","Prep for Track","Where and When","Back cover"};
     void Read(int n,int from){
@@ -136,7 +223,9 @@ class School:Form {
         if(File.Exists(spread(n))){
             var panel=new Panel{Bounds=new Rectangle(10,66,1000,536),AutoScroll=true};
             var pic=new PictureBox{Image=Image.FromFile(spread(n)),Size=new Size(975,530),SizeMode=PictureBoxSizeMode.Zoom,Cursor=Cursors.Hand};
-            pic.Click+=(s,e)=>{pic.Size=pic.Width==975?new Size(1800,1392):new Size(975,530);panel.AutoScrollPosition=Point.Empty;};
+            bool large=false;
+            fitImage=()=>{pic.Size=large?new Size(Math.Max(1800,panel.Width*2),Math.Max(1392,panel.Height*2)):new Size(panel.ClientSize.Width,panel.ClientSize.Height);};
+            pic.Click+=(s,e)=>{large=!large;panel.AutoScrollPosition=Point.Empty;fitImage();};
             panel.Controls.Add(pic);area.Controls.Add(panel);panel.Disposed+=(s,e)=>pic.Image.Dispose();
             B("Previous",21,612,140,()=>Read(Math.Max(1,n-1),from));
             var list=new ComboBox{Bounds=new Rectangle(178,618,337,30),DropDownStyle=ComboBoxStyle.DropDownList,Font=face(17)};
@@ -152,8 +241,9 @@ class School:Form {
                 if(File.Exists(file)&&Path.GetExtension(file).ToLowerInvariant()==".pdf"&&Path.IsPathRooted(file)&&!file.StartsWith(@"\\"))
                     B("Open handbook",330,321,240,()=>Process.Start(new ProcessStartInfo(file){UseShellExecute=true}));
             }
-            B("Read lesson guide",70,390,240,()=>Intro(0));
+            B("Read lesson guide",70,390,240,StartIntro);
         }
+        FinishPage();
     }
 
     static XDocument LoadDoc(string f){
@@ -220,6 +310,7 @@ class School:Form {
         }
         L("Changes apply next launch. Display support depends on your graphics driver.",24,594,700,60,16,Color.Silver);
         B("Save and return",755,590,238,()=>{foreach(var f in changed)SaveDoc(f,files[f]);Home();}).ForeColor=mint;
+        FinishPage();
     }
     [StructLayout(LayoutKind.Sequential)]struct Id{public long a,b;}
     const string dll="SDL2.dll";
@@ -351,19 +442,28 @@ class School:Form {
         timer.Start();
         B("Save and return",756,617,236,()=>{SaveDoc("school-controls.xml",d);Home();}).ForeColor=mint;
         L("Keyboard and wheel / controller bindings can be used together.",25,626,700,36,16,Color.Silver);
+        FinishPage();
     }
 
     School(){
-        Text="SpeedHero  /  Drift School V36";ClientSize=new Size(1020,670);StartPosition=FormStartPosition.CenterScreen;
-        BackColor=Color.Black;ForeColor=Color.White;AutoScroll=true;
+        AutoScaleMode=AutoScaleMode.None;
+        Text="SpeedHero  /  Drift School V37";ClientSize=new Size(1020,670);StartPosition=FormStartPosition.CenterScreen;
+        BackColor=Color.Black;ForeColor=Color.White;AutoScroll=false;MinimumSize=new Size(780,540);KeyPreview=true;
+        KeyDown+=(s,e)=>{if(e.KeyCode==Keys.F11){e.Handled=true;ToggleFull();}};
+        pulse.Tick+=(s,e)=>{if(activeTab!=null&&!activeTab.IsDisposed){
+            int v=150+(int)(105*Math.Sin(Environment.TickCount*.006));activeTab.FlatAppearance.BorderColor=Color.FromArgb(v,v,v);
+        }};
         area.Size=new Size(1020,670);Controls.Add(area);area.Paint+=Grid;
         if(!File.Exists(spread(1)))book=Path.Combine(cfg,"Handbook");
         if(File.Exists(spread(1)))cover=Image.FromFile(spread(1));
-        FormClosed+=(s,e)=>{StopDevices();if(cover!=null)cover.Dispose();};Home();
+        FormClosed+=(s,e)=>{StopDevices();if(cover!=null)cover.Dispose();pulse.Dispose();};Home();ClientSizeChanged+=(s,e)=>Fit();WindowState=FormWindowState.Maximized;
     }
     [STAThread]static int Main(string[] args){
         try{
             Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
+            if(args.Length==2&&args[0]=="--art"){
+                Art.Generate(root,args[1]);return 0;
+            }
             if(args.Length==1&&args[0]=="--self-test"){
                 cfg=Path.Combine(Path.GetTempPath(),"speedhero-"+Guid.NewGuid());
                 using(var form=new School()){
@@ -372,6 +472,11 @@ class School:Form {
                         if(LoadDoc(file).Root.Name!="params")throw new InvalidDataException(file);
                     }
                     form.Options(false);form.Options(true);form.ControlsPage();
+                    form.StartIntro();
+                    if(form.CanAdvance(0))return 3;
+                    foreach(int n in new[]{1,1,0,2})form.ChoosePart(n);
+                    if(form.CanAdvance(0))return 4;
+                    form.ChoosePart(3);if(!form.CanAdvance(0))return 5;
                     for(int i=0;i<7;i++)form.Intro(i);
                     for(int i=1;i<=23;i++){
                         if(!File.Exists(form.spread(i)))throw new FileNotFoundException(form.spread(i));

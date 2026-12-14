@@ -1,0 +1,145 @@
+using System;
+using System.IO;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
+using System.Drawing.Text;
+
+static class Art {
+    static Color[] phases={Color.DeepSkyBlue,Color.Cyan,Color.SpringGreen,Color.Gold};
+    static Color[] colors={Color.FromArgb(168,145,255),Color.FromArgb(177,232,166),Color.FromArgb(125,227,225),Color.FromArgb(255,173,67)};
+    static string[] skills={"Donuts","Figure 8s","Full Corner","Manji"};
+    static void Text(Graphics g,string s,float x,float y,float size,Color color,bool bold=true){
+        using(var f=new Font("Arial",size,bold?FontStyle.Bold|FontStyle.Italic:FontStyle.Regular,GraphicsUnit.Pixel))
+        using(var brush=new SolidBrush(color))g.DrawString(s,f,brush,x,y);
+    }
+    static void Grid(Graphics g){
+        g.Clear(Color.Black);g.SmoothingMode=SmoothingMode.AntiAlias;g.TextRenderingHint=TextRenderingHint.AntiAliasGridFit;g.InterpolationMode=InterpolationMode.HighQualityBicubic;
+        using(var p=new Pen(Color.FromArgb(50,53,58),1.4f)){
+            for(int i=-28;i<=28;i++)g.DrawLine(p,600+24*i,0,600+i*94,930);
+            for(int i=0;i<=21;i++)g.DrawLine(p,0,2*i*i,1200,2*i*i);
+        }
+    }
+    static void Stripe(Graphics g,float x,float y,float w,float h,Color c){
+        using(var b=new SolidBrush(c))g.FillPolygon(b,new[]{new PointF(x+h,y),new PointF(x+w,y),new PointF(x+w-h,y+h),new PointF(x,y+h)});
+    }
+    static void Car(Graphics g,float x,float y,float deg){
+        var state=g.Save();g.TranslateTransform(x,y);g.RotateTransform(deg);
+        using(var shadow=new SolidBrush(Color.FromArgb(100,0,0,0)))g.FillEllipse(shadow,-56,-25,119,62);
+        g.FillRectangle(Brushes.Black,-39,-32,72,64);
+        using(var p=new GraphicsPath()){
+            p.AddPolygon(new[]{new Point(-56,-22),new Point(-48,-28),new Point(39,-28),new Point(55,-20),new Point(55,20),new Point(39,28),new Point(-48,28),new Point(-56,22)});
+            g.FillPath(Brushes.Red,p);g.DrawPath(Pens.DarkRed,p);
+        }
+        g.FillRectangle(Brushes.Maroon,-49,-22,9,44);g.FillRectangle(Brushes.DarkSlateGray,-33,-24,58,48);
+        g.FillRectangle(Brushes.LightSkyBlue,7,-20,13,40);g.FillRectangle(Brushes.Crimson,-24,-20,30,40);
+        g.FillRectangle(Brushes.OrangeRed,29,-20,15,40);g.FillRectangle(Brushes.White,47,-20,6,13);g.FillRectangle(Brushes.White,47,7,6,13);
+        g.Restore(state);
+    }
+    static void Arrow(Graphics g,float x,float y,float deg,Color c){
+        var state=g.Save();g.TranslateTransform(x,y);g.RotateTransform(deg);
+        using(var brush=new SolidBrush(c))g.FillPolygon(brush,new[]{new Point(-16,-18),new Point(22,0),new Point(-16,18),new Point(-8,0)});
+        g.Restore(state);
+    }
+    static void Badge(Graphics g,Image page,int i,float x,float y,float r){
+        var state=g.Save();
+        g.FillEllipse(Brushes.Black,x-r+5,y-r+9,r*2,r*2);
+        g.FillEllipse(Brushes.White,x-r-4,y-r-4,r*2+8,r*2+8);
+        using(var path=new GraphicsPath()){
+            path.AddEllipse(x-r,y-r,r*2,r*2);g.SetClip(path,CombineMode.Intersect);
+            if(i<3){
+                int[] cx={297,115,297},cy={196,341,471};
+                float scale=page.Width/1050f;
+                g.DrawImage(page,new RectangleF(x-r,y-r,r*2,r*2),new RectangleF((cx[i]-89)*scale,(cy[i]-89)*scale,178*scale,178*scale),GraphicsUnit.Pixel);
+            }else{
+                g.TranslateTransform(x,y);g.ScaleTransform(r/100,r/100);g.RotateTransform(-16);
+                g.ClearClipped(colors[i]);
+                using(var p=new Pen(Color.FromArgb(169,72,8),14)){
+                    g.DrawBezier(p,-96,49,-45,-31,34,114,96,10);
+                    g.DrawBezier(p,-96,77,-45,-3,34,142,96,38);
+                }
+                Text(g,"Manji",-81,-58,52,Color.Maroon);Text(g,"Manji",-84,-61,52,Color.White);
+                Text(g,"SpeedHero",-55,-5,20,Color.Black);
+            }
+        }
+        g.Restore(state);
+    }
+    static void ClearClipped(this Graphics g,Color color){using(var b=new SolidBrush(color))g.FillRectangle(b,-150,-150,300,300);}
+    static void Lesson(Graphics g,bool waves){
+        Grid(g);Text(g,"HOW TO",26,15,78,colors[waves?3:2]);Text(g,waves?"Manji":"Full Corner",412,15,78,Color.White);
+        Text(g,waves?"SIMULATOR DRILL     /     Rhythm and momentum":"LEVEL 1",35,118,32,Color.White,false);
+        if(!waves){
+            using(var path=new GraphicsPath()){
+                path.AddLine(273,755,273,510);path.AddArc(273,210,654,600,180,180);path.AddLine(927,510,927,755);
+                using(var p=new Pen(Color.White,188))g.DrawPath(p,path);
+                using(var p=new Pen(Color.FromArgb(54,58,66),178))g.DrawPath(p,path);
+            }
+            PointF[] pts={new PointF(221,752),new PointF(228,520),new PointF(310,354),new PointF(600,266),new PointF(882,348),new PointF(966,517),new PointF(976,750)};
+            for(int i=0;i<6;i++){
+                var p0=pts[Math.Max(0,i-1)];var p1=pts[i];var p2=pts[i+1];var p3=pts[Math.Min(6,i+2)];
+                using(var p=new Pen(phases[i==0?0:i==1?1:i<5?2:3],10))
+                    g.DrawBezier(p,p1,new PointF(p1.X+(p2.X-p0.X)/6,p1.Y+(p2.Y-p0.Y)/6),new PointF(p2.X-(p3.X-p1.X)/6,p2.Y-(p3.Y-p1.Y)/6),p2);
+            }
+            Car(g,222,681,-90);Car(g,252,441,-43);Car(g,600,266,26);Car(g,940,434,87);Car(g,975,679,90);
+            Arrow(g,226,580,-88,phases[0]);Arrow(g,365,320,-25,phases[1]);Arrow(g,812,311,24,phases[2]);Arrow(g,974,580,90,phases[3]);
+            Text(g,"1  Setup",20,626,32,phases[0]);Text(g,"2  Initiate",17,360,33,phases[1]);
+            Text(g,"3  Control",465,436,48,phases[2]);Text(g,"Aim for the inside",447,511,36,Color.White,false);
+            Text(g,"then open your line.",428,558,36,Color.White,false);Text(g,"4  Exit",1035,623,34,phases[3]);
+        }else{
+            g.FillRectangle(Brushes.DarkSlateGray,0,260,1200,390);
+            using(var p=new Pen(Color.LightGray,4)){p.DashStyle=DashStyle.Dash;g.DrawLine(p,0,455,1200,455);}
+            for(int k=0;k<5;k++){
+                int x=120+240*k,y=k%2==0?321:589;
+                g.FillEllipse(Brushes.Black,x-24,434,48,48);g.FillEllipse(Brushes.DodgerBlue,x-21,434,42,42);g.FillEllipse(Brushes.White,x-12,443,24,24);
+                if(k<4)using(var p=new Pen(k%2==0?Color.Gold:Color.Cyan,10))
+                    g.DrawBezier(p,x,y,x+101,y,x+139,910-y,x+240,910-y);
+                Car(g,x,y,k%2==0?25:-25);
+                if(k<4)Arrow(g,x+120,455,k%2==0?61:-61,k%2==0?Color.Gold:Color.Cyan);
+            }
+            Text(g,"SET UP",51,190,44,Color.White);Text(g,"CATCH",521,190,44,mint);Text(g,"REPEAT",974,190,44,Color.White);
+            Text(g,"TRANSITION",211,674,46,Color.Gold);Text(g,"TRANSITION",696,674,46,Color.Cyan);
+            Text(g,"Switch halfway between the cones.",307,750,36,Color.White,false);
+        }
+        Stripe(g,0,824,1200,75,colors[waves?3:2]);Text(g,waves?"Keep the car moving as you change sides.":"Start wide. Catch the slide. Unwind into grip.",104,833,43,Color.Black);
+    }
+    static Color mint=Color.SpringGreen;
+    static void Tree(Graphics g,Image page){
+        Grid(g);Text(g,"SKILLS TREE",43,12,70,colors[0]);Text(g,"Level 1",661,13,68,Color.White);
+        using(var p=new Pen(Color.Gold,9)){
+            g.DrawLine(p,580,244,580,530);g.DrawLine(p,580,505,248,666);g.DrawLine(p,580,505,914,666);
+        }
+        int[] xx={580,580,248,914}, yy={212,475,654,654};
+        for(int i=0;i<4;i++){
+            Badge(g,page,i,xx[i],yy[i],99);
+        }
+        Text(g,"01   Balance",738,182,42,colors[0]);Text(g,"02   Link",738,432,42,colors[1]);
+        Text(g,"03   Full Corner",74,775,40,colors[2]);Text(g,"04   Manji",799,775,40,colors[3]);
+    }
+    public static void Generate(string root,string dest){
+        var folder=Path.Combine(root,"Handbook");
+        using(var page=Image.FromFile(Path.Combine(folder,"book-17.jpg")))
+        using(var cover=Image.FromFile(Path.Combine(folder,"book-01.jpg")))
+        using(var bmp=new Bitmap(1200,930))
+        using(var g=Graphics.FromImage(bmp)){
+            Lesson(g,false);bmp.Save(Path.Combine(folder,"corner.png"),ImageFormat.Png);
+            Lesson(g,true);bmp.Save(Path.Combine(folder,"manji.png"),ImageFormat.Png);
+            Tree(g,page);bmp.Save(Path.Combine(folder,"skills.png"),ImageFormat.Png);
+            bmp.Save(Path.Combine(dest,"school-tree.png"),ImageFormat.Png);
+            Grid(g);
+            for(int j=0;j<4;j++)Stripe(g,775+j*104,23,132,17,phases[j]);
+            bmp.Save(Path.Combine(dest,"school-grid.png"),ImageFormat.Png);
+            var path=new GraphicsPath();path.AddPolygon(new[]{new Point(0,0),new Point(550,0),new Point(433,660),new Point(0,660)});
+            g.SetClip(path);g.DrawImage(cover,new Rectangle(-27,-33,935,725));g.ResetClip();path.Dispose();
+            Text(g,"SpeedHero",29,699,72,Color.White);
+            Text(g,"DRIFT SCHOOL    /    V37",38,793,29,Color.DeepSkyBlue,false);
+            for(int j=0;j<4;j++)Stripe(g,1010,379+84*j,264,31,colors[j]);
+            bmp.Save(Path.Combine(dest,"school-home.png"),ImageFormat.Png);
+            using(var tick=new Bitmap(100,100))
+            using(var h=Graphics.FromImage(tick)){
+                h.SmoothingMode=SmoothingMode.AntiAlias;h.FillEllipse(Brushes.Black,1,1,98,98);
+                h.FillEllipse(Brushes.SpringGreen,6,6,88,88);using(var p=new Pen(Color.Black,12))h.DrawLines(p,new[]{new Point(23,48),new Point(43,69),new Point(77,31)});
+                tick.Save(Path.Combine(dest,"school-check.png"),ImageFormat.Png);
+            }
+        }
+    }
+}

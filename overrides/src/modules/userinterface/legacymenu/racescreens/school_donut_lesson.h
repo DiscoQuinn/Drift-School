@@ -42,6 +42,9 @@ struct Lesson {
     double previousRear = 0;
     bool joinedMidSlide=false;
     double entryAngle=-1;
+    double lastRest=-10,lastPower=-10,entryOffset=0,entryTime=-1,firstCatch=-1;
+    double gasTime=0,highGasTime=0,peakRear=0,earlySlip=0,initialTurn=0;
+    bool standing=false,firstLate=false,spunAtBreak=false,initialMeasured=false;
     double approachSpeed = 0, entrySpeed = 0, entryWide = 0, entryTight = 0;
     double settledSpeed = 0, settledTime = 0;
     double clutchPeak = 0, releasedPeak = 0, clutchReleaseAt = -10;
@@ -335,6 +338,8 @@ struct Lesson {
         if (running && !figure && !committed && !spun && !activeSlide && now-lastActive>.65 && elapsedSlide<.65) {
             finish();pending=seen=0;
         }
+        if(!running && stopped) lastRest=now;
+        if(!running && car.priv.schoolThrottleMapped>.60) lastPower=now;
         if (!running && car.priv.schoolBrakeInput > .15) footbrakeAt = now;
         if (!running) {
             if (!activeSlide || (!inFigure && !inDonut) || stopped) {
@@ -353,7 +358,10 @@ struct Lesson {
                 now-handbrakeAt < .4 && rear < -1 ? "Handbrake. You pulled it and the rear wheels slowed down." :
                 now-footbrakeAt < .4 && rear < .5 ? "Foot brake. You were on the pedal when the rear came around." :
                 now-handbrakeAt < .4 ? "You pulled the handbrake at entry. The rear slowdown was unclear." :
+                now-clutchReleaseAt<.55 && rear>1.5 ? kick :
                 recentPeak >= .5 ? kick :
+                now-lastPower<.32 && rear>2 ? "Power start." :
+                now-lastPower<.32 && car.priv.schoolThrottleMapped<.12 && speed<approachSpeed ? "Possible lift-off." :
                 rear > 2 && car.priv.schoolThrottleMapped > .3 ? "Power start. The rear tires spun faster than the road." :
                 rear < -2 && (car.priv.schoolBrakeInput > .1 || preBrake > .1) ? "Brake-type start. The rears slowed before the car rotated." :
                 rear < -2 ? "Rear wheel speed dropped. Looks like a slowing-type entry." :
@@ -364,7 +372,9 @@ struct Lesson {
             const double carry = approachSpeed;
             const double rpm=recentPeak*limitRpm*9.5493, rise=lastKickRise;
             const double pull=now-handbrakeAt<.4 ? entryHandTime : 0;
+            const bool fromRest=now-lastRest<1.3 && speed<6;
             *this = Lesson{};
+            standing=fromRest;entryTime=now;
             joinedMidSlide=dt==0;
             entrySpeed = carry>0?carry:speed;
             kickRpm=rpm;kickRise=rise;entryHandTime=pull;
@@ -427,6 +437,13 @@ struct Lesson {
         }
         wasHandbrake = car._ebrakeCmd != 0;
         if (activeSlide && figure && inFigure) identifyFigureRing(worldX,worldY,dt);
+        if(activeSlide && !spun) {
+            if(now-entryTime<.7) {peakRear=std::max(peakRear,rear);earlySlip=std::max(earlySlip,slip);}
+            if(now-entryTime>.18 && now-entryTime<1.6) {
+                gasTime+=dt;
+                if(car.priv.schoolThrottleMapped>.86) highGasTime+=dt;
+            }
+        }
         if (activeSlide) {
             elapsedSlide += dt;
         }
@@ -442,8 +459,11 @@ struct Lesson {
             const double radial = rx*worldVx+ry*worldVy;
             const double turn = rx*worldVy-ry*worldVx;
             const double ratio = measuredRadius * speed;
-            if(entryAngle<0 && ratio>1 && elapsedSlide<.65)
+            if(entryAngle<0 && ratio>1 && elapsedSlide<.65){
                 entryAngle=std::atan2(std::abs(radial),std::abs(turn))*180/pi;
+                entryOffset=(measuredRadius-target)/target;
+                initialTurn=radial/ratio;initialMeasured=true;
+            }
             const double target = figure ? lobeRadius : 12.5 * (ring == 3 ? 4 : ring);
             if(figure && std::abs(worldX-crossoverX)>3) {
                 int k=worldX<crossoverX?0:1;
@@ -523,12 +543,13 @@ struct Lesson {
             }
             lastDriftSide = currentSide;
             if (frontTravelError < .28 && !caught) {
+                if(firstCatch<0)firstCatch=now-entryTime;
                 caught = true;
                 if (now-catchStart < .16 && slip < .30) earlyCatch = true;
             }
             const bool buildingYaw = dt > .005 && std::abs(car._yaw_rate)-std::abs(lastYaw) > .8*dt;
             if (!caught && now-catchStart > .22 && frontTravelError > .34 && buildingYaw)
-                lastLateCatch = now;
+                {lastLateCatch=now;if(firstCatch<0 && now-entryTime<1.)firstLate=true;}
             if (buildingYaw && std::abs(car._yaw_rate) > 1.3 && std::abs(rear) < 2.5)
                 whipAt = now;
         }
@@ -537,6 +558,7 @@ struct Lesson {
         previousRear = rear;
         if (elapsedSlide > .3 && speed > 2.5 && slip > 1.35 && std::abs(car._yaw_rate) > .5) {
             if (!spun) {
+                spunAtBreak=now-entryTime<1.35;
                 inputs.spinWindow(now);
                 inputs.capture(now);
                 droveTooHard = now-powerSurgeAt < .5;
@@ -651,7 +673,12 @@ static bool shownCue = false;
 static void toggle(void*)
 {
     if (!available) return;
-    if (enabled) {
+    const auto step=coachTap(enabled,lesson.note!=nullptr);
+    if(step==Tap::Clear) {
+        lesson.note=nullptr;feedback=Debrief{};shownCue=false;
+        enabled=false;return;
+    }
+    if (step==Tap::Review) {
         if (station.finish(lesson.report)) session.result(lesson.report[0],lesson.report[8]);
         else lesson.finish();
 
@@ -666,11 +693,12 @@ static void toggle(void*)
             feedback.start="I could not see a clear traction break.";
             feedback.balance="No sustained slide to review yet.";
             feedback.exit="No drift to finish yet.";
+            feedback.question="Did you feel the rear tyres break loose?";
             feedback.next="Try one deliberate start with Coach on.";
         }
         if(session.file.is_open()) {
             session.file<<"# instructor  "<<feedback.name<<" | "<<feedback.setup<<" | "<<feedback.start
-                <<" | "<<feedback.balance<<" | "<<feedback.exit<<" | "<<feedback.next<<std::endl;
+                <<" | "<<feedback.balance<<" | "<<feedback.exit<<" | "<<feedback.question<<" | "<<feedback.next<<std::endl;
             if(!session.file)session.failed=true;
         }
         session.close();
@@ -697,9 +725,8 @@ static void sample(double time, const tCarElt& car)
 
 static void refresh(void* screen)
 {
-    static const char* on = "Coach ON";
-    static const char* off = "Coach OFF";
-    GfuiButtonSetText(screen, toggleButton, enabled ? on : off);
+
+    GfuiButtonSetText(screen,toggleButton,enabled?"ON - Review":lesson.note?"Clear feedback":"Start coach");
     const auto ink = GfuiColor::build(enabled ? "0xFF6666" : "0x78B7FF");
     GfuiButtonSetColors(screen, toggleButton, ink, ink, ink);
     GfuiVisibilitySet(screen, toggleButton, available ? GFUI_VISIBLE : GFUI_INVISIBLE);
@@ -716,7 +743,7 @@ static void init(void* screen)
     station = schoolStation::Lesson{};
     available = false;
     enabled = false;
-    toggleButton = GfuiButtonCreate(screen, "Coach OFF", GFUI_FONT_SMALL_C,
+    toggleButton = GfuiButtonCreate(screen, "Start coach", GFUI_FONT_SMALL_C,
                                     458, 390, 145, GFUI_ALIGN_HC, GFUI_MOUSE_UP,
                                     nullptr, toggle, nullptr, nullptr, nullptr);
     GfuiVisibilitySet(screen, toggleButton, GFUI_INVISIBLE);

@@ -116,7 +116,7 @@ static void schoolPollDriving() {
     if(reset && !schoolCameraHeld)schoolSetLiveInput(29,1);
     schoolCameraHeld=reset;
 }
-static const char* schoolActionNames[]={"Horn","Coach On / Off","Event marker","Pause menu","Reset car","Save reset point",
+static const char* schoolActionNames[]={"Horn","Coach cycle","Event marker","Pause menu","Reset car","Save reset point",
     "Handbrake","Shift up","Shift down","Clutch","Look back"};
 static int schoolRawButton(const SchoolPad& pad,int action){
     const auto& binding=schoolActions[action];if(binding.raw)return binding.button;

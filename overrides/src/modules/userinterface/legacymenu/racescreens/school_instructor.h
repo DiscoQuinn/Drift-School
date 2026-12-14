@@ -1,7 +1,13 @@
 #pragma once
 // Kept independent of the renderer so the same assessment runs in the test suite.
 namespace schoolDonut {
+enum class Tap { Start,Review,Clear };
+inline Tap coachTap(bool enabled,bool reviewing){
+    return enabled?Tap::Review:reviewing?Tap::Clear:Tap::Start;
+}
 struct Debrief {
+    bool perfect=false;
+    std::string question;
     std::string name,score,setup,start,balance,exit,next;
     std::array<std::string,8> data{};
 };
@@ -141,6 +147,93 @@ inline Debrief assess(const Lesson& d,const schoolStation::Lesson& s) {
             b.next="Begin the catch as soon as the rear steps out.";
         }
     }
+    // A completed task takes precedence over style preferences and practice suggestions.
+    b.perfect=b.score=="10" || b.score.find("10/10")==0;
+    const bool corner=s.kind==schoolStation::Lesson::Kind::Corner;
+    const bool spin=pad?d.spun:s.spin;
+    const std::string style=pad?std::string(d.entry):s.entryStyle;
+    const bool kick=style.find("Clutch kick")!=std::string::npos || style.find("clutch kick")!=std::string::npos;
+    const bool pull=style.find("Handbrake")!=std::string::npos || style.find("handbrake")!=std::string::npos;
+    const bool power=style.find("Power start")!=std::string::npos || style.find("power entry")!=std::string::npos;
+    const bool firm=d.ringAngleTime>.8 && d.ringAngleVariation/d.ringAngleTime<.48 && d.gasSteps<.15;
+    if(b.perfect){
+        b.setup=pad?(d.standing?"That standing start set up the circle nicely.":"You brought the right momentum into the arc."):
+            corner?"You gave yourself room to carry the bend.":"Your approach set up a good rhythm.";
+        b.start=kick?"Your clutch kick worked. You caught the slide.":pull?"Your handbrake entry flowed into the slide.":
+            power?"Power over worked. You settled the rear nicely.":"You got the car sideways and held it there.";
+        b.balance=pad?(d.figure?"You balanced both loops and caught the change.":firm?"Lovely throttle control. The car stayed settled.":"You balanced throttle and steering all the way around."):
+            corner?"You held your line through the bend.":"You kept the momentum from one wave to the next.";
+        b.exit=pad?(d.figure?"You fed one drift straight into the next.":d.alignedExit?"You unwound into grip smoothly.":d.stopped?"You finished the circle and brought it to a stop.":"You carried the arc all the way around."):
+            corner?"You let the car settle as the road opened up.":"You caught the last wave and came back to grip.";
+        b.next=pad?(d.figure?"Beautiful link. Both circles belonged together.":"That's the balance we're looking for."):corner?"Great work from turn-in to exit.":"Excellent timing through the whole run.";
+        if(pad && d.joinedMidSlide){b.setup="I joined you mid-slide.";b.start="You were already sideways when I joined.";}
+        return b;
+    }
+    if(pad && !d.joinedMidSlide){
+        if(d.standing)b.setup="You started from rest. That's fine for a donut.";
+        else if(d.initialMeasured && d.entryAngle>32)b.setup=d.initialTurn>0?"Your approach carried you across the ring to the outside.":"You aimed across the ring toward the cone.";
+        else if(d.initialMeasured && std::abs(d.entryOffset)>.20)
+            b.setup=d.entryOffset>0?"You started wide of the painted arc.":"You started inside the painted arc.";
+        else if(d.settledTime>.35 && pace>0){
+            double hold=d.settledSpeed/d.settledTime;
+            b.setup=pace>1.15*hold?"You rolled in faster than the pace you settled at.":pace<.85*hold?"You gained pace once the rear stepped out.":"Your entry pace carried nicely into the circle.";
+        }
+        if(d.spunAtBreak && kick && d.peakRear>5 && d.earlySlip>.75){
+            b.start="Wheelspin jumped after your clutch kick.";
+            b.question="How much kick would just break the rear loose?";
+            b.next="Try a softer kick from the same starting point.";
+        }else if(d.firstLate){
+            if(kick||power||pull)b.start=std::string(kick?"Clutch kick":pull?"Handbrake":"Power over")+" worked. The catch came late.";
+            b.question="When did you first feel the rear start to swing?";
+            b.next="Start countersteering as you feel that first swing.";
+        }else if(d.firstCatch>=0 && d.firstCatch<.5 && d.elapsedSlide>.6 && !d.spunAtBreak){
+            if(pull||power||kick)b.start=std::string(kick?"Clutch kick":pull?"Handbrake":"Power over")+" worked. Nice quick catch.";
+            else b.start="You caught the rear quickly as it stepped out.";
+        }
+        if(pull && !spin && d.entryHandTime>0 && d.entryHandTime<.28 && d.entryWide>.22 && d.settledTime>.3 && pace>1.12*d.settledSpeed/d.settledTime){
+            b.question="Did that quick pull take enough speed off?";
+            b.next="Try holding the handbrake a little longer, then release.";
+        }
+    }
+    if(spin){
+        if(in.atLock){
+            b.balance="You were already using nearly all your countersteer.";
+            b.question="What could you change before you run out of lock?";
+            b.next=in.powerAtLock?"Soften the throttle before you reach full lock.":"Build less angle so you have steering left to catch it.";
+        }else if(in.delayed || (pad && d.lateCatchOnSpin)){
+            b.balance="The rear got ahead of your countersteer.";
+            b.question="Could you feel the rear move before your hands did?";
+            b.next="Start the catch as the rear begins to swing.";
+        }else if(b.question.empty()){
+            b.question=pad && d.liftedHard?"What did the rear do when you lifted?":pad && d.droveTooHard?"When did wheelspin start to build?":"Where did you first feel the angle run away?";
+        }
+    }else if(pad){
+        if(d.lostExit){b.question="Were you still holding angle as grip came back?";b.next="Let the wheel unwind as the rear settles.";}
+        else if(d.figure){
+            b.question=d.earlyFlip?"Could you hold the first slide closer to centre?":d.lateFlip?"Where were you looking as you reached the gate?":
+                !d.movedThroughGate?"Where did the first drift finish?":"How did the second catch feel compared with the first?";
+            if(!d.earlyFlip&&!d.lateFlip&&d.movedThroughGate&&!(d.pending&Eight))
+                b.next="Look at the next cone and feed gas back in as you catch.";
+        }else if(power && d.gasTime>.45 && d.highGasTime>.9*d.gasTime && (d.wider>.25||d.ringAngleVariation>.7)){
+            b.balance="You stayed deep in the gas after the break.";
+            b.question="How much throttle did you need to keep it sliding?";
+            b.next="Ease back to a holding throttle after the catch.";
+        }else if(b.question.empty()){
+            if(d.pushTime>.3)b.question="Could you feel the front tyres start to scrub?";
+            else if(d.elapsedSlide>.4 && d.outside>.19*d.elapsedSlide)b.question=d.wider>d.tighter?"When did the cone start moving away from you?":"When did the circle start tightening up?";
+            else if(d.gasSteps>.15 && d.ringAngleVariation>.55)b.question="Did the angle change with each press of the gas?";
+            else if(d.pending&Lap)b.question="How did the car settle as you finished the circle?";
+            else b.question="Where did you feel the rear tyres start to grip?";
+        }
+        if((d.pending&Gear) && !d.lostExit){b.question="Which gear is painted on this ring?";b.next="Choose the marked gear before you turn in.";}
+    }else if(corner){
+        b.question=s.offLineTime>.25?"Where did you run out of room on the line?":s.cornerLostDrift?"Did you feel the rear grip before the exit?":!s.initiated?"Where were you planning to break traction?":s.firstSlideAt>18?"How far into the bend were you before the slide began?":"Where did you start unwinding the steering?";
+    }else{
+        b.question=s.coneHit?"How much room did you leave for the rear?":s.lostLink?"Where did the momentum fade between waves?":
+            s.earlyTransitions>s.lateTransitions?"Did you start switching before the midpoint?":"How much momentum did you carry into the next catch?";
+    }
+    if(!pad && !spin && !s.initiated && !s.coneHit && s.offLineTime<=.25)b.question="Did you feel the rear tyres break loose?";
+    if(pad && !spin && d.elapsedSlide<.45)b.question="What did the rear do just after the break?";
     return b;
 }
 }

@@ -63,7 +63,7 @@ static bool schoolCoachRecordToggle()
         return false;
     schoolDonut::available = true;
     schoolDonut::toggle(nullptr);
-    schoolLog.status = schoolDonut::enabled ? "Coach ON" : "Coach OFF";
+    schoolLog.status = schoolDonut::enabled ? "Coach ON" : schoolDonut::lesson.note ? "Review - tap again to clear" : "Coach OFF";
     return true;
 }
 #include "../mainscreens/school_workshop_ui.h"

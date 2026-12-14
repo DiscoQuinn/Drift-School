@@ -20,16 +20,29 @@ static void draw(const tCarElt& c){
     auto label=[](int x,int y,const std::string& str,float* color){GfuiDrawString(str.c_str(),color,GFUI_FONT_SMALL_C,x,y);};
     if(schoolDonut::lesson.note){
         const auto& b=schoolDonut::feedback;
-        box(9,148,622,226,bg);box(433,160,1,200,gray);
-        label(20,351,b.name+"   /   "+b.score,b.score.find("0/10")==0?red:white);
-        const char* titles[]={"Setup","Initiation","Control","Exit / link","Next run"};
-        const std::string* tips[]={&b.setup,&b.start,&b.balance,&b.exit,&b.next};
-        float* ink[]={blue,cyan,green,gold,white};
-        for(int i=0;i<5;i++){
-            int y=322-37*i;box(20,float(y),4,12,ink[i]);label(30,y,titles[i],ink[i]);label(30,y-15,*tips[i],white);
+        box(9,117,622,264,bg);box(431,126,1,245,gray);
+        label(20,360,b.name+"   /   "+b.score,b.score.find("0/10")==0?red:white);
+        const char* titles[]={"Setup","Initiation","Control","Exit / link"};
+        const std::string* tips[]={&b.setup,&b.start,&b.balance,&b.exit};
+        float* ink[]={blue,cyan,green,gold};
+        auto wrap=[&](int y,const std::string& line,float* color){
+            size_t pos=line.size();
+            while(pos>0 && GfuiFontWidth(GFUI_FONT_SMALL_C,line.substr(0,pos).c_str())>391){
+                auto next=line.rfind(' ',pos-1);
+                if(next==std::string::npos)break;
+                pos=next;
+            }
+            label(30,y,line.substr(0,pos),color);
+            if(pos<line.size())label(30,y-13,line.substr(pos+1),color);
+        };
+        for(int i=0;i<4;i++){
+            int y=338-42*i;box(20,float(y),4,12,ink[i]);label(30,y,titles[i],ink[i]);wrap(y-14,*tips[i],white);
         }
-        label(445,351,"Run data",muted);
-        for(int i=0;i<8;i++)label(445,322-21*i,b.data[i],muted);
+        if(!b.perfect)wrap(171,b.question,cyan);
+        wrap(141,b.next,green);
+        label(444,360,"Run data",muted);
+        for(int i=0;i<8;i++)label(444,331-21*i,b.data[i],muted);
+        label(444,135,"Tap coach to clear",white);
     } else {
         const auto& p=c.priv;
         box(9,10,151,95,bg);

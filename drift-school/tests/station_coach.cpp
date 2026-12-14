@@ -99,6 +99,27 @@ void eights(int gear) {
     check(a.report[3].find("Right loop")!=std::string::npos && a.report[8]=="10","figure report");
 }
 int main() try {
+    using schoolDonut::coachTap;using schoolDonut::Tap;
+    check(coachTap(false,false)==Tap::Start && coachTap(true,false)==Tap::Review &&
+          coachTap(false,true)==Tap::Clear,"start review clear");
+    {
+        schoolDonut::Lesson d;
+        schoolStation::Lesson s;
+        d.inputs.clutches=4;d.report[8]="10/10 - GOLD - Badge earned";d.elapsedSlide=5;
+        for(int i=0;i<4;++i){
+            d.figure=i==1;
+            s.kind=i<2?schoolStation::Lesson::Kind::None:i==2?schoolStation::Lesson::Kind::Corner:schoolStation::Lesson::Kind::Manji;
+            auto b=assess(d,s);
+            check(b.perfect && b.question.empty() && b.balance.find("restarting")==std::string::npos,"affirm perfect runs");
+            d.report[8]="7/10 - Needs improvement";
+            b=assess(d,s);
+            check(!b.perfect && b.question.find('?')!=std::string::npos && !b.next.empty(),"question plus action");
+            d.report[8]="10/10 - SILVER";
+        }
+        d.report[8]="0/10 - Spin";s.kind=schoolStation::Lesson::Kind::None;
+        d.standing=true;d.entry="Clutch kick";d.spunAtBreak=true;d.spun=true;d.peakRear=12;d.earlySlip=.9;
+        auto b=assess(d,s);check(b.setup.find("rest")!=std::string::npos && b.next.find("softer")!=std::string::npos,"big kick from rest");
+    }
     for(int hz:{30,60,120,240}) for(int side:{-1,1}) for(bool caught:{false,true}) {
         schoolReview::Inputs history;
         tCarElt car;

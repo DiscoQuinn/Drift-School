@@ -21,17 +21,24 @@ foreach ($asset in (Get-ChildItem -LiteralPath $directory.FullName -File | Where
     $accent = [Drawing.SolidBrush]::new([Drawing.ColorTranslator]::FromHtml($accentColor))
     $checker = [Drawing.SolidBrush]::new([Drawing.Color]::FromArgb(88, 92, 88))
     try {
-        $graphics.Clear([Drawing.Color]::FromArgb(21, 25, 25))
+        $graphics.Clear([Drawing.Color]::FromArgb(4, 5, 8))
         $pitch = [Math]::Max(12, [int]($height/28))
-        for ($x = 0; $x -lt $width; $x += $pitch) { $graphics.DrawLine($grid,$x,0,$x,$height) }
-        for ($y = 0; $y -lt $height; $y += $pitch) { $graphics.DrawLine($grid,0,$y,$width,$y) }
-        $graphics.FillRectangle($accent,0,0,$width,[Math]::Max(3,[int]($height*.011)))
-        for ($row = 0; $row -lt 2; $row++) {
-            for ($col = 0; $col -lt 10; $col++) {
-                if (($row + $col) % 2 -eq 0) {
-                    $graphics.FillRectangle($checker,$width-(11-$col)*$pitch,$height-(3-$row)*$pitch,$pitch,$pitch)
-                }
-            }
+        $graphics.SmoothingMode = [Drawing.Drawing2D.SmoothingMode]::AntiAlias
+        $grid.Color = [Drawing.Color]::FromArgb(39,42,49)
+        for ($i=-30; $i -le 30; $i++) {
+            $graphics.DrawLine($grid,[float]($width*(.5+$i*.02)),0,[float]($width*(.5+$i*.075)),$height)
+        }
+        for ($i=0; $i -le 22; $i++) {
+            $y=[float]($height*$i*$i/484)
+            $graphics.DrawLine($grid,0,$y,$width,$y)
+        }
+        $bands = @('#00B8FF','#00FFFF','#00FF61','#FFE000')
+        for ($j=0;$j -lt 4;$j++) {
+            $accent.Color=[Drawing.ColorTranslator]::FromHtml($bands[$j])
+            $x=[int]($width*(.66+$j*.09))
+            $graphics.FillPolygon($accent,[Drawing.Point[]]@(
+                [Drawing.Point]::new(($x+$pitch),0),[Drawing.Point]::new(($x+[int]($width*.09)+$pitch),0),
+                [Drawing.Point]::new(($x+[int]($width*.09)),$pitch),[Drawing.Point]::new($x,$pitch)))
         }
         $canvas.Save($asset.FullName,[Drawing.Imaging.ImageFormat]::Jpeg)
     } finally {

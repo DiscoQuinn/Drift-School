@@ -1,10 +1,20 @@
+# Drift School V37 • Coaching and skills tree
+
+Extract separately. Start Drift-School.exe for a maximized launcher. Resize or use F11 for borderless. The game defaults to desktop windowed mode even via bin/speed-dreams-2.exe. Clear the desktop window checkbox in the launcher to use the saved game resolution.
+
+Open Setup, Initiation, Control and Exit before advancing. Click an illustration to enlarge it. The route goes from Donuts to Figure 8s and branches to Full Corner and Manji. These are suggested steps. Free driving remains open. The handbook is preserved alongside new simulator diagrams.
+
+On the Skid Pad, tap Coach once to observe, again to review, and again to clear. Review ends recording. The next tap starts a new attempt. A perfect score affirms the skill. Other reviews include a question to think about and a change to try. Entry type and timing are inferred from sampled input and motion.
+
+A pass is 8/10 or better. A sticker needs five consecutive passes in the same variation. The tree shows each skill's best active streak or earned sticker with checkmarks. All scores shows the separate directions and gears. No change to driving physics or medal requirements.
+
 # Drift School V36 • Learning to Drift
 
 Extract in a new folder. Start Drift-School.exe for the launcher or bin/speed-dreams-2.exe for direct play. The shared player profile retains V35 scores and logs. Run the launcher with the game closed. Graphics, audio and input changes save on request and create .v36-backup files for existing settings. Intro and pedal toggles save immediately.
 
 - Select the keyboard or an attached SDL controller/wheel. Click an action and press a key or button. For steering, throttle and brake start at rest, move fully in the requested direction and release. Calibrate both steering directions. Raw button numbers are shared. Use the existing in-game calibration for an analog clutch. Controller camera reset stays on R3.
 - Open the offline 2021 SpeedHero Learning to Drift handbook from the launcher or any introduction page. Select a chapter and click to zoom. All 23 spreads are included with permission from the project owner. Artwork and handbook text remain the property of their respective rights holders.
-- Toggle Coach on before the attempt, off to review. The left column describes the four phases and one change to try. Run data is on the right. Line offset is the travel direction relative to the painted tangent on the pad, or lane heading at the start of the slide. Technique and causes are estimates. Grade rules, car handling and telemetry columns are unchanged. V36 adds an instructor comment at the end of each reviewed session.
+- Tap Coach to start, review and clear. The left column describes the four phases and one change to try. Run data is on the right. Line offset is the travel direction relative to the painted tangent on the pad, or lane heading at the start of the slide. Technique and causes are estimates. Grade rules, car handling and telemetry columns are unchanged. V36 adds an instructor comment at the end of each reviewed session.
 - Test a spin under power versus a late catch. Try an early crossover, a corner that straightens, and a broken Manji link. Check the explanation against your replay. Kidney Bean remains the handbook track exercise.
 
 # Drift School V35 coaching playtest

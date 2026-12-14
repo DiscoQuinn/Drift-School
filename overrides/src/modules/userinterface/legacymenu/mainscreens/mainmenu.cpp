@@ -19,6 +19,8 @@
 
 // Drift-school fork: a small in-game front end, independent of the race setup menus.
 #include <cmath>
+#include <fstream>
+#include <SDL.h>
 #include <string>
 #include <vector>
 #include <tgfclient.h>
@@ -92,15 +94,14 @@ static void openWelcome(void*){
     static bool ready=false;
     if(!ready){
         GfuiScreenAddBgImg(welcome, "data/img/splash-main.jpg");
-        label(welcome,"Welcome, playtester",40,429,GFUI_FONT_BIG_C);
+        label(welcome,"Learning to Drift",40,429,GFUI_FONT_BIG_C);
         label(welcome,"Tell us how the ZEE feels as you start, hold and exit a drift.",40,393,GFUI_FONT_SMALL_C);
         label(welcome,"Try each Skid Pad station and work toward mastering it.",40,371,GFUI_FONT_SMALL_C);
         const std::string diagram=std::string(GfDataDir())+"data/img/drift-school-controller.png";
         if(GfFileExists(diagram.c_str()))GfuiStaticImageCreate(welcome,40,145,560,205,diagram.c_str(),true);
         label(welcome,"Press R1 / RB to turn Coach on before an attempt.",40,117,GFUI_FONT_SMALL_C);
-        label(welcome,"Press it again after your run to see your score and what to try next.",40,94,GFUI_FONT_SMALL_C);
-        button(welcome,"Continue",40,27,245,nullptr,closeWelcome);
-        button(welcome,"Don't show again",330,27,270,welcome,closeWelcome);
+        label(welcome,"Tap again to review. Tap a third time to clear and free drive.",40,94,GFUI_FONT_SMALL_C);
+        button(welcome,"Back to school",185,27,270,nullptr,closeWelcome);
         GfuiMenuDefaultKeysAdd(welcome);
         GfuiAddKey(welcome,GFUIK_ESCAPE,"Continue",nullptr,closeWelcome,nullptr);
         ready=true;
@@ -134,13 +135,17 @@ bool SchoolSetDriftLivery(bool selected){
     GfParmReleaseHandle(prefs);
     return saved;
 }
+static void art(void* screen,const char* file,int x=0,int y=0,int w=640,int h=480){
+    std::string path=std::string(GfDataDir())+"data/img/"+file;
+    if(GfFileExists(path.c_str()))GfuiStaticImageCreate(screen,x,y,w,h,path.c_str(),true);
+}
 static void leaveSkills(void*) { GfuiScreenActivate(MenuHandle); }
-static void openSkills(void*)
+static void details(void*)
 {
     static void* screen = nullptr;
     if (screen) GfuiScreenRelease(screen);
     screen = GfuiScreenCreate(bg);
-    GfuiScreenAddBgImg(screen, "data/img/splash-main.jpg");
+    art(screen,"school-grid.png");
     label(screen,"SKILLS TREE",40,425,GFUI_FONT_BIG_C);
     label(screen,"Silver at 8/10  |  Gold and badge after five passing runs in a row",40,380,GFUI_FONT_SMALL_C);
     void* scores = GfParmReadFileLocal("config/school-scores.xml",GFPARM_RMODE_STD);
@@ -195,6 +200,43 @@ static bool ensureDefaultSchoolDriver()
     const bool saved = GfParmWriteFileLocal(file,hp,"human") == 0;
     GfParmReleaseHandle(hp);
     return saved;
+}
+static void openSkills(void*){
+    static void* screen=nullptr;
+    if(screen)GfuiScreenRelease(screen);
+    screen=GfuiScreenCreate(bg);
+    art(screen,"school-tree.png");
+    void* file=GfParmReadFileLocal("config/school-scores.xml",GFPARM_RMODE_STD);
+    int streak[4]={};
+    auto includeScore=[&](int idx,const std::string& key){
+        auto p=schoolScores::read(file,key);
+        streak[idx]=std::max(streak[idx],p.gold?5:p.streak);
+    };
+    for(int g=1;g<=3;g++){
+        std::string n=std::to_string(g);
+        includeScore(0,"donut-"+n+"-cw");includeScore(0,"donut-"+n+"-ccw");
+        includeScore(1,"figure-eight-"+n);
+        includeScore(2,"corner-"+n+"-left");includeScore(2,"corner-"+n+"-right");
+    }
+    includeScore(3,"manji");
+    if(file)GfParmReleaseHandle(file);
+    const int xs[]={399,399,75,428},ys[]={323,193,191,191};
+    for(int k=0;k<4;k++){
+        for(int j=0;j<5;j++){
+            int x=xs[k]+j*22;
+            if(j<streak[k])art(screen,"school-check.png",x,ys[k],18,18);
+            else GfuiLabelCreate(screen,"-",GFUI_FONT_MEDIUM_C,x,ys[k],18,GFUI_ALIGN_HL,2,text);
+        }
+    }
+    label(screen,"Five passes in a row",22,372,GFUI_FONT_SMALL_C);
+    label(screen,"in the same variation",22,353,GFUI_FONT_SMALL_C);
+    label(screen,"earn a sticker.",22,334,GFUI_FONT_SMALL_C);
+    label(screen,"Pass at 8/10 or higher.",22,296,GFUI_FONT_SMALL_C);
+    button(screen,"Back",25,13,129,nullptr,leaveSkills);
+    button(screen,"All scores",423,13,192,nullptr,details);
+    GfuiMenuDefaultKeysAdd(screen);
+    GfuiAddKey(screen,GFUIK_ESCAPE,"Back",nullptr,leaveSkills,nullptr);
+    GfuiScreenActivate(screen);
 }
 static void drive(void* start) {
     unsigned pos=GfuiComboboxGetPosition(MenuHandle,lessonCombo);
@@ -267,14 +309,14 @@ void* MainMenuInit(bool) {
     // Track metadata needs an initialized loader before lesson discovery.
     LmRaceEngine().reset();
     MenuHandle=GfuiScreenCreate(bg,nullptr,SchoolMainMenuNavigation);
-    GfuiScreenAddBgImg(MenuHandle, "data/img/splash-main.jpg");
+    art(MenuHandle,"school-home.png");
     RmRaceSelectMenuHandle=MenuHandle;
-    label(MenuHandle,"LEARNING TO DRIFT",40,420,GFUI_FONT_BIG_C);
-    label(MenuHandle,"01   Pick car",40,350);
-    int cars=GfuiComboboxCreate(MenuHandle,GFUI_FONT_LARGE_C,40,305,560,24,24,"",80,text,text,nullptr,nullptr,nullptr,nullptr,nullptr);
+    label(MenuHandle,"LEARNING TO DRIFT",294,425,GFUI_FONT_LARGE_C);
+    label(MenuHandle,"Pick car",294,396,GFUI_FONT_SMALL_C);
+    int cars=GfuiComboboxCreate(MenuHandle,GFUI_FONT_MEDIUM_C,294,363,318,24,24,"",80,text,text,nullptr,nullptr,nullptr,nullptr,nullptr);
     GfuiComboboxAddText(MenuHandle,cars,"ZEE - rear-wheel drive");
-    label(MenuHandle,"02   Pick course",40,250);
-    lessonCombo=GfuiComboboxCreate(MenuHandle,GFUI_FONT_LARGE_C,40,205,560,24,24,"",90,text,text,nullptr,nullptr,nullptr,nullptr,nullptr);
+    label(MenuHandle,"Pick course",294,338,GFUI_FONT_SMALL_C);
+    lessonCombo=GfuiComboboxCreate(MenuHandle,GFUI_FONT_MEDIUM_C,294,306,318,24,24,"",90,text,text,nullptr,nullptr,nullptr,nullptr,nullptr);
     // Only these two venues are available in this build, including with older profiles.
     for(const auto& venue : {SchoolLesson{"school-skidpad","Skid Pad","school-skidpad","","free-practice"},
                              SchoolLesson{"summer-olsen","Summer Olsen","summer-olsen-school","","free-practice"}}) {
@@ -287,23 +329,34 @@ void* MainMenuInit(bool) {
     if (GfTracks::self()->getTrack("school-skidpad")) {
         static char donut[] = "donut", eight[] = "figure-eight", manji[] = "manji";
         static char left[] = "corner-left", right[] = "corner-right";
-        button(MenuHandle,"Donut",40,162,102,donut,drive);
-        button(MenuHandle,"Figure 8",154,162,102,eight,drive);
-        button(MenuHandle,"Corner L",268,162,102,left,drive);
-        button(MenuHandle,"Corner R",382,162,102,right,drive);
-        button(MenuHandle,"Manji",496,162,104,manji,drive);
+        button(MenuHandle,"01  Donuts",294,262,219,donut,drive);
+        button(MenuHandle,"02  Figure 8s",294,219,219,eight,drive);
+        button(MenuHandle,"03  Corner L",294,176,151,left,drive);
+        button(MenuHandle,"R",453,176,60,right,drive);
+        button(MenuHandle,"04  Manji",294,132,219,manji,drive);
     }
-    button(MenuHandle,"DRIVE",40,115,260,nullptr,drive);
-    button(MenuHandle,"Quick settings",340,115,260,nullptr,settings);
-    button(MenuHandle,"Skills Tree",40,25,180,nullptr,openSkills);
-    button(MenuHandle,"Playtest Guide",238,25,210,nullptr,openWelcome);
-    button(MenuHandle,"Quit",480,25,120,nullptr,quit);
-    statusLabel=GfuiLabelCreate(MenuHandle,"Setup     /     Initiation     /     Control     /     Exit",GFUI_FONT_MEDIUM_C,40,70,560,GFUI_ALIGN_HL,160,text);
+    button(MenuHandle,"Free drive",294,85,152,nullptr,drive);
+    button(MenuHandle,"Skills Tree",454,85,157,nullptr,openSkills);
+    button(MenuHandle,"Settings",295,19,128,nullptr,settings);
+    button(MenuHandle,"Guide",432,19,95,nullptr,openWelcome);
+    button(MenuHandle,"Quit",535,19,77,nullptr,quit);
+    statusLabel=GfuiLabelCreate(MenuHandle,"Choose a skill or free drive.",GFUI_FONT_SMALL_C,294,58,335,GFUI_ALIGN_HL,160,text);
     GfuiMenuDefaultKeysAdd(MenuHandle);
     GfuiAddKey(MenuHandle,GFUIK_ESCAPE,"Quit",nullptr,quit,nullptr);
     return MenuHandle;
 }
 int MainMenuRun() {
+    static bool applied=false;
+    if(!applied){
+        int desktop=1;
+        std::ifstream pref((std::string(GfLocalDir())+"config/desktop-window.txt").c_str());
+        if(!(pref>>desktop))desktop=1;
+        SDL_Window* w=GfScrGetMainWindow();
+        if(w){
+            if(desktop)SDL_SetWindowFullscreen(w,SDL_WINDOW_FULLSCREEN_DESKTOP);
+            applied=true;
+        }
+    }
     GfuiScreenActivate(MenuHandle);
     return 0;
 }
