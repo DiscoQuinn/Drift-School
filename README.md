@@ -1,3 +1,24 @@
+# SpeedHero Drift School
+
+A free Windows companion to the real drift school. Start with a donut, link Figure 8s, then practise Full Corner or Manji.
+
+**[Download the V38 Windows test](https://github.com/DiscoQuinn/Drift-School/releases/tag/windows-test-51492577138-1)** · **[Read the V38 developer handbook](https://github.com/DiscoQuinn/Drift-School/blob/df491badf06e8554172d080bb0eb22386f75791a/README.md)** · [Browse the annotated source](https://github.com/DiscoQuinn/Drift-School/tree/df491badf06e8554172d080bb0eb22386f75791a)
+
+| What are you looking for? | V38 guide |
+|---|---|
+| Where the code lives and how to build it | [Architecture](https://github.com/DiscoQuinn/Drift-School/blob/df491badf06e8554172d080bb0eb22386f75791a/ARCHITECTURE.md) · [Maintenance](https://github.com/DiscoQuinn/Drift-School/blob/df491badf06e8554172d080bb0eb22386f75791a/MAINTENANCE.md) · [Windows build](https://github.com/DiscoQuinn/Drift-School/blob/df491badf06e8554172d080bb0eb22386f75791a/BUILDING.md) |
+| How the school teaches | [Coaching and grading](https://github.com/DiscoQuinn/Drift-School/blob/df491badf06e8554172d080bb0eb22386f75791a/COACHING.md) · [Design decisions](https://github.com/DiscoQuinn/Drift-School/blob/df491badf06e8554172d080bb0eb22386f75791a/DECISIONS.md) |
+| How the car responds and what gets recorded | [Controls](https://github.com/DiscoQuinn/Drift-School/blob/df491badf06e8554172d080bb0eb22386f75791a/CONTROLS.md) · [Physics](https://github.com/DiscoQuinn/Drift-School/blob/df491badf06e8554172d080bb0eb22386f75791a/PHYSICS.md) · [Telemetry](https://github.com/DiscoQuinn/Drift-School/blob/df491badf06e8554172d080bb0eb22386f75791a/TELEMETRY.md) |
+| What changed and what needs testing | [History](https://github.com/DiscoQuinn/Drift-School/blob/df491badf06e8554172d080bb0eb22386f75791a/CHANGELOG.md) · [Known issues](https://github.com/DiscoQuinn/Drift-School/blob/df491badf06e8554172d080bb0eb22386f75791a/KNOWN_ISSUES.md) |
+
+The files on this main branch belong to an earlier checkpoint. For V38 development, use [test/v38-maintenance](https://github.com/DiscoQuinn/Drift-School/tree/test/v38-maintenance). The [exact release source](https://github.com/DiscoQuinn/Drift-School/tree/f63984a55600c7f1e6b677fa4fec94342913fe68) predates the added comments and developer handbook.
+
+---
+
+## Historical V25 checkpoint
+
+The original notes below describe the earlier handling investigation. References to the current version, downloads and next steps in this section apply to that checkpoint.
+
 # Drift School - start here
 
 **Goal:** a free Windows companion to Quinn's real-life drift courses.
