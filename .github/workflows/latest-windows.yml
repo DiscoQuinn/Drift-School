@@ -1,0 +1,85 @@
+name: Latest Windows download
+on:
+  workflow_run:
+    workflows: ["Windows build"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Successful Windows build run number from the Actions URL
+        type: string
+        required: true
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: latest-windows-download
+  cancel-in-progress: false
+jobs:
+  promote:
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event != 'pull_request' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # No checkout, build output execution or third-party actions in this job.
+      - name: Verify source, versioned ZIP and checksum, then update Latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_ID: ${{ github.event.workflow_run.id || inputs.run_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$BUILD_ID" =~ ^[0-9]+$ ]]
+          repo="repos/$GITHUB_REPOSITORY"
+          run=$(gh api "$repo/actions/runs/$BUILD_ID")
+          jq -e --arg repo "$GITHUB_REPOSITORY" '
+            .head_repository.full_name==$repo and .conclusion=="success" and
+            .path==".github/workflows/windows-build.yml" and
+            (.event=="push" or .event=="workflow_dispatch")' <<< "$run" >/dev/null
+          branch=$(jq -r .head_branch <<< "$run")
+          # Historical main and unversioned builds are never download candidates.
+          [[ "$branch" =~ ^test/v([0-9]+)(-|$) || "$branch" == main ]] || exit 0
+          attempt=$(jq -r .run_attempt <<< "$run")
+          sha=$(jq -r .head_sha <<< "$run")
+          tag="windows-test-$BUILD_ID-$attempt"
+          release=$(gh api "$repo/releases/tags/$tag")
+          id=$(jq -r .id <<< "$release")
+          [[ $(jq -r .draft <<< "$release") == false ]]
+          [[ $(gh api "$repo/git/ref/tags/$tag" --jq .object.sha) == "$sha" ]]
+          name=$(jq -r '.assets[] | select(.state=="uploaded") | .name | select(endswith(".zip"))' <<< "$release")
+          if [[ "$name" == Drift-School-Windows.zip && "$branch" == main ]]; then exit 0; fi
+          [[ "$name" =~ ^Drift-School-V([0-9]+)-Windows\.zip$ ]]
+          version=${BASH_REMATCH[1]}
+          if [[ "$branch" != main ]]; then [[ "$branch" =~ ^test/v$version(-|$) ]]; fi
+          # An old run or a delayed retry must not roll back a newer release.
+          gh api "$repo/releases?per_page=100" > releases.json
+          python3 - "$version" "$BUILD_ID" "$attempt" <<'PY'
+          import json, re, sys
+          candidate = tuple(map(int, sys.argv[1:]))
+          for release in json.load(open("releases.json")):
+              if release["prerelease"] or release["draft"]:
+                  continue
+              tag = re.fullmatch(r"windows-test-(\d+)-(\d+)", release["tag_name"])
+              for asset in release["assets"]:
+                  ver = re.fullmatch(r"Drift-School-V(\d+)-Windows\.zip", asset["name"])
+                  if tag and ver and (int(ver[1]),int(tag[1]),int(tag[2])) > candidate:
+                      sys.exit("Refusing to replace a newer Windows release")
+          PY
+          gh release download "$tag" -R "$GITHUB_REPOSITORY" -p "$name" -p "$name.sha256"
+          hash=$(sha256sum "$name" | cut -d' ' -f1)
+          [[ $(awk 'NR==1{print $1}' "$name.sha256" | tr -d '\r') == "$hash" ]]
+          [[ $(jq -r --arg n "$name" '.assets[] | select(.name==$n) | .digest' <<< "$release") == "sha256:$hash" ]]
+          echo "Verified $name at $sha ($hash)"
+          gh api -X PATCH "$repo/releases/$id" -F prerelease=false -f make_latest=true --silent
+          [[ $(gh api "$repo/releases/latest" --jq .tag_name) == "$tag" ]]
+          if gh api "$repo/git/ref/tags/latest" --silent 2>/dev/null; then
+            gh api -X PATCH "$repo/git/refs/tags/latest" -f sha="$sha" -F force=true --silent
+          else
+            gh api -X POST "$repo/git/refs" -f ref=refs/tags/latest -f sha="$sha" --silent
+          fi
+          [[ $(gh api "$repo/git/ref/tags/latest" --jq .object.sha) == "$sha" ]]
+          echo "Latest Windows download is $tag"
