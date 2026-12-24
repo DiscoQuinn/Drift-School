@@ -3,13 +3,13 @@
   "goal": "Free downloadable companion to Quinn's real-life drift courses",
   "current_step": {
     "title": "V39 coaching and menus",
-    "status": "test_build",
-    "last_result": "V38 reviewed. Candidate uses the same physics and pass criteria.",
+    "status": "playtest_pending",
+    "last_result": "V39 public Windows test published. 16 native tests and packaged Workshop and launcher checks passed. Driving and native visual review pending.",
     "next_action": "Compare independent coaching on matched donut attempts and inspect native menus in play."
   },
   "baseline": {
-    "previous_release": "windows-test-49201437611-1",
-    "previous_sha": "86dcb6bb332bcb40791f039ef294539a8779b2e4",
+    "previous_release": "windows-test-51492577138-1",
+    "previous_sha": "f63984a55600c7f1e6b677fa4fec94342913fe68",
     "handling_reference": "V24 continuous steering retained in V25",
     "school_ready": false
   },
@@ -26,10 +26,10 @@
     "Real-world teaching suitability"
   ],
   "release": {
-    "tag": "windows-test-51492577138-1",
-    "source_sha": "f63984a55600c7f1e6b677fa4fec94342913fe68",
-    "url": "https://github.com/DiscoQuinn/Drift-School/releases/tag/windows-test-51492577138-1",
-    "sha256": "093863ab365d96a99e98d216e642a2d9681a8bafddc0216a25bb7fed1db7e887",
+    "tag": "windows-test-51549380130-1",
+    "source_sha": "65924f54c2135915b2eca01fbe53b77d8acec51a",
+    "url": "https://github.com/DiscoQuinn/Drift-School/releases/tag/windows-test-51549380130-1",
+    "sha256": "c53eda9b96b984230d958cfc2c84e65dd796e432ecb26f2b00c1566f3558c3d6",
     "native_tests_passed": 16
   },
   "developer_guide": "README.md"
