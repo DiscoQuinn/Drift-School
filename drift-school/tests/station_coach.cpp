@@ -235,7 +235,8 @@ int main() try {
     }
     for(bool reverse:{false,true}) {
         auto run=waves(reverse,0);
-        check(run.complete,"finish gate not crossed");
+        check(run.kind==Lesson::Kind::Manji && run.manjiDirection==(reverse?-1:1),"Manji entry direction");
+        check(run.complete,reverse?"reverse finish gate":"forward finish gate");
         check(!run.slidePastFinish,"still sliding beyond cone nine");
         check(std::count(run.transitions.begin(),run.transitions.end(),true)==8,"switches");
         check(grade(run)==10,"perfect waves");

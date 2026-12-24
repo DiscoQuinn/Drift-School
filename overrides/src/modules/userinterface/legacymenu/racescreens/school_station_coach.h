@@ -78,7 +78,14 @@ struct Lesson {
         if (!continuous || complete) return;
         if (kind == Kind::None && rawOldX > schoolTraining::exitGate && rawX <= schoolTraining::exitGate) {
             const double atGate = oldY+(y-oldY)*(schoolTraining::exitGate-rawOldX)/(rawX-rawOldX);
-            if (std::abs(atGate-310) <= 9) manjiDirection = -1;
+            // Establish the reverse entry in world coordinates just once.
+            // Mirroring the decimal gate back to local X and rechecking can
+            // miss a crossing by one floating-point unit at exactly 675 m.
+            if (std::abs(atGate-310) <= 9) {
+                manjiDirection=-1;
+                kind=Kind::Manji;
+                gear=2;
+            }
         }
         const double x = manjiDirection > 0 ? rawX : schoolTraining::mirrorX-rawX;
         const double oldX = manjiDirection > 0 ? rawOldX : schoolTraining::mirrorX-rawOldX;
