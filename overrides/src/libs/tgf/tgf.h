@@ -1030,6 +1030,12 @@ TGF_API void GfFormFreeCommandNew(void *cmd);
 #define GF_MAX_KEYCODE	0x1FF
 
 // Drift School live diagnostic bypasses. Bits are session-local, human-only.
+// One world marker exchanged between the active renderer and the school HUD.
+struct SchoolEyePoint {
+    double x, y, z, u, v;
+    bool active, visible;
+};
+TGF_API SchoolEyePoint* GfSchoolEyePoint();
 TGF_API double GfSchoolSetting(unsigned index);
 TGF_API void GfSchoolSettingAdjust(unsigned index, double delta);
 TGF_API void GfSchoolSteeringRecord(double road,double hand,double target,double angle,double rate,double input,double blend,double trim);

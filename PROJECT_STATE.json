@@ -2,10 +2,10 @@
   "updated_on": "2026-12-24",
   "goal": "Free downloadable companion to Quinn's real-life drift courses",
   "current_step": {
-    "title": "V39 coaching and menus",
-    "status": "playtest_pending",
-    "last_result": "V39 public Windows test published. 16 native tests and packaged Workshop and launcher checks passed. Driving and native visual review pending.",
-    "next_action": "Compare independent coaching on matched donut attempts and inspect native menus in play."
+    "title": "V40 Manji and Eye Lead Time",
+    "status": "test_build",
+    "last_result": "V39 Donuts, Figure 8 and Full Corner feel good to the instructor. Outside reviews pending.",
+    "next_action": "Test the longer second-gear line and confirm the three vision levels from both camera views."
   },
   "baseline": {
     "previous_release": "windows-test-51492577138-1",

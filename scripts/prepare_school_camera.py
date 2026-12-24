@@ -43,3 +43,35 @@ if __name__ == "__main__":
     }
 
 """)
+
+    # Sample the primary view, never the mirror. No camera parameters change.
+    ssg = graphics / "ssggraph/grscreen.cpp"
+    osg = graphics / "osggraph/Viewer/OsgView.cpp"
+    for path, anchor, body, header in (
+        (ssg, "dispCam->action();", """
+    if (dispCam == curCam && GfSchoolEyePoint()->active) {
+        auto eye = dispCam->getPos();
+        auto center = dispCam->getCenter();
+        auto up = dispCam->getUp();
+        schoolEye::project(*GfSchoolEyePoint(), {eye->x,eye->y,eye->z},
+            {center->x,center->y,center->z}, {up->x,up->y,up->z},
+            dispCam->getFovY(), dispCam->getAspectRatio());
+    }
+""", "#include <school_eye_projection.h>"),
+        (osg, "cameras->update(curCar, s);", """
+    if (GfSchoolEyePoint()->active) {
+        auto& point = *GfSchoolEyePoint();
+        const auto clip = osg::Vec4d(point.x,point.y,point.z,1.0)
+                        * cam->getViewMatrix() * cam->getProjectionMatrix();
+        point.visible = false;
+        if (clip.w() > .2) {
+            point.u = .5+.5*clip.x()/clip.w();
+            point.v = .5+.5*clip.y()/clip.w();
+            point.visible = point.u>.035 && point.u<.965 && point.v>.05 && point.v<.95;
+        }
+    }
+""", "#include <osg/Vec4d>")):
+        source = path.read_text(encoding="utf-8")
+        if source.count(anchor) != 1:
+            raise RuntimeError(f"Check projection hook in {path}")
+        path.write_text(header+"\n"+source.replace(anchor,anchor+body),encoding="utf-8")

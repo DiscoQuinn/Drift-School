@@ -699,7 +699,7 @@ static Lesson lesson;
 static schoolStation::Lesson station;
 static bool enabled = false, available = false;
 static int toggleButton = -1;
-static int button = -1;
+static bool eyeActive=false;
 static Debrief feedback;
 static ReviewMemory memory;
 static bool shownCue = false;
@@ -707,7 +707,7 @@ static bool shownCue = false;
 
 static void toggle(void*)
 {
-    if (!available) return;
+    if (!available || eyeActive) return;
     const auto step=coachTap(enabled,lesson.note!=nullptr);
     if(step==Tap::Clear) {
         lesson.note=nullptr;feedback=Debrief{};shownCue=false;
@@ -763,15 +763,10 @@ static void sample(double time, const tCarElt& car)
 static void refresh(void* screen)
 {
 
-    GfuiButtonSetText(screen,toggleButton,enabled?"ON - Review":lesson.note?"Clear feedback":"Start coach");
-    const auto ink = GfuiColor::build(enabled ? "0xFF6666" : "0x78B7FF");
-    GfuiButtonSetColors(screen, toggleButton, ink, ink, ink);
-    GfuiVisibilitySet(screen, toggleButton, available ? GFUI_VISIBLE : GFUI_INVISIBLE);
-    const bool cue = available && enabled && (station.kind == schoolStation::Lesson::Kind::None ? lesson.pending != 0 : station.ready());
-    if (cue != shownCue) {
-        shownCue = cue;
-        GfuiVisibilitySet(screen, button, cue ? GFUI_VISIBLE : GFUI_INVISIBLE);
-    }
+    // Keep a mouse target. The HUD draws its caption over a solid backing.
+    GfuiVisibilitySet(screen,toggleButton,available && !eyeActive ? GFUI_VISIBLE : GFUI_INVISIBLE);
+    shownCue=available && enabled &&
+        (station.kind==schoolStation::Lesson::Kind::None ? lesson.pending!=0 : station.ready());
 }
 static void init(void* screen)
 {
@@ -781,15 +776,12 @@ static void init(void* screen)
     station = schoolStation::Lesson{};
     available = false;
     enabled = false;
-    toggleButton = GfuiButtonCreate(screen, "Start coach", GFUI_FONT_SMALL_C,
-                                    458, 390, 145, GFUI_ALIGN_HC, GFUI_MOUSE_UP,
+    toggleButton = GfuiButtonCreate(screen, " ", GFUI_FONT_MEDIUM_C,
+                                    411, 401, 215, GFUI_ALIGN_HC, GFUI_MOUSE_UP,
                                     nullptr, toggle, nullptr, nullptr, nullptr);
     GfuiVisibilitySet(screen, toggleButton, GFUI_INVISIBLE);
     shownCue = false;
-    button = GfuiButtonCreate(screen, "Feedback ready", GFUI_FONT_SMALL_C, 458, 365, 145,
-                              GFUI_ALIGN_HC, GFUI_MOUSE_UP, nullptr, toggle,
-                              nullptr, nullptr, nullptr);
-    GfuiVisibilitySet(screen, button, GFUI_INVISIBLE);
+    eyeActive=false;
 }
 #endif
 }

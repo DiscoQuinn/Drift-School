@@ -2,7 +2,9 @@
 
 A free Windows companion to the real drift school. Take a ZEE onto the Skid Pad, try a donut around a cone and ask the coach to review what happened. The offline handbook connects the exercises to the language used on a track day.
 
-**[Download V39 for Windows](https://github.com/DiscoQuinn/Drift-School/releases/download/windows-test-51549380130-1/Drift-School-V39-Windows.zip)** · [Release and checksum](https://github.com/DiscoQuinn/Drift-School/releases/tag/windows-test-51549380130-1) · [Source used to build the ZIP](https://github.com/DiscoQuinn/Drift-School/tree/65924f54c2135915b2eca01fbe53b77d8acec51a) · [Coaching checks](V39.md)
+**V40 candidate** · [Eye Lead Time and Manji test guide](V40.md)
+
+Previous build · **[Download V39 for Windows](https://github.com/DiscoQuinn/Drift-School/releases/download/windows-test-51549380130-1/Drift-School-V39-Windows.zip)** · [Release and checksum](https://github.com/DiscoQuinn/Drift-School/releases/tag/windows-test-51549380130-1) · [Source used to build the ZIP](https://github.com/DiscoQuinn/Drift-School/tree/65924f54c2135915b2eca01fbe53b77d8acec51a) · [Coaching checks](V39.md)
 
 The highlighted phase identifies the main problem. Read the question, then try the suggested change. The optional mission statement is in Launcher → Options → About / Our mission.
 

@@ -26,6 +26,8 @@ namespace schoolDonut {
 struct Session {void result(std::string,std::string){}} session;
 }
 #include <school_donut_lesson.h>
+#include <school_eye.h>
+#include <school_eye_projection.h>
 using schoolStation::Lesson;
 void check(bool ok,const char* message) { if(!ok) throw std::runtime_error(message); }
 int grade(Lesson run) {
@@ -35,18 +37,18 @@ int grade(Lesson run) {
 }
 Lesson waves(bool reverse, int error) {
     Lesson run; tCarElt car;
-    for(int x=670;x<=892;++x) {
-        double wave=std::cos((x-695)*3.141592653589793/22);
-        car._pos_X=reverse ? 1566-x : x;
+    for(int x=670;x<=919;++x) {
+        double wave=std::cos((x-695)*3.141592653589793/schoolTraining::spacing);
+        car._pos_X=reverse ? schoolTraining::mirrorX-x : x;
         car._pos_Y=310+5*wave;
-        car._speed_y=x>=690 && x<=871 ? (wave>0?4:-4) : 0;
+        car._speed_y=x>=690 && x<=898 ? (wave>0?4:-4) : 0;
         if(x>=740 && x<=753) {
             if(error==1) car._speed_y=0;
             if(error==2) car._pos_Y=321;
             if(error==3) car._speed_y=40;
             if(error==4) {car._speed_y=70;car._yaw_rate=1;}
         }
-        if(error==5 && x==739) car._pos_Y=310;
+        if(error==5 && x==746) car._pos_Y=310;
         run.sample((x-670)*.08,car);
     }
     return run;
@@ -96,7 +98,49 @@ void eights(int gear) {
     check(a.figureGear==gear && a.movedThroughGate && (a.pending&schoolDonut::Eight),"figure link");
     check(a.report[3].find("Right loop")!=std::string::npos && a.report[8]=="10","figure report");
 }
+static void checkVision() {
+    using namespace schoolEye;
+    struct Marker {double x,y,z,u,v;bool visible;} marker{10,0,0,0,0,false};
+    project(marker,{0,0,0},{1,0,0},{0,0,1},60,1.6);
+    check(marker.visible && std::abs(marker.u-.5)<.001 && std::abs(marker.v-.5)<.001,"camera centre");
+    marker.x=-1;
+    project(marker,{0,0,0},{1,0,0},{0,0,1},60,1.6);
+    check(!marker.visible,"reject behind-camera marker");
+    auto arc=recognize(687.5,200,0,10,1);
+    check(arc.valid && !arc.side && arc.turn==1,"recognize donut");
+    check(!recognize(687.5,200,10,0,1).valid,"radial entry is not settled");
+    double x,y;
+    auto left=recognize(834,196,2,10,1);
+    left.ahead(11,x,y);
+    check(left.side==-1 && x>835 && y>200,"look past crossover");
+    for(int level=0;level<3;++level) {
+        Drill d; d.begin(level,13);
+        check(d.nearLimit()==4+level*2 && d.farLimit()==11+level*3,"distance steps");
+        std::string seen;
+        for(int i=0;i<750 && !d.quiz;++i) {
+            bool before=d.showing;
+            d.sample(.02*i,arc,10,.36,.6,before);
+            if(!before && d.showing) seen+=d.letter();
+        }
+        check(d.quiz && seen==d.choice(d.answer),"recognition quiz");
+        if(!level) check(seen=="ANGLE","first word");
+    }
+    Drill d; d.begin(0,0);
+    for(int i=0;i<200;++i)d.sample(i*.02,arc,10,.3,.6,false);
+    check(d.locked && d.index==0,"do not count invisible letters");
+    d.sample(4,arc,10,1.5,1,true);
+    check(!d.locked && d.message=="Reset - spin","spin reset");
+    for(int i=0;i<100;++i)d.sample(5+i*.02,left,10,.3,.6,true);
+    d.sample(7.3,Arc{},10,0,0,false);
+    auto right=recognize(836,204,2,10,1);
+    d.sample(7.4,right,10,-.3,-.6,false);
+    check(d.locked,"preserve an ordinary crossover");
+    for(int i=1;i<=55;++i)d.sample(7.4+.02*i,right,10,0,0,false);
+    check(!d.locked && d.index==0,"reset after a long grip interval");
+}
+
 int main() try {
+    checkVision();
     {
         using namespace schoolDonut;
         schoolDonut::Lesson a;
@@ -202,6 +246,13 @@ int main() try {
         check(grade(run)>=8,"five switches");
         run.transitions[3]=false;
         check(grade(run)<8,"four switches");
+        run.amplitudes[1]=8;
+        schoolDonut::Lesson pad;
+        run.finish(pad.report);
+        schoolDonut::ReviewMemory memory;
+        auto b=schoolDonut::assess(pad,run);
+        schoolDonut::focus(b,pad,run,memory);
+        check(b.reason=="Transition timing","timing is the failing condition");
     }
     const double lengths[]={18.5,37,69.375};
     for(int gear=1;gear<=3;++gear) for(int side:{-1,1}) {

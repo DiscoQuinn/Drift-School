@@ -6,8 +6,10 @@ namespace schoolTraining {
 constexpr double cornerRadius[] = {12.6, 28, 50.4};
 constexpr double cornerHalfWidth[] = {4.95, 4.5, 4.5};
 constexpr double cornerRunup[] = {18.5, 37, 69.375};
-constexpr double firstCone = 695, spacing = 22;
+constexpr double firstCone = 695, spacing = 25.3;
 constexpr double lastCone = firstCone+8*spacing;
+constexpr double entryGate = firstCone-20, exitGate = lastCone+20;
+constexpr double mirrorX = entryGate+exitGate;
 constexpr double firstSwitch = firstCone+spacing/2;
 struct ConeContact { double nx, ny, armX, armY, depth; };
 

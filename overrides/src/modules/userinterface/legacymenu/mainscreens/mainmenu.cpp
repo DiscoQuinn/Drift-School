@@ -25,6 +25,7 @@
 #include <vector>
 #include <tgfclient.h>
 #include <school_scores.h>
+#include <school_eye_progress.h>
 #include <raceman.h>
 #include <racemanagers.h>
 #include <tracks.h>
@@ -100,7 +101,7 @@ static void openWelcome(void*){
         label(welcome,"Try each Skid Pad station and work toward mastering it.",40,371,GFUI_FONT_SMALL_C);
         const std::string diagram=std::string(GfDataDir())+"data/img/drift-school-controller.png";
         if(GfFileExists(diagram.c_str()))GfuiStaticImageCreate(welcome,40,145,560,205,diagram.c_str(),false);
-        label(welcome,"Press R1 / RB to turn Coach on before an attempt.",40,117,GFUI_FONT_SMALL_C);
+        label(welcome,"Use the Coach binding on screen. Pause for Eye Lead Time.",40,117,GFUI_FONT_SMALL_C);
         label(welcome,"Tap again to review. Tap a third time to clear and free drive.",40,94,GFUI_FONT_SMALL_C);
         button(welcome,"Back to school",185,27,270,nullptr,closeWelcome);
         GfuiMenuDefaultKeysAdd(welcome);
@@ -172,6 +173,9 @@ static void details(void*)
     }
     label(screen,"Manji",45,94,GFUI_FONT_MEDIUM_C);
     label(screen,badge("manji").c_str(),350,94,GFUI_FONT_SMALL_C);
+    const int levels=schoolEye::completed(scores);
+    const std::string eye=levels==3?"Eye Lead Time   /   GOLD - Badge":"Eye Lead Time   /   "+std::to_string(levels)+" of 3";
+    label(screen,eye.c_str(),225,43,GFUI_FONT_SMALL_C);
     if (scores) GfParmReleaseHandle(scores);
     button(screen,"Back",40,35,130,nullptr,leaveSkills);
     GfuiMenuDefaultKeysAdd(screen);
@@ -233,6 +237,10 @@ static void openSkills(void*){
     label(screen,"in the same variation",22,353,GFUI_FONT_SMALL_C);
     label(screen,"earn a sticker.",22,334,GFUI_FONT_SMALL_C);
     label(screen,"Pass at 8/10 or higher.",22,296,GFUI_FONT_SMALL_C);
+    const int levels=schoolEye::progress();
+    const std::string vision=levels==3?"EYE LEAD   /   GOLD":"Eye Lead   "+std::to_string(levels)+"/3";
+    label(screen,vision.c_str(),32,256,GFUI_FONT_SMALL_C);
+    for(int i=0;i<levels;++i) art(screen,"school-check.png",34+24*i,230,18,18);
     button(screen,"Back",25,13,129,nullptr,leaveSkills);
     button(screen,"All scores",423,13,192,nullptr,details);
     GfuiMenuDefaultKeysAdd(screen);

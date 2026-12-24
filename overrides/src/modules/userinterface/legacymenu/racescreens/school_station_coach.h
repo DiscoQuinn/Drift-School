@@ -20,6 +20,7 @@ struct Lesson {
     enum class Kind { None, Corner, Manji };
     schoolCoaching::SlideResponse motion;
     mutable bool uneven=false, shortArc=false, unevenWaves=false;
+    mutable int waveCount=0, timeCount=0;
     Kind kind = Kind::None;
     double time = -1, previousX = 0, previousY = 0;
     double cornerX = 0, radius = 0, halfWidth = 4.5;
@@ -75,12 +76,12 @@ struct Lesson {
         previousY = y;
         time = now;
         if (!continuous || complete) return;
-        if (kind == Kind::None && rawOldX > 891 && rawX <= 891) {
-            const double atGate = oldY+(y-oldY)*(891-rawOldX)/(rawX-rawOldX);
+        if (kind == Kind::None && rawOldX > schoolTraining::exitGate && rawX <= schoolTraining::exitGate) {
+            const double atGate = oldY+(y-oldY)*(schoolTraining::exitGate-rawOldX)/(rawX-rawOldX);
             if (std::abs(atGate-310) <= 9) manjiDirection = -1;
         }
-        const double x = manjiDirection > 0 ? rawX : 1566-rawX;
-        const double oldX = manjiDirection > 0 ? rawOldX : 1566-rawOldX;
+        const double x = manjiDirection > 0 ? rawX : schoolTraining::mirrorX-rawX;
+        const double oldX = manjiDirection > 0 ? rawOldX : schoolTraining::mirrorX-rawOldX;
         const auto crosses = [&](double gate, int sign) {
             return (oldX-gate)*sign < 0 && (x-gate)*sign >= 0;
         };
@@ -89,7 +90,7 @@ struct Lesson {
         };
 
         if (kind == Kind::None) {
-            if (crosses(675,1) && std::abs(gateY(675)-310) <= 9) {
+            if (crosses(schoolTraining::entryGate,1) && std::abs(gateY(schoolTraining::entryGate)-310) <= 9) {
                 kind = Kind::Manji;
                 gear = 2;
             } else {
@@ -334,7 +335,7 @@ struct Lesson {
             failCone=std::min(9,cones+1); inputs.capture(now);
         }
         if (x > lastCone && sliding) slidePastFinish = true;
-        if (crosses(891,1) && std::abs(gateY(891)-310) <= 9) {
+        if (crosses(schoolTraining::exitGate,1) && std::abs(gateY(schoolTraining::exitGate)-310) <= 9) {
             complete = true;
             cleanExit = hadSlide && speed >= 2 && std::abs(slip) < .16 && !spin;
         }
@@ -479,6 +480,8 @@ struct Lesson {
         }
         if (coneHit) out[10] = "A blue cone was hit. Give each one enough room for the whole car.";
         const double timingPenalty = .75*(8-regular);
+        waveCount=similar;
+        timeCount=regular;
         unevenWaves=similar<9;
         const bool consistent = similar >= 7 && timingPenalty <= 2.25;
         const bool pass = consistent && !coneHit && complete && cleanExit && firstSlideAt <= firstCone &&

@@ -1050,6 +1050,11 @@ bool GfSchoolAssistDisabled(unsigned bit) { return (GfSchoolAssistMask() & bit) 
 static std::atomic<double> schoolSettings[34] = {{0.8}, {20}, {5}, {40}, {120}, {0.4}, {35}, {1}, {80}, {1}, {0}, {1}, {2750}, {35}, {35}, {0}};
 static const double schoolMin[34] = {0,0,0,10,10,0,5,0,0,0,0,0,0,20,20,0,-1};
 static const double schoolMax[34] = {4,60,15,1440,1440,1,100,2,160,2,1,2,5000,50,50,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,7,1};
+SchoolEyePoint* GfSchoolEyePoint() {
+    static SchoolEyePoint point{};
+    return &point;
+}
+
 double GfSchoolSetting(unsigned i) { return i<34 ? schoolSettings[i].load() : 0; }
 void GfSchoolSettingAdjust(unsigned i, double delta) {
     if(i>=34 || !std::isfinite(delta)) return;

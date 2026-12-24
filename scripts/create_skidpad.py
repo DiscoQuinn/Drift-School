@@ -101,7 +101,7 @@ def generate(root):
         signs.append((text.lower().replace(' ', '-'), x, y, width))
         for px in (x+.25, x+width-.25):
             face([point(px-.14,y,0),point(px+.14,y,0),
-                  point(px+.14,y,2.3),point(px-.14,y,2.3)], 14)
+                  point(px+.14,y,1.15),point(px-.14,y,1.15)], 14)
 
     def cone(x, y, solid=False):
         body = 11 if solid else 3
@@ -176,20 +176,23 @@ def generate(root):
             station_line(flick, .17, 10, .055, dashed=True)
             label(gear, 790-runup-7, 88+side*radius-1)
     sign('FULL CORNER', 790, 147)
+    # Match school_training.h. Keep the original approach and lateral guide.
     manji_y = 310
+    spacing = 25.3
+    end = 695+8*spacing+20
     sign('MANJI 2ND', 679, 322)
     for i in range(9):
-        cone(695+22*i, manji_y, solid=True)
-    for x in (675, 891):
+        cone(695+spacing*i, manji_y, solid=True)
+    for x in (675, end):
         for dy in (-9, 9):
             cone(x, manji_y+dy)
         stripe(x, manji_y-9, x, manji_y+9, .18, 1)
     for dy in (-9, 9):
-        stripe(675, manji_y+dy, 891, manji_y+dy, .16, 1)
-    manji_line = [(x, manji_y+5*math.cos((x-695)*math.pi/22)
-                   * max(0, min(1, (x-675)/12, (891-x)/12)))
-                  for x in range(675, 892)]
-    stripe(675, manji_y, 891, manji_y, .25, 2)
+        stripe(675, manji_y+dy, end, manji_y+dy, .16, 1)
+    manji_line = [(x, manji_y+5*math.cos((x-695)*math.pi/spacing)
+                   * max(0, min(1, (x-675)/12, (end-x)/12)))
+                  for x in [*range(675, math.ceil(end)), end]]
+    stripe(675, manji_y, end, manji_y, .25, 2)
     station_line(manji_line, .18, 9)
 
     sign('WELCOME', 776, 268)
@@ -255,10 +258,19 @@ def generate(root):
                       for v in refs]
         lines += ['kids 0']
     for key, x, y, width in signs:
+        # Separate single-sided faces with outward winding and readable UVs.
+        # In the AC file +Z points toward the observer on the lower-Y side.
         lines += ['OBJECT poly', f'name "campus-{key}"', f'texture "campus-{key}.png"',
-                  'numvert 4', f'{x} 1.15 {-y}', f'{x+width} 1.15 {-y}',
-                  f'{x+width} 3 {-y}', f'{x} 3 {-y}', 'numsurf 1', 'SURF 0x20',
-                  'mat 16', 'refs 4', '0 1 0', '1 0 0', '2 0 1', '3 1 1', 'kids 0']
+                  'numvert 8']
+        for start, finish, z in ((x, x+width, -y+.04), (x+width, x, -y-.04)):
+            lines += [f'{start} 1.15 {z}', f'{finish} 1.15 {z}',
+                      f'{finish} 3 {z}', f'{start} 3 {z}']
+        lines += ['numsurf 2']
+        for i in (0, 4):
+            lines += ['SURF 0x00', 'mat 16', 'refs 4', f'{i} 0 0', f'{i+1} 1 0',
+                      f'{i+2} 1 1', f'{i+3} 0 1']
+        lines += ['kids 0']
+        total_indices += 12
     if total_indices >= 32768:
         raise ValueError(f'Skid Pad exceeds the 16-bit signed triangle-index budget: {total_indices}')
     (dest/'school-skidpad.ac').write_text('\n'.join(lines)+'\n')

@@ -38,8 +38,236 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           git -C upstream checkout 664cbcb196cbacbdf96dbc38d9ce2029e47587aa
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          $graph="upstream/src/modules/graphic"
-          Get-Content "$graph/ssggraph/grscreen.cpp" | Select-String 'draw|Cam->|ssg|projection' | ForEach-Object {Write-Host "SSG $_"}
-          Get-Content "$graph/ssggraph/grcam.h" | Select-String 'get|fovy|eye|center' | ForEach-Object {Write-Host "CAM $_"}
-          Get-Content "$graph/osggraph/Viewer/OsgView.cpp" | Select-String 'Camera|Matrix|curCar' | ForEach-Object {Write-Host "OSG $_"}
-          git grep -n -E '695|871|891|1566|firstCone|manjiContact' -- '*.cpp' '*.h' '*.py' | ForEach-Object {Write-Host "LANE $_"}
+          git -C upstream submodule update --init --recursive
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python scripts/apply_overlay.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $version = (Get-Content upstream/drift-school/version.txt -Raw).Trim()
+          "SCHOOL_VERSION=$version" >> $env:GITHUB_ENV
+          # Legacy MSVC resource scripts expect this older data checkout path.
+          New-Item -ItemType Directory -Force upstream/data/data/icons | Out-Null
+          Copy-Item upstream/speed-dreams-data/data/data/icons/icon.ico upstream/data/data/icons/icon.ico
+          python scripts/prepare_school_ui.py upstream
+          python scripts/prepare_school_camera.py upstream
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python scripts/prepare_v30.py graphics upstream
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if (!(Test-Path upstream/data/data/icons/icon.ico)) { throw 'Windows resource icon missing' }
+          Invoke-WebRequest https://files.speed-dreams.net/public/029b3cbb2a215c7f468d93c5b6c8160e -OutFile z35.zip
+          if ((Get-FileHash z35.zip -Algorithm SHA256).Hash.ToLower() -ne 'ec8ad8e19c91c0fc3bcb1dad167d855db066b9522bbeaeff3295453cdb6c68bc') { throw 'Z35 checksum mismatch' }
+          Expand-Archive z35.zip upstream/speed-dreams-data/data/cars/models -Force
+          python scripts/prepare_school_car.py upstream/speed-dreams-data/data/cars/models/sc-kanagawa-z35gts/sc-kanagawa-z35gts.xml
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Prepare pinned dependency sources
+        run: python scripts/prepare_dependencies.py
+      - name: Restore dependency progress
+        id: dependency-cache
+        uses: actions/cache/restore@v5
+        with:
+          path: |
+            C:/sd-deps
+            C:/sd-libs
+          key: windows-2022-vs17-deps-${{ hashFiles('scripts/prepare_dependencies.py') }}-${{ github.run_id }}
+          restore-keys: windows-2022-vs17-deps-${{ hashFiles('scripts/prepare_dependencies.py') }}-
+      - name: Configure dependency build
+        run: |
+          cmake -S upstream/packaging/3rdParty-devel -B C:/sd-deps -G 'Visual Studio 17 2022' -A x64 -DEXTERNALS_INSTALL_DIR=C:/sd-libs -DCMAKE_INSTALL_PREFIX=C:/sd-libs -DOPTION_SQLITE3=OFF
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Validate PLIB before the long graphics build
+        run: |
+          cmake --build C:/sd-deps --config Release --target plib-v1.8.5-sd3 --parallel 4
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Build dependencies
+        env:
+          CL: /MP4
+        run: |
+          cmake --build C:/sd-deps --config Release --parallel 4
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Check steering and motion helpers
+        run: |
+          cmake -S drift-school/tests -B C:/sd-helper-tests -G 'Visual Studio 17 2022' -A x64 -DCMAKE_PREFIX_PATH=C:/sd-libs
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cmake --build C:/sd-helper-tests --config Release --parallel 4
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ctest --test-dir C:/sd-helper-tests -C Release --output-on-failure
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Save dependency progress even if compilation fails
+        if: always() && steps.dependency-cache.outcome == 'success'
+        uses: actions/cache/save@v5
+        with:
+          path: |
+            C:/sd-deps
+            C:/sd-libs
+          key: windows-2022-vs17-deps-${{ hashFiles('scripts/prepare_dependencies.py') }}-${{ github.run_id }}
+      - name: Prepare Windows game compilation
+        run: |
+          # Generated version resource already embeds the application icon.
+          $mainCmake = 'upstream/src/main/CMakeLists.txt'
+          $mainText = Get-Content $mainCmake -Raw
+          if (!$mainText.Contains(' main.rc resource.h')) { throw 'Legacy resource source anchor missing' }
+          Set-Content $mainCmake ($mainText.Replace(' main.rc resource.h', ' resource.h'))
+          foreach ($target in @('moto', 'broad')) {
+            $file = "upstream/freesolid/lib$target/CMakeLists.txt"
+            $text = Get-Content $file -Raw
+            if (!$text.Contains("add_library($target")) { throw "$target target missing" }
+            Set-Content $file ($text.Replace("add_library($target", "add_library($target STATIC"))
+          }
+          New-Item -ItemType Directory -Force C:/sd-libs/include/GL | Out-Null
+          Invoke-WebRequest https://raw.githubusercontent.com/KhronosGroup/OpenGL-Registry/6af574a14089ccfee87efe230ebcdd8742859813/api/GL/glext.h -OutFile C:/sd-libs/include/GL/glext.h
+          New-Item -ItemType Directory -Force C:/sd-libs/include/KHR | Out-Null
+          Invoke-WebRequest https://raw.githubusercontent.com/KhronosGroup/EGL-Registry/e964211ff5f7c2bcada786954a16d5b813379395/api/KHR/khrplatform.h -OutFile C:/sd-libs/include/KHR/khrplatform.h
+      - name: Configure Drift School
+        run: |
+          cmake -S upstream -B C:/sd-build -G 'Visual Studio 17 2022' -A x64 -DCMAKE_PREFIX_PATH=C:/sd-libs -DCMAKE_INSTALL_PREFIX="$env:GITHUB_WORKSPACE/package"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Build and stage game
+        env:
+          CL: /IC:/sd-libs/include
+        run: |
+          cmake --build C:/sd-build --config Release --parallel 4
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cmake --install C:/sd-build --config Release
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Invoke-WebRequest https://files.speed-dreams.net/public/7c1e9fea8dfad964c2fec8c68a29eb4c -OutFile summer-olsen.zip
+          if ((Get-FileHash summer-olsen.zip -Algorithm SHA256).Hash.ToLower() -ne '967cd52e214ff5e2b4f3385ae7b49bf2299fe97fcf7cd2793bde35b476946b12') { throw 'Summer Olsen checksum mismatch' }
+          Expand-Archive summer-olsen.zip olsen-source -Force
+          python scripts/prepare_v30.py stage package upstream olsen-source
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & scripts/paint-handbook-ui.ps1 package/share/games/speed-dreams-2/data/img
+          $data = 'package/share/games/speed-dreams-2'
+          $pad = Join-Path $data 'tracks/circuit/school-skidpad'
+          $mesh = Get-Content -Raw "$pad/school-skidpad.ac"
+          if (!(Test-Path "$pad/road-asphalt.png") -or $mesh -notmatch 'name "campus-pavement-1"\s+texture "road-asphalt.png"' -or $mesh -notmatch 'name "corner-control-1"\s+texture "road-asphalt.png"') { throw "Missing skid pad texture assignment" }
+          if ([regex]::Matches($mesh, 'numvert 8\s+(?:[^\r\n]+\r?\n){8}numsurf 2\s+SURF 0x00').Count -lt 6) { throw "Two-sided sign geometry missing" }
+          Write-Host 'Verified textured campus, separate sign faces and painted corner meshes'
+          $human = Join-Path $data 'drivers/human/human.xml'
+          [xml]$humanXml = Get-Content -Raw -LiteralPath $human
+          $player = $humanXml.SelectSingleNode('/params/section[@name="Robots"]/section[@name="index"]/section[@name="1"]/attstr[@name="car name"]')
+          if ($null -eq $player) { throw 'Default player is missing from the Windows package' }
+          $player.SetAttribute('val', 'sc-kanagawa-z35gts')
+          $humanXml.Save((Resolve-Path -LiteralPath $human).Path)
+          if (!(Test-Path -LiteralPath 'package/lib/games/speed-dreams-2/drivers/human/human.dll')) { throw 'Human driver DLL is missing' }
+          $dataRoot = (Resolve-Path -LiteralPath $data).Path
+          # The upstream user-files reader strips LF only. A CR becomes part of the path.
+          $userFiles = Join-Path $dataRoot 'user-files'
+          $entries = [IO.File]::ReadAllLines($userFiles)
+          foreach ($required in 'config/raceengine.xml', 'config/raceman/practice.xml', 'drivers/human/human.xml', 'drivers/human/preferences.xml') {
+            if ($required -notin $entries -or !(Test-Path -LiteralPath (Join-Path $dataRoot $required))) {
+              throw "First-launch settings are missing $required"
+            }
+          }
+          [IO.File]::WriteAllText($userFiles, ($entries -join "`n") + "`n")
+          
+          $modules = [xml](Get-Content -Raw -LiteralPath "$dataRoot/config/raceengine.xml")
+          foreach ($kind in 'racing', 'track', 'simu', 'graphic', 'sound') {
+            $module = $modules.SelectSingleNode("/params/section[@name='Modules']/attstr[@name='$kind']")
+            if ($null -eq $module) { throw "Race engine config has no $kind module" }
+            $moduleName = $module.GetAttribute('val')
+            $moduleFolder = switch ($kind) { 'simu' { 'simu' } default { $kind } }
+            if (!(Test-Path -LiteralPath "package/lib/games/speed-dreams-2/modules/$moduleFolder/$moduleName.dll")) {
+              throw "Configured $kind module $moduleName.dll is missing from the Windows package"
+            }
+          }
+          $preferences = Join-Path $dataRoot 'drivers/human/preferences.xml'
+          [xml]$defaults = Get-Content -Raw -LiteralPath $preferences
+          $transmission = $defaults.SelectSingleNode('/params/section[@name="Preferences"]/section[@name="Drivers"]/section[@name="1"]/attstr[@name="transmission"]')
+          if ($null -eq $transmission) { throw 'Default player transmission is missing' }
+          $transmission.SetAttribute('val', 'sequential')
+          $defaults.Save($preferences)
+          & scripts/draw-controller-guide.ps1 "$dataRoot/data/img/drift-school-controller.png"
+          & scripts/make-zee-livery.ps1 "$data/cars/models/sc-kanagawa-z35gts"
+          if (!(Test-Path "$data/cars/models/sc-kanagawa-z35gts/sc-kanagawa-z35gts-drift-school.png")) { throw 'ZEE livery missing' }
+          node scripts/olsen-course.cjs "$data/tracks/road/summer-olsen-school/Summer-Olsen.acc" package/Summer-Olsen-course.json
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & scripts/bake-olsen-guides.ps1 "$data/tracks/road/summer-olsen-school/Summer-Olsen.acc" package/Summer-Olsen-course.json scripts/olsen-authored-ink.txt
+          [xml]$graph = Get-Content -Raw -Encoding utf8 "$dataRoot/config/graph.xml"
+          $cam = $graph.SelectSingleNode('//section[@name="Player"]/attnum[@name="camera head list"]')
+          if (!$cam) { throw 'Chase camera preference missing' }
+          $cam.SetAttribute('val','1')
+          $graph.Save("$dataRoot/config/graph.xml")
+          (Get-Content upstream/drift-school/BUILD_STATUS.txt -Raw).Replace('@VERSION@',$env:SCHOOL_VERSION) | Set-Content package/BUILD_STATUS.txt
+          python -m py_compile drift-school/workshop/skills_tree.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Build native Car Workshop executable
+        run: |
+          python -m pip install pyinstaller==6.16.0 numpy==2.2.6 pillow==11.3.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python drift-school/workshop/test_replay.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $schemaPath = (Resolve-Path drift-school/workshop/schema.json).Path
+          python -m PyInstaller --noconfirm --onefile --windowed --name Drift-School-Workshop --add-data "${schemaPath}:." --distpath workshop-dist --workpath workshop-build --specpath workshop-build drift-school/workshop/workshop_app.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $carXml = (Resolve-Path 'package/share/games/speed-dreams-2/cars/models/sc-kanagawa-z35gts/sc-kanagawa-z35gts.xml').Path
+          $test = Start-Process -FilePath "$pwd/workshop-dist/Drift-School-Workshop.exe" -ArgumentList "--self-test --result-file workshop-selftest.json --car `"$carXml`"" -Wait -PassThru
+          if ($test.ExitCode -ne 0) { Get-Content workshop-selftest.json; throw 'Packaged Workshop self-test failed' }
+          $result = Get-Content workshop-selftest.json -Raw | ConvertFrom-Json
+          if (!$result.passed) { throw 'Workshop render/import self-test did not pass' }
+          Get-Content workshop-selftest.json
+          New-Item -ItemType Directory -Force package/bin | Out-Null
+          Copy-Item workshop-dist/Drift-School-Workshop.exe package/bin/Drift-School-Workshop.exe
+      - name: Build and check the student launcher
+        run: |
+          $sources = (Get-ChildItem drift-school/launcher/*.cs).FullName
+          & "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /target:winexe /platform:x64 "/out:$pwd\package\Drift-School.exe" @sources
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Copy-Item 'drift-school/launcher/Handbook' package/Handbook -Recurse
+          if ((Get-ChildItem package/Handbook -Filter 'book-*.jpg').Count -ne 23) { throw 'Incomplete handbook' }
+          $art = Start-Process -FilePath "$pwd/package/Drift-School.exe" -ArgumentList "--art `"$pwd\package\share\games\speed-dreams-2\data\img`"" -Wait -PassThru
+          if ($art.ExitCode -ne 0) { Get-Content package/launcher-error.txt; throw 'Artwork failed' }
+          foreach ($asset in 'school-home.png','school-grid.png','school-tree.png','school-check.png') {
+            if (!(Test-Path "$pwd/package/share/games/speed-dreams-2/data/img/$asset")) { throw "Missing $asset" }
+          }
+          $test = Start-Process -FilePath "$pwd/package/Drift-School.exe" -ArgumentList '--self-test' -PassThru -Wait
+          if ($test.ExitCode -ne 0) { Get-Content package/launcher-error.txt; throw 'Launcher check failed' }
+          Write-Host 'Launcher verified 23 handbook spreads, intro, graphics, sound and controls.'
+      - name: Publish Windows test download
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Release assets are durable downloads, separate from Actions artifact quota.
+          # A unique tag preserves earlier playable builds and every rerun attempt.
+          $tag = "windows-test-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          $zip = "Drift-School-$env:SCHOOL_VERSION-Windows.zip"
+          @'
+          @echo off
+          pushd "%~dp0" || exit /b 1
+          start "" "Drift-School.exe"
+          popd
+          '@ | Set-Content -Encoding ascii "package/Play Drift School.cmd"
+          Compress-Archive -Path package/* -DestinationPath $zip -CompressionLevel Optimal
+          if (!(Test-Path $zip)) { throw 'Windows package ZIP missing' }
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+          Write-Host "Package SHA256 $hash"
+          "$hash  $zip" | Set-Content -Encoding ascii "$zip.sha256"
+          $notes = @(
+            "Windows test package from source commit $env:GITHUB_SHA.",
+            "",
+            "Extract to a separate folder and launch Drift-School.exe or use bin/speed-dreams-2.exe directly.",
+            "See BUILD_STATUS.txt and the repository README for version and test instructions.",
+            "Compilation and executable self-tests do not establish driving feel or teaching suitability.",
+            "",
+            "SHA256: $hash"
+          )
+          $notes | Set-Content -Encoding utf8 release-notes.txt
+          $title = "Drift School $env:SCHOOL_VERSION"
+          gh release create $tag $zip "$zip.sha256" --repo "$env:GITHUB_REPOSITORY" --target "$env:GITHUB_SHA" --title "$title (build $env:GITHUB_RUN_NUMBER)" --notes-file release-notes.txt --prerelease --latest=false
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $releaseUrl = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/releases/tag/$tag"
+          "## Windows test download" | Add-Content $env:GITHUB_STEP_SUMMARY
+          "[$zip]($releaseUrl)" | Add-Content $env:GITHUB_STEP_SUMMARY
+          "Source: $env:GITHUB_SHA" | Add-Content $env:GITHUB_STEP_SUMMARY
+          "SHA256: $hash" | Add-Content $env:GITHUB_STEP_SUMMARY
+      - name: Report Drift School Windows build result
+        if: always() && github.ref_name == 'test/v40-school'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ job.status }}
+        run: |
+          $state = if ($env:RESULT -eq 'success') { 'success' } else { 'failure' }
+          gh api --method POST "repos/$env:GITHUB_REPOSITORY/statuses/$env:GITHUB_SHA" -f state="$state" -f context=windows-build/run -f target_url="$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"

@@ -79,7 +79,18 @@ inline void focus(Debrief& b,const Lesson& d,const schoolStation::Lesson& s,Revi
     else if(corner && s.uneven) mark(2,"Uneven slide","When did the car start to rock?","Let the car settle after the catch.");
     else if(corner && s.shortArc) mark(2,"Part of the bend lacked drift","Where did you feel the rear take grip?","Carry the slide from turn-in right through the bend.");
     else if(corner) mark(2,"Missed the guide line","Where was the apex as you turned in?","Bring the car closer to the painted guide through the bend.");
-    else mark(3,s.unevenWaves?"Uneven waves":"Transition timing","When did you pick up the gas on each swing?","Catch quickly and time the gas with the return swing.");
+    else if(s.linkedCones<7)
+        mark(3,"Incomplete catches","Had you caught the new drift by the next cone?","Let the weight swing back, then catch the rear as it comes across.");
+    else if(s.waveCount<7 || (s.timeCount>=7 && s.linkedCones==9 && s.waveCount<9)) {
+        b.balance="Some waves reached farther out than others.";
+        mark(2,"Uneven width","Did you carry the same momentum to both sides?","Try matching how far you swing past each cone.");
+    } else if(s.timeCount<7) {
+        b.balance="You kept a consistent width on most of the swings.";
+        mark(3,"Transition timing","Where did you feel the new slide take hold?","Use halfway between cones as your reference. Time the gas with the swing.");
+    } else {
+        b.balance="Your waves followed a steady rhythm.";
+        mark(3,"Catch at a cone","Was the rear still coming across at the cone?","Catch the new slide before you pass the next cone.");
+    }
 
     // Suggest a vision experiment only when the body repeatedly changes course.
     // We cannot see the driver's eyes. Never override a specific failure cue.
