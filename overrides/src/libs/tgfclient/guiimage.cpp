@@ -39,7 +39,7 @@
     @param	w	Width of the image on the screen
     @param	h	Height of the image on the screen
     @param	name	Filename on the source image (png)
-	@param canDeform If true, full X and Y autoscale, otherwise, keep aspect ratio but cut sides or top/bottom to fill target w,h rectangle (default: true)
+	@param canDeform If true, full X and Y autoscale, otherwise, fit the entire image inside the rectangle (default: true)
     @return	Image Id
 		<br>-1 Error*/
 int GfuiStaticImageCreate(void *scr, int x, int y, int w, int h, const char *name,
@@ -220,41 +220,26 @@ gfuiDrawImage(tGfuiObject *obj)
 	GLfloat ty1 = 1.0f - image->srcHeight / (GLfloat)texPow2Height;
 	GLfloat ty2 = 1.0;
 
-	// If the aspect ratio of the image has to be kept, compute the width/height of the symetrical
-	// left/right / top/bottom areas of the original image that will need to be clipped
-	// in order to keep its aspect ratio.
-	if (!image->canDeform)
-	{
-		const GLfloat rfactor = image->srcWidth * (GLfloat)(obj->ymax - obj->ymin)
-			                    / image->srcHeight / (GLfloat)(obj->xmax - obj->xmin);
-
-		if (rfactor >= 1.0f) {
-			// If aspect ratio of image widget is smaller than source image's one, "cut off" sides.
-			const GLfloat tdx = image->srcWidth * (rfactor - 1.0f) / texPow2Width / 2.0f;
-			tx1 += tdx;
-			tx2 -= tdx;
-		} else {
-			// If aspect ratio of view is larger than image's one, "cut off" top and bottom.
-			const GLfloat tdy = image->srcHeight * (1.0f / rfactor - 1.0f) / texPow2Height / 2.0f;
-			ty1 += tdy;
-			ty2 -= tdy;
-		}
-	}
-
-// 	GfLogDebug("gfuiDrawImage(glId=%lu) : screen(xl=%d, xr=%d, yb=%d, yt=%d), "
-// 			   "image(w=%d, h=%d, w2=%d, h2=%d) ...\n",
-// 			   obj, obj->xmin, obj->xmax, obj->ymin, obj->ymax,
-// 			   image->srcWidth, image->srcHeight, texPow2Width, texPow2Height);
-// 	GfLogDebug("... tx1=%.2f, tx2=%.2f, ty1=%.2f, ty2=%.2f\n",
-// 			   tx1, tx2, ty1, ty2);
-
-	// Display texture.
+	// Contain the source within the widget without trimming its UVs.
+    GLfloat left=obj->xmin, right=obj->xmax, bottom=obj->ymin, top=obj->ymax;
+    if(!image->canDeform && image->srcWidth && image->srcHeight) {
+        const GLfloat width=right-left, height=top-bottom;
+        const GLfloat aspect=GLfloat(image->srcWidth)/image->srcHeight;
+        if(width>height*aspect) {
+            left+=(width-height*aspect)*.5f;
+            right=left+height*aspect;
+        } else {
+            bottom+=(height-width/aspect)*.5f;
+            top=bottom+width/aspect;
+        }
+    }
+    // Display texture.
 	glBegin(GL_TRIANGLE_STRIP);
 
-	glTexCoord2f(tx1, ty1); glVertex2f(obj->xmin, obj->ymin);
-	glTexCoord2f(tx1, ty2); glVertex2f(obj->xmin, obj->ymax);
-	glTexCoord2f(tx2, ty1); glVertex2f(obj->xmax, obj->ymin);
-	glTexCoord2f(tx2, ty2); glVertex2f(obj->xmax, obj->ymax);
+	glTexCoord2f(tx1, ty1); glVertex2f(left, bottom);
+	glTexCoord2f(tx1, ty2); glVertex2f(left, top);
+	glTexCoord2f(tx2, ty1); glVertex2f(right, bottom);
+	glTexCoord2f(tx2, ty2); glVertex2f(right, top);
 
 	glEnd();
 

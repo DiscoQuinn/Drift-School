@@ -97,6 +97,42 @@ void eights(int gear) {
     check(a.report[3].find("Right loop")!=std::string::npos && a.report[8]=="10","figure report");
 }
 int main() try {
+    {
+        using namespace schoolDonut;
+        Lesson a;
+        a.figure=a.running=true;
+        a.startGear=1;
+        for(int i=0;i<30;++i){a.time+=.02;a.identifyFigureRing(785,200,.02);}
+        check(a.figureGear==2,"outer approach");
+        for(int i=0;i<30;++i){a.time+=.02;a.identifyFigureRing(810,200,.02);}
+        check(a.figureGear==1,"correct provisional ring");
+        Lesson unknown;
+        unknown.figure=unknown.running=true;
+        unknown.elapsedSlide=3;
+        unknown.finish();
+        check(unknown.report[8].find("Unscored")==0,"uncertain exercise");
+        SchoolMotion stable,rocking;
+        for(int i=0;i<60;i++){
+            stable.observe(.11*i,.4,1.2,.02*i);
+            rocking.observe(.11*i,.4,i%2?.6:1.3,0);
+        }
+        check(!stable.beats && rocking.beats>=2,"body response");
+        ReviewMemory history;
+        schoolStation::Lesson none;
+        Lesson d;
+        d.elapsedSlide=5;d.startGear=1;d.lostAngle=d.heldPower=true;
+        d.report[8]="7/10";
+        for(int i=0;i<7;i++){
+            auto b=assess(d,none);
+            focus(b,d,none,history);
+            check(b.phase==2 && b.next.find("countersteer")!=std::string::npos,"power already held");
+        }
+        check(history.recent.begin()->second.size()==5,"review history cap");
+        d.report[8]="10/10";
+        auto praise=assess(d,none);
+        focus(praise,d,none,history);
+        check(praise.phase<0 && praise.question.empty(),"perfect praise only");
+    }
     using schoolDonut::coachTap;using schoolDonut::Tap;
     check(coachTap(false,false)==Tap::Start && coachTap(true,false)==Tap::Review &&
           coachTap(false,true)==Tap::Clear,"start review clear");

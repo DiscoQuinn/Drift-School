@@ -88,7 +88,14 @@ partial class School {
         L("Select a display mode or keep the recommended settings.",412,360,573,50,17,Color.Silver);
         B("Sound",33,428,350,()=>Options(true),53);
         L("Adjust the volume before driving.",412,429,573,50,17,Color.Silver);
-        if(!firstDrive) B("Reset skills tree",33,510,350,ResetProgress);
+        if(!firstDrive) {
+            B("Reset skills tree",33,510,350,ResetProgress);
+            B("About / Our mission",412,510,350,()=>MessageBox.Show(this,
+                "The purpose of Drift School is to develop intentional, repeatable control of a vehicle in oversteer.\n\n"+
+                "Students should learn to initiate a drift at will, maintain it, manipulate it and exit it deliberately. They should understand the four parts of a drift sufficiently to recognize their own mistakes and progressively become capable of correcting them independently.\n\n"+
+                "Drift angle is a variable available to the driver. Its appropriate use depends on the vehicle, course, momentum and intended outcome.",
+                "SpeedHero Drift School / Our mission"));
+        }
         else L("Your choices are saved when you continue. You can change them later in Options.",33,515,950,46,18,mint);
         B(firstDrive?"Continue":"Done",730,594,254,CompleteSetup,48).ForeColor=mint;
         FinishPage();

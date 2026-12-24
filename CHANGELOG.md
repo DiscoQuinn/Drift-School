@@ -6,6 +6,7 @@ This is a guide to important changes in the school. Earlier notes may describe a
 
 | Checkpoint | Significant change | Evidence |
 |---|---|---|
+| V39 | Provisional Figure 8 ring, highlighted coaching focus, short practice history and menu fitting | [Test plan and limits](V39.md) |
 | Early builds | Reduced the original driving flow to selecting a car and lesson, then solo practice. Added recording and investigation tools. | [Historical overview](build-notes/project-history-readme.md) |
 | V22–23 | Car Workshop and native entry point | [Workshop notes](build-notes/v23-native-workshop.md) |
 | V24–25.1 | Continuous steering, then a better way to inspect runs | [Steering](build-notes/v24-continuous-steering.md) · [Replay](build-notes/v25-telemetry-replay.md) |

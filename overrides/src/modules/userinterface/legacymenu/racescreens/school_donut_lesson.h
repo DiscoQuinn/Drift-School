@@ -16,6 +16,9 @@ enum Cue : unsigned { Gear = 1, Wide = 2, Lap = 4, Lobe = 8, Eight = 16 };
 constexpr double crossoverX = 835.0, centerY = 200.0, radiusFirst = 12.5;
 
 struct Lesson {
+    SchoolMotion motion;
+    bool lostAngle=false, heldPower=false;
+    double evidenceAt=-10;
     schoolFeedback::Handoff crossovers;
     double previousRingSlip = 0, ringAngleVariation = 0, ringAngleTime = 0;
     double time = -1, gearTime = 0, wideTime = 0, angle = 0, bearing = 0;
@@ -79,6 +82,12 @@ struct Lesson {
     {
         if (!running) return;
         running = false;
+        if(figure && !figureGear) {
+            report[0]="Figure 8";
+            report[8]="Unscored - uncertain ring";
+            session.result(report[0],report[8]);
+            return;
+        }
         if (elapsedSlide < .45 && !spun) {
             report[0]="Brief slide - no scored attempt";
             report[8]="Unscored - less than 0.45 s of drift";
@@ -217,10 +226,15 @@ struct Lesson {
 
     void identifyFigureRing(double x, double y, double dt)
     {
-        if (figureGear) return;
+        if (seen & Eight) return;
+        if(time-evidenceAt>.14) candidateTime=0;
+        evidenceAt=time;
         if (std::abs(x-crossoverX) < 3 && std::abs(y-centerY) < 5)
             enteredCrossoverBeforeLock = true;
-        if (std::abs(x-crossoverX) < 5) return;
+        if (std::abs(x-crossoverX) < 5) {
+            candidateTime=0;
+            return;
+        }
         const double across = std::abs(x-crossoverX), dy = y-centerY;
         int closest = 0;
         double best = 1e6, runnerUp = 1e6;
@@ -241,7 +255,22 @@ struct Lesson {
         if (closest != ringCandidate) candidateTime = 0;
         ringCandidate = closest;
         candidateTime += dt;
-        if (candidateTime >= .18) figureGear = closest;
+        // The approach can graze another ring. Require sustained evidence
+        // before replacing a provisional choice. Never combine different lobes.
+        if(closest==figureGear || candidateTime < (figureGear || closest!=startGear ? .48 : .18)) return;
+        if(figureGear) {
+            side=firstSide=firstTurn=0;
+            previousLobeSample=false;
+            pending &= ~(Gear|Lobe|Wide);
+            seen &= ~(Gear|Lobe|Wide);
+            outside=gearTime=figureAngle=0;
+            movedThroughGate=earlyFlip=lateFlip=false;
+            gateTime=crossTime=-1;
+            slipSide=trackSide=0;
+            for(int i=0;i<2;++i) sideArc[i]=sideError[i]=sideTime[i]=0;
+            motion=SchoolMotion{};
+        }
+        figureGear=closest;
     }
 
     void sampleFigure(double x, double y, double speed, double slip)
@@ -458,6 +487,8 @@ struct Lesson {
             const double turn = rx*worldVy-ry*worldVx;
             const double ratio = measuredRadius * speed;
             const double target = figure ? lobeRadius : 12.5 * (ring == 3 ? 4 : ring);
+            if(!figure || std::abs(worldX-crossoverX)>5)
+                motion.observe(now,signedSlip,car._yaw_rate,measuredRadius-target);
             if(entryAngle<0 && ratio>1 && elapsedSlide<.65){
                 entryAngle=std::atan2(std::abs(radial),std::abs(turn))*180/pi;
                 entryOffset=(measuredRadius-target)/target;
@@ -616,7 +647,11 @@ struct Lesson {
             return;
         }
         if (!sliding || car._gear != ring) {
-            if(orbit && std::abs(angle)>.35) fadedAt=std::abs(angle);
+            if(orbit && std::abs(angle)>.35) {
+                fadedAt=std::abs(angle);
+                lostAngle=slip<.16 && speed>=2 && car._gear==ring;
+                heldPower=car.priv.schoolThrottleMapped>.86;
+            }
             gap=0;lapStart=-1;
             orbit = false;
             angle = wideTime = 0;
@@ -657,6 +692,7 @@ struct Lesson {
 
 }
 #include "school_instructor.h"
+#include "school_focus.h"
 namespace schoolDonut {
 #ifndef SCHOOL_STATION_TEST
 static Lesson lesson;
@@ -665,6 +701,7 @@ static bool enabled = false, available = false;
 static int toggleButton = -1;
 static int button = -1;
 static Debrief feedback;
+static ReviewMemory memory;
 static bool shownCue = false;
 
 
@@ -683,6 +720,7 @@ static void toggle(void*)
         enabled = false;
         if (!lesson.report[0].empty()) {
             feedback=assess(lesson,station);
+            focus(feedback,lesson,station,memory);
             if(session.failed) feedback.data[7]="Log save failed";
         } else {
             feedback=Debrief{};
@@ -695,6 +733,7 @@ static void toggle(void*)
             feedback.next="Try one deliberate start with Coach on.";
         }
         if(session.file.is_open()) {
+            session.file<<"# focus  "<<feedback.phase<<" | "<<feedback.reason<<" | "<<feedback.progress<<std::endl;
             session.file<<"# instructor  "<<feedback.name<<" | "<<feedback.setup<<" | "<<feedback.start
                 <<" | "<<feedback.balance<<" | "<<feedback.exit<<" | "<<feedback.question<<" | "<<feedback.next<<std::endl;
             if(!session.file)session.failed=true;
@@ -736,6 +775,7 @@ static void refresh(void* screen)
 }
 static void init(void* screen)
 {
+    memory=ReviewMemory{};
     session.close();
     lesson = Lesson{};
     station = schoolStation::Lesson{};

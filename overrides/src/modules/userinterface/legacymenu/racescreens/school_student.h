@@ -20,7 +20,8 @@ static void draw(const tCarElt& c){
     auto label=[](int x,int y,const std::string& str,float* color){GfuiDrawString(str.c_str(),color,GFUI_FONT_SMALL_C,x,y);};
     if(schoolDonut::lesson.note){
         const auto& b=schoolDonut::feedback;
-        box(9,117,622,264,bg);box(431,126,1,245,gray);
+        box(9,71,622,310,bg);box(431,80,1,291,gray);
+        float amber[]={1,.71f,.17f,1},shade[]={.26f,.16f,.035f,1};
         label(20,360,b.name+"   /   "+b.score,b.score.find("0/10")==0?red:white);
         const char* titles[]={"Setup","Initiation","Control","Exit / link"};
         const std::string* tips[]={&b.setup,&b.start,&b.balance,&b.exit};
@@ -36,13 +37,20 @@ static void draw(const tCarElt& c){
             if(pos<line.size())label(30,y-13,line.substr(pos+1),color);
         };
         for(int i=0;i<4;i++){
-            int y=338-42*i;box(20,float(y),4,12,ink[i]);label(30,y,titles[i],ink[i]);wrap(y-14,*tips[i],white);
+            int y=338-44*i;
+            if(i==b.phase){
+                box(16,float(y-31),409,44,shade);
+                label(145,y,b.reason,amber);
+            }
+            box(20,float(y),4,12,ink[i]);label(30,y,titles[i],ink[i]);wrap(y-14,*tips[i],white);
         }
-        if(!b.perfect)wrap(171,b.question,cyan);
-        wrap(141,b.next,green);
+        if(!b.perfect)wrap(159,b.question,cyan);
+        wrap(126,b.next,green);
+        if(!b.progress.empty())label(30,86,b.progress,white);
+        if(b.phase>=0)label(444,155,"Gold = main problem",amber);
         label(444,360,"Run data",muted);
         for(int i=0;i<8;i++)label(444,331-21*i,b.data[i],muted);
-        label(444,135,"Tap coach to clear",white);
+        label(444,92,"Tap coach to clear",white);
     } else {
         const auto& p=c.priv;
         box(9,10,151,95,bg);

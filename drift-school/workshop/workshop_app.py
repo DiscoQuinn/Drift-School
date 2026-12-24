@@ -61,12 +61,26 @@ def atomic_write(path,data):
 
 class Workshop:
     def __init__(self,root,car='',profile=''):
-        self.root=root;root.title('Drift School Car Workshop — V23');root.geometry('1280x850');root.minsize(960,680)
+        self.root=root;root.title('SpeedHero Drift School / Car Workshop');root.geometry('1280x850');root.minsize(960,680)
         self.original,self.missing=installed_fields(car);self.current=copy.deepcopy(self.original);self.car=car;self.profile=profile;self.wheel=tk.StringVar(value='Front Right Wheel');self.value=tk.StringVar();self.info=tk.StringVar();self.status=tk.StringVar(value='Installed baseline: '+car if car else 'Recorded baseline fallback — select installed car XML before tuning.')
-        toolbar=ttk.Frame(root,padding=10);toolbar.pack(fill='x')
+        root.configure(background='#10141b')
+        style=ttk.Style(root)
+        style.theme_use('clam')
+        style.configure('.',background='#151b24',foreground='#eef4fa')
+        style.configure('TButton',background='#27303c',padding=4)
+        style.map('TButton',background=[('active','#185879')])
+        style.configure('TNotebook.Tab',background='#27303c',padding=(7,5))
+        style.map('TNotebook.Tab',background=[('selected','#185879')],foreground=[('selected','#83f9ce')])
+        for widget in ('Treeview','TEntry','TCombobox'):
+            style.configure(widget,fieldbackground='#ffffff',background='#ffffff',foreground='#151b24')
+        style.map('Treeview',background=[('selected','#185879')],foreground=[('selected','#ffffff')])
+        style.configure('Treeview.Heading',background='#27303c',foreground='#ffffff')
+        style.configure('Mission.TLabel',foreground='#83f9ce',font=('Arial',12,'bold italic'))
+        ttk.Label(root,text='SpeedHero    /    Car Workshop',style='Mission.TLabel').pack(anchor='w',padx=12,pady=(7,0))
+        toolbar=ttk.Frame(root,padding=6);toolbar.pack(fill='x')
         for name,fn in [('Open car XML',self.open_car),('Skins',self.open_skins),('Save project',self.save_project),('Load project',self.load_project),('Revert all',self.revert),('Apply preset',self.apply),('Restore original',self.restore)]:ttk.Button(toolbar,text=name,command=lambda fn=fn:self.safe(fn)).pack(side='left',padx=3)
-        selector=ttk.Combobox(toolbar,textvariable=self.wheel,values=['Front Right Wheel','Front Left Wheel','Rear Right Wheel','Rear Left Wheel'],state='readonly',width=20);selector.pack(side='left',padx=4);selector.bind('<<ComboboxSelected>>',lambda e:self.draw('Tires'))
-        ttk.Label(root,textvariable=self.status,wraplength=1200).pack(fill='x',padx=12)
+        selector=ttk.Combobox(root,textvariable=self.wheel,values=['Front Right Wheel','Front Left Wheel','Rear Right Wheel','Rear Left Wheel'],state='readonly',width=20);selector.pack(anchor='w',padx=12);selector.bind('<<ComboboxSelected>>',lambda e:self.draw('Tires'))
+        ttk.Label(root,textvariable=self.status,wraplength=895).pack(fill='x',padx=12)
         ttk.Label(root,text='Gray = installed original   •   Teal = edited   |   Applying/restoring requires restarting the game and starting a new lesson.').pack(fill='x',padx=12,pady=5)
         self.notebook=ttk.Notebook(root);self.notebook.pack(fill='both',expand=True,padx=10,pady=5);self.views={}
         for name in TABS:
@@ -77,7 +91,7 @@ class Workshop:
             scroll=ttk.Scrollbar(left,orient='vertical',command=tree.yview);tree.configure(yscrollcommand=scroll.set);scroll.pack(side='right',fill='y');tree.pack(fill='both',expand=True)
             tree.bind('<<TreeviewSelect>>',lambda e,n=name:self.select(n))
             canvas=tk.Canvas(right,bg='white',highlightthickness=0);canvas.pack(fill='both',expand=True);canvas.bind('<Configure>',lambda e,n=name:self.draw(n))
-            caption=ttk.Label(right,text='',wraplength=520,justify='left');caption.pack(fill='x',pady=8)
+            caption=ttk.Label(right,text='',wraplength=365,justify='left');caption.pack(fill='x',pady=8)
             self.views[name]=(tree,canvas,caption)
         editor=ttk.Frame(root,padding=10);editor.pack(fill='x');ttk.Label(editor,textvariable=self.info).pack(side='left',fill='x',expand=True);ttk.Entry(editor,textvariable=self.value,width=14).pack(side='left');ttk.Button(editor,text='Set selected value',command=lambda:self.safe(self.edit)).pack(side='left',padx=8)
         self.notebook.bind('<<NotebookTabChanged>>',lambda e:self.select(self.tab()))

@@ -7,6 +7,8 @@ inline Tap coachTap(bool enabled,bool reviewing){
 }
 struct Debrief {
     bool perfect=false;
+    int phase=-1;
+    std::string reason,progress;
     std::string question;
     std::string name,score,setup,start,balance,exit,next;
     std::array<std::string,8> data{};
@@ -48,7 +50,7 @@ inline Debrief assess(const Lesson& d,const schoolStation::Lesson& s) {
         const bool off=d.elapsedSlide>0 && d.outside>=.2*d.elapsedSlide;
         const bool fast=d.settledTime>.3 && d.entryWide>.22 && pace>1.12*d.settledSpeed/d.settledTime;
         const bool slow=d.settledTime>.3 && d.entryTight>.22 && pace<.88*d.settledSpeed/d.settledTime;
-        const bool rough=d.ringAngleTime>1 && d.ringAngleVariation/d.ringAngleTime>.55;
+        const bool rough=d.motion.beats>=2;
         b.name=eight?"Figure 8":"Donut";
         b.data[6]=eight?"Left arc  "+num(d.sideArc[0]*57.296)+" deg":"Laps  "+num(d.laps);
         b.data[7]=eight?"Right arc  "+num(d.sideArc[1]*57.296)+" deg":"On ring  "+num(100*(1-d.outside/std::max(.001,d.elapsedSlide)))+"%";
@@ -85,12 +87,12 @@ inline Debrief assess(const Lesson& d,const schoolStation::Lesson& s) {
             b.balance=wide?"Your circle opened away from the cone.":"You pulled in too close to the cone.";
             b.next=fast?"Bring less speed into the same turn-in point.":slow?"Carry a little more pace into the first arc.":
                 wide?"Look around the cone and aim back at the ring.":"Open your steering a little to widen the arc.";
-        } else if(in.pulls || in.clutches>1){
+        } else if(rough && (in.pulls || in.clutches>1)){
             b.balance="You kept restarting the slide mid-turn.";
             b.next="After the break, balance it with small gas changes.";
-        } else if(rough||d.quickReversal){
-            b.balance=d.gasSteps>d.steerSteps?"The angle varied as you worked the gas.":"The car rocked back and forth on the arc.";
-            b.next=d.gasSteps>d.steerSteps?"Use smaller squeezes of gas to settle the rear.":"Make a smaller catch and let the car settle.";
+        } else if(rough){
+            b.balance="The car rocked back and forth on the arc.";
+            b.next="After the catch, let the car settle between corrections.";
         } else if(!done){
             b.balance=d.earlyCatch?"You caught it before the angle could build.":d.fadedAt?"The rear hooked up partway around.":"You started a slide but lost the rhythm.";
             b.next=d.earlyCatch?"Wait for the rear to move before you catch it.":eight?"Finish one steady loop before switching sides.":"Feed in gas as you feel the rear grip again.";

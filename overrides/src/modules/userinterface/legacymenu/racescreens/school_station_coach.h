@@ -10,6 +10,7 @@
 #include <school_feedback_cues.h>
 #include "school_review.h"
 
+#include "school_motion.h"
 namespace schoolStation {
 using schoolTraining::firstCone;
 using schoolTraining::lastCone;
@@ -17,6 +18,8 @@ using schoolTraining::firstSwitch;
 using schoolTraining::spacing;
 struct Lesson {
     enum class Kind { None, Corner, Manji };
+    SchoolMotion motion;
+    mutable bool uneven=false, shortArc=false, unevenWaves=false;
     Kind kind = Kind::None;
     double time = -1, previousX = 0, previousY = 0;
     double cornerX = 0, radius = 0, halfWidth = 4.5;
@@ -201,6 +204,7 @@ struct Lesson {
                 const double margin=halfWidth-1.25;
                 const double normalized=magnitude(u/(radius-margin),v/(radius+margin));
                 const double error=normalized>.001 ? magnitude(u,v)*(1.-1./normalized) : -radius;
+                if(sliding) motion.observe(now,slip,car._yaw_rate,error);
                 lineError+=std::abs(error)*dt;lineTime+=dt;arcExitSpeed=speed;
                 if(std::abs(theta-pi*.5)<apexDelta) {apexDelta=std::abs(theta-pi*.5);apexError=error;}
                 const bool inside = std::abs(pathError) <= halfWidth;
@@ -247,6 +251,7 @@ struct Lesson {
             firstSlideAt = x;
         }
         if (inCones && sliding) {
+            motion.observe(now,slip,car._yaw_rate,y-310-5*std::cos((x-firstCone)*pi/spacing));
             slideTime += dt;
             if (car._gear != gear) wrongGearTime += dt;
 
@@ -375,6 +380,8 @@ struct Lesson {
             }
             if (spin) out[11] = spinHint;
             const bool wobbly = slideTime > .5 && slideVariation/slideTime > .55;
+            uneven=wobbly;
+            shortArc=arcs<9 || slideTime<.85*curveTime;
             if (wobbly && !spin) {
                 const char* section = wobbleAt < 0 ? "in the corner" : wobbleAt < 1.05 ? "near entry" :
                                       wobbleAt < 2.1 ? "mid-corner" : "near exit";
@@ -472,6 +479,7 @@ struct Lesson {
         }
         if (coneHit) out[10] = "A blue cone was hit. Give each one enough room for the whole car.";
         const double timingPenalty = .75*(8-regular);
+        unevenWaves=similar<9;
         const bool consistent = similar >= 7 && timingPenalty <= 2.25;
         const bool pass = consistent && !coneHit && complete && cleanExit && firstSlideAt <= firstCone &&
                           linkedCones >= 7 && !missedCone && !lostLink &&

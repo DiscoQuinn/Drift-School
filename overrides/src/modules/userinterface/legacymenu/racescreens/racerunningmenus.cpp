@@ -764,14 +764,16 @@ static void schoolPauseOpen(void*)
 {
     if (!schoolPauseScreen) {
         schoolPauseScreen = GfuiScreenCreate(settings::bg);
-        GfuiScreenAddBgImg(schoolPauseScreen, "data/img/splash-stoprace.jpg");
-        GfuiLabelCreate(schoolPauseScreen,"Paused",GFUI_FONT_LARGE_C,50,410,500,GFUI_ALIGN_HL,40);
+        const std::string gridPath=std::string(GfDataDir())+"data/img/school-grid.png";
+        if(GfFileExists(gridPath.c_str())) GfuiStaticImageCreate(schoolPauseScreen,0,0,640,480,gridPath.c_str(),true);
+        GfuiLabelCreate(schoolPauseScreen,"Drift School   /   Paused",GFUI_FONT_LARGE_C,50,410,550,GFUI_ALIGN_HL,40,settings::heading);
+        GfuiLabelCreate(schoolPauseScreen,"Practice stations   /   Skid Pad",GFUI_FONT_SMALL_C,50,327,520,GFUI_ALIGN_HL,60,settings::heading);
         const auto button = [](const char* label, int x, int y, tfuiCallback callback, void* data) {
             return GfuiButtonCreate(schoolPauseScreen,label,GFUI_FONT_MEDIUM_C,
                 x,y,250,GFUI_ALIGN_HL,GFUI_MOUSE_UP,data,callback,nullptr,nullptr,nullptr);
         };
         button("Resume",50,358,schoolPauseResume,nullptr);
-        button("Controls",330,358,schoolPauseControls,nullptr);
+        button("Settings",330,358,schoolPauseControls,nullptr);
         static char donut[]="donut", eight[]="figure-eight", manji[]="manji";
         static char left[]="corner-left", right[]="corner-right";
         schoolTravelButtons = {button("Donut",50,285,schoolTravel,donut),

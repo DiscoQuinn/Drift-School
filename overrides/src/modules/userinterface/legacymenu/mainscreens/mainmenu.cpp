@@ -93,12 +93,13 @@ static void openWelcome(void*){
     static void* welcome=GfuiScreenCreate(bg,nullptr,SchoolMainMenuNavigation);
     static bool ready=false;
     if(!ready){
-        GfuiScreenAddBgImg(welcome, "data/img/splash-main.jpg");
+        const std::string gridPath=std::string(GfDataDir())+"data/img/school-grid.png";
+        if(GfFileExists(gridPath.c_str())) GfuiStaticImageCreate(welcome,0,0,640,480,gridPath.c_str(),true);
         label(welcome,"Learning to Drift",40,429,GFUI_FONT_BIG_C);
         label(welcome,"Tell us how the ZEE feels as you start, hold and exit a drift.",40,393,GFUI_FONT_SMALL_C);
         label(welcome,"Try each Skid Pad station and work toward mastering it.",40,371,GFUI_FONT_SMALL_C);
         const std::string diagram=std::string(GfDataDir())+"data/img/drift-school-controller.png";
-        if(GfFileExists(diagram.c_str()))GfuiStaticImageCreate(welcome,40,145,560,205,diagram.c_str(),true);
+        if(GfFileExists(diagram.c_str()))GfuiStaticImageCreate(welcome,40,145,560,205,diagram.c_str(),false);
         label(welcome,"Press R1 / RB to turn Coach on before an attempt.",40,117,GFUI_FONT_SMALL_C);
         label(welcome,"Tap again to review. Tap a third time to clear and free drive.",40,94,GFUI_FONT_SMALL_C);
         button(welcome,"Back to school",185,27,270,nullptr,closeWelcome);
@@ -220,7 +221,7 @@ static void openSkills(void*){
     }
     includeScore(3,"manji");
     if(file)GfParmReleaseHandle(file);
-    const int xs[]={399,399,75,428},ys[]={323,193,191,191};
+    const int xs[]={399,399,75,428},ys[]={323,222,191,191};
     for(int k=0;k<4;k++){
         for(int j=0;j<5;j++){
             int x=xs[k]+j*22;

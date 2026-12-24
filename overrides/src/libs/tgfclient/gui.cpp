@@ -282,7 +282,13 @@ GfuiRedraw(void)
 
 	GfScrGetSize(&ScrW, &ScrH, &ViewW, &ViewH);
 
-	glViewport((ScrW-ViewW) / 2, (ScrH-ViewH) / 2, ViewW, ViewH);
+	// Keep opaque school menus and their mouse coordinates on the same canvas.
+    // Transparent driving screens keep the full camera viewport.
+    if(GfuiScreen && GfuiScreen->bgColor.alpha>0 && ViewH>0 && ViewW>0) {
+        if(ViewW*3>ViewH*4) ViewW=ViewH*4/3;
+        else ViewH=ViewW*3/4;
+    }
+    glViewport((ScrW-ViewW) / 2, (ScrH-ViewH) / 2, ViewW, ViewH);
 	glMatrixMode(GL_PROJECTION);
 	glLoadIdentity();
 	gluOrtho2D(0, GfuiScreen->width, 0, GfuiScreen->height);

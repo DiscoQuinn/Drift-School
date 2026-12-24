@@ -1,11 +1,11 @@
 {
-  "updated_on": "2026-12-23",
+  "updated_on": "2026-12-24",
   "goal": "Free downloadable companion to Quinn's real-life drift courses",
   "current_step": {
-    "title": "V38 maintenance test",
-    "status": "playtest_pending",
-    "last_result": "V38 released. Developer handbook and explanatory comments added after packaging. Independent driving review pending.",
-    "next_action": "Check new and existing profiles, then compare independent instructor feedback on matching donut runs."
+    "title": "V39 coaching and menus",
+    "status": "test_build",
+    "last_result": "V38 reviewed. Candidate uses the same physics and pass criteria.",
+    "next_action": "Compare independent coaching on matched donut attempts and inspect native menus in play."
   },
   "baseline": {
     "previous_release": "windows-test-49201437611-1",

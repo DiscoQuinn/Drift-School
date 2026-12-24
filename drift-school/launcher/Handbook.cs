@@ -37,12 +37,15 @@ partial class School {
         return step<3?spread(refs[step]):Path.Combine(book,new[]{"corner.png","manji.png","skills.png"}[step-3]);
     }
     void ZoomArt(string file){
-        using(var viewer=new Form{Text="Click to zoom  /  Esc to return",BackColor=Color.Black,KeyPreview=true,WindowState=FormWindowState.Maximized})
+        using(var viewer=new Form{Text="Click the image or press Esc to return",BackColor=Color.Black,KeyPreview=true,WindowState=FormWindowState.Maximized})
         using(var img=Image.FromFile(file)){
             var pane=new Panel{Dock=DockStyle.Fill,AutoScroll=true};
             var pic=new PictureBox{Image=img,Dock=DockStyle.Fill,SizeMode=PictureBoxSizeMode.Zoom,Cursor=Cursors.Hand};
-            pic.Click+=(s,e)=>{if(pic.Dock==DockStyle.Fill){pic.Dock=DockStyle.None;pic.Size=new Size(Math.Max(img.Width,pane.Width*2),Math.Max(img.Height,pane.Height*2));}else{pane.AutoScrollPosition=Point.Empty;pic.Dock=DockStyle.Fill;}};
-            pane.Controls.Add(pic);viewer.Controls.Add(pane);
+            pic.Click+=(s,e)=>viewer.Close();
+            var toggle=new Button{Text="Zoom   /   Fit      -      Click the image to return",Dock=DockStyle.Top,Height=42,ForeColor=Color.White,BackColor=Color.FromArgb(31,34,40),FlatStyle=FlatStyle.Flat};
+            viewer.Controls.Add(toggle);
+            toggle.Click+=(s,e)=>{if(pic.Dock==DockStyle.Fill){pic.Dock=DockStyle.None;pic.Size=new Size(Math.Max(img.Width,pane.Width*2),Math.Max(img.Height,pane.Height*2));}else{pane.AutoScrollPosition=Point.Empty;pic.Dock=DockStyle.Fill;}};
+            pane.Controls.Add(pic);viewer.Controls.Add(pane);pane.BringToFront();
             viewer.KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Escape)viewer.Close();};viewer.ShowDialog(this);
         }
     }
@@ -76,7 +79,7 @@ partial class School {
         B("Handbook",184,601,160,()=>Read(i==0&&part>=0?pages[part]:i<3?refs[i]:i==3?7:i==4?14:17,i));
         var next=B(i==6?"Start school":"Next",757,601,244,()=>{if(!CanAdvance(i))return;if(i==6)Play();else Intro(i+1);});
         next.ForeColor=mint;next.Enabled=CanAdvance(i);
-        if(!next.Enabled){next.Text="View all four to continue";next.BackColor=Color.LightGray;}
+        if(!next.Enabled){next.Text="View all four parts";next.BackColor=Color.LightGray;}
         FinishPage();
     }
     string[] chapters={"Cover","Contents","Timeline","Noticing Drifting","You Can Do It Too","Buying a Drift Car","Four parts","Approach","Initiation","Clutch Kick","Hand Brake","Advanced Skills","Control","Exit and transitions","Donuts","Figure 8s","Skills Tree 1","Skills Tree 2","Troubleshooting","Troubleshooting 2","Prep for Track","Where and When","Back cover"};

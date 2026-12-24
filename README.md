@@ -2,6 +2,10 @@
 
 A free Windows companion to the real drift school. Take a ZEE onto the Skid Pad, try a donut around a cone and ask the coach to review what happened. The offline handbook connects the exercises to the language used on a track day.
 
+**V39 test branch** · [Windows test releases](https://github.com/DiscoQuinn/Drift-School/releases) · [Coaching checks](V39.md)
+
+The highlighted phase identifies the main problem. Read the question, then try the suggested change. The optional mission statement is in Launcher → Options → About / Our mission.
+
 **[Download V38 for Windows](https://github.com/DiscoQuinn/Drift-School/releases/download/windows-test-51492577138-1/Drift-School-V38-Windows.zip)** · [Release and checksum](https://github.com/DiscoQuinn/Drift-School/releases/tag/windows-test-51492577138-1) · [Source used to build the ZIP](https://github.com/DiscoQuinn/Drift-School/tree/f63984a55600c7f1e6b677fa4fec94342913fe68)
 
 ## Your first drive

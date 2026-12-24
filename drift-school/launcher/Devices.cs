@@ -91,12 +91,12 @@ partial class School {
         devices.SelectedIndex=pads.Count>0?1:0;area.Controls.Add(devices);
         B("Scan devices",485,71,168,ControlsPage);
         var info=L("Select a binding. Hold a key, press a button or move an axis fully and return it.",25,126,970,49,17,sky);
-        var live=L("",25,571,956,46,16,mint);
+        var live=L("",25,565,956,44,16,mint);
         int[] mapped=new int[drives.Length];Button[] rows=new Button[drives.Length];
         for(int i=0;i<drives.Length;i++){
-            int n=i,x=23+(i/8)*496,y=174+i%8*48;
+            int n=i,x=23+(i/8)*496,y=181+i%8*48;
             mapped[i]=int.Parse(i<9?Get(d,"driving keys",drives[i],defaults[i].ToString()):Get(d,"actions/"+actions[i],"key",defaults[i].ToString()));
-            L(drives[i],x,y+8,152,32,17,Color.White);
+            L(drives[i],x,y+8,144,32,17,Color.White);
             rows[i]=B("",x+150,y,318,()=>{waiting=waiting==n?-1:n;});
         }
         int[] rest=null;int axis=-1,peak=0,previous=-1;

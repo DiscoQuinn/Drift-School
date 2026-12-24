@@ -95,7 +95,7 @@ partial class School:Form {
         }
         area.BackgroundImage=null;
         L("SpeedHero",21,13,180,43,31,Color.White).Font=face(31,FontStyle.Bold|FontStyle.Italic);
-        L("Learning to Drift   /   "+title,205,22,544,32,18,Color.Silver);
+        L("Learning to Drift   /   "+title,205,22,title=="Launcher" || title.StartsWith("Handbook")?377:544,32,18,Color.Silver);
         if(title!="Launcher" && title!="First drive" && title!="Options")
             B(inSetup?"Back to setup":"Back to launcher",805,12,184,ReturnToMenu);
     }

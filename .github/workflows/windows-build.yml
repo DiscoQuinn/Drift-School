@@ -1,7 +1,7 @@
 name: Windows build
 on:
   push:
-    branches: [main, test/v38-maintenance]
+    branches: [main, test/v39-school]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -21,7 +21,7 @@ jobs:
         shell: pwsh
     steps:
       - name: Link Drift School commit to this Windows run
-        if: github.ref_name == 'test/v38-maintenance'
+        if: github.ref_name == 'test/v39-school'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
@@ -262,7 +262,7 @@ jobs:
           "Source: $env:GITHUB_SHA" | Add-Content $env:GITHUB_STEP_SUMMARY
           "SHA256: $hash" | Add-Content $env:GITHUB_STEP_SUMMARY
       - name: Report Drift School Windows build result
-        if: always() && github.ref_name == 'test/v38-maintenance'
+        if: always() && github.ref_name == 'test/v39-school'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}

@@ -295,7 +295,8 @@ static void create(){
     for(unsigned k=0;k<Count;++k){
         Page page=static_cast<Page>(k);
         screen[k]=GfuiScreenCreate(bg);
-        GfuiScreenAddBgImg(screen[k], "data/img/splash-options.jpg");
+        const std::string gridPath=std::string(GfDataDir())+"data/img/school-grid.png";
+        if(GfFileExists(gridPath.c_str())) GfuiStaticImageCreate(screen[k],0,0,640,480,gridPath.c_str(),true);
         help[k]=label(page,"",28,72,584,heading);
         label(page,k<5?pageNames[k]:k==AdvancedTuning?"Advanced tuning":k==AdvancedGraphics?"Advanced graphics":k==Yaw?"Yaw inertia":k==Driving?"Driving options":"Diagnostics",28,432,560,heading);
         for(unsigned t=0;t<5;++t){
@@ -368,11 +369,11 @@ static void create(){
     label(Yaw,"5000 kg m2",480,248,125);
     button(Yaw,"Original (1137)",30,204,170,yawPreset,nullptr,"Use the original ZEE yaw inertia.");
     button(Yaw,"Default (2750)",220,204,170,yawPreset,reinterpret_cast<void*>(2750),"Use the Drift School default yaw inertia.");
-    row(Tuning,177,13,"Front cold pressure (psi)","Front axle tire pressure. Set while stopped.");
-    row(Tuning,154,14,"Rear cold pressure (psi)","Rear axle tire pressure. Set while stopped.");
-    diffRow=button(Tuning,"",30,115,315,cycle,reinterpret_cast<void*>(9),"Change rear differential behavior while stopped.");
+    row(Tuning,168,13,"Front cold pressure (psi)","Front axle tire pressure. Set while stopped.");
+    row(Tuning,143,14,"Rear cold pressure (psi)","Rear axle tire pressure. Set while stopped.");
+    diffRow=button(Tuning,"",30,110,315,cycle,reinterpret_cast<void*>(9),"Change rear differential behavior while stopped.");
     liveryRow=button(Tuning,"",370,194,230,changeLivery,nullptr,"Choose the ZEE livery for your next drive.");
-    button(Tuning,"Advanced tuning",370,115,230,tab,asData(AdvancedTuning),"Temperature grip and experimental assist options.");
+    button(Tuning,"Advanced tuning",370,110,230,tab,asData(AdvancedTuning),"Temperature grip and experimental assist options.");
     row(AdvancedTuning,352,7,"Temperature grip","Use live temperature, fixed reference temperature, or bypass thermal grip.");
     row(AdvancedTuning,326,8,"Fixed grip temperature (C)","Temperature used by the grip calculation in Fixed Temp mode.");
     v23Row=label(AdvancedTuning,"",30,116,420);
