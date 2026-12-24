@@ -14,3 +14,11 @@ generate(target)
 
 from prepare_skill_starts import apply
 apply(target)
+
+# Share the launcher release label with telemetry and the package metadata.
+import re
+version_file = root / "drift-school/launcher/Version.cs"
+version = re.search(r'BuildVersion = "(V[0-9]+)"', version_file.read_text()).group(1)
+(target / "src/interfaces/school_version.h").write_text(
+    f'#pragma once\n#define SCHOOL_BUILD_VERSION "{version}"\n', encoding="ascii")
+(target / "drift-school/version.txt").write_text(version, encoding="ascii")

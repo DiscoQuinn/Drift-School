@@ -108,7 +108,7 @@ inline void review(Report& out,const std::string& key,int score,const std::strin
     out[9]=detail;
     out[10]="Next: "+next;
     out[11]=h.runs ? "Previous "+num(h.last)+"/10   Best "+num(h.best)+"/10   Avg "+tenths(h.mean())+
-        " ("+num(h.runs)+" runs)" : "First recorded V35 attempt for this exercise.";
+        " ("+num(h.runs)+" runs)" : "First recorded attempt for this exercise.";
     if(repeat>=2 && issue!="clean") out[11]+="   Repeat: "+issue+" x"+num(repeat);
     else if(!transfer.empty()) out[11]+="   "+transfer;
 #ifndef SCHOOL_STATION_TEST

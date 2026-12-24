@@ -170,7 +170,7 @@ inline Debrief assess(const Lesson& d,const schoolStation::Lesson& s) {
         return b;
     }
     if(pad && !d.joinedMidSlide){
-        if(d.standing)b.setup="You started from rest. That's fine for a donut.";
+        if(d.standing)b.setup=d.figure?"You started the first loop from rest.":"You started from rest. That's fine for a donut.";
         else if(d.initialMeasured && d.entryAngle>32)b.setup=d.initialTurn>0?"Your approach carried you across the ring to the outside.":"You aimed across the ring toward the cone.";
         else if(d.initialMeasured && std::abs(d.entryOffset)>.20)
             b.setup=d.entryOffset>0?"You started wide of the painted arc.":"You started inside the painted arc.";

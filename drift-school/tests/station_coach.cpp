@@ -23,8 +23,6 @@ struct tCarElt {
     double _wheelSlipSide(int) const {return 0;}
 };
 namespace schoolDonut {
-struct Run {void reset(double){} void sample(double,const tCarElt&){}};
-void retain(std::string,int,bool,const Run&){}
 struct Session {void result(std::string,std::string){}} session;
 }
 #include <school_donut_lesson.h>
@@ -141,6 +139,7 @@ int main() try {
         d.lateCatchOnSpin=false;d.droveTooHard=true;
         check(assess(d,s).next!=b.next,"spin feedback must depend on evidence");
         d.spun=false;d.figure=true;d.figureGear=1;d.elapsedSlide=4;d.earlyFlip=true;
+        check(assess(d,s).setup.find("donut")==std::string::npos,"wrong exercise in setup");
         check(assess(d,s).exit.find("before")!=std::string::npos,"early link");
         s.kind=Lesson::Kind::Corner;s.initiated=true;s.cornerLostDrift=true;
         check(assess(d,s).balance.find("gripped")!=std::string::npos,"corner coaching");
@@ -195,6 +194,6 @@ int main() try {
         run.spin=true;
         check(run.finish(report) && report[8]=="0/10 - Spin","corner spin");
     }
-    std::cout<<"V35 donut, figure eight, Manji and Full Corner checks passed\n";
+    std::cout<<"Donut, figure eight, Manji and Full Corner checks passed\n";
     return 0;
 } catch(const std::exception& e) { std::cerr<<e.what()<<'\n'; return 1; }

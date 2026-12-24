@@ -22,7 +22,6 @@ struct Lesson {
     double figureAngle = 0, figureBearing = 0, crossTime = -1;
     int side = 0, firstSide = 0, firstTurn = 0;
     bool figure = false, previousLobeSample = false;
-    Run recording;
     schoolReview::Inputs inputs;
     double bestArc=0, gap=0, fadedAt=0, lastActive=-10, lastRadius=0;
     double lapStart=-1,lastLap=0,lapDiff=0,firstLap=0;
@@ -104,7 +103,6 @@ struct Lesson {
             "donut-"+std::to_string(ring)+"-"+(lapDirection == 0 && angle < 0 ? "cw" : direction) : "";
         
         const int grade = spun || lostExit ? 0 : std::max(0,std::min(clean ? 10 : 7,int((score+5)/10)));
-        if (!progressKey.empty()) retain(progressKey,grade*10,clean,recording);
         report[8] = schoolScores::verdict(grade,progressKey);
         if (!grade) report[8] = std::string("0/10 - ")+(spun ? "Spin" :
             lostExit ? "Control lost on exit" : driftWide >= .2 ? "Outside the marked ring" :
@@ -309,7 +307,6 @@ struct Lesson {
         stopped = speed < .7;
         if (!stopped) note = nullptr;
         if (stopped && running) {
-            recording.sample(now, car);
             if (pending & Lap) exitFinished = true;
             finish();
             return;
@@ -403,7 +400,6 @@ struct Lesson {
             previousRear = rear;
             wasHandbrake = car._ebrakeCmd != 0;
             catchStart = now;
-            recording.reset(now);
         }
         if (!figure && !committed && activeSlide) {
             const double tangent=(x*(vx*std::sin(car._yaw)+vy*std::cos(car._yaw))-
@@ -425,7 +421,6 @@ struct Lesson {
         }
         if(activeSlide) lastActive=now;
         inputs.sample(now,dt,car,signedSlip,speed,elapsedSlide>.35);
-        recording.sample(now, car);
         if (dt > .006 && now - pedalTime > .15 && speed > 2) {
             if (std::abs(car.priv.schoolSteerInput-previousSteer)/dt > 3.5) steerSteps += dt;
             if (std::abs(car.priv.schoolThrottleMapped-previousGas)/dt > 3.0) gasSteps += dt;

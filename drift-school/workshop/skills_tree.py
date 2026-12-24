@@ -1,70 +1,43 @@
-"""Student skills map. Links suggest practice and impose no prerequisites."""
+"""Read the same four skills and score file as the in-game menu."""
 from pathlib import Path
 import tkinter as tk
 from tkinter import ttk
+from xml.etree import ElementTree as ET
 
-SKILLS = {
-    "donut": ("Donut badge", tuple(
-        (f"donut-{gear}-{direction}", f"Gear {gear} · {direction.upper()}")
-        for gear in (1, 2, 3) for direction in ("cw", "ccw")
-    )),
-    "figure8": ("Figure eight", (("figure-eight-1", "Linked both loops"),)),
+GROUPS = {
+    "Donuts": [f"donut-{gear}-{side}" for gear in range(1,4) for side in ("cw","ccw")],
+    "Figure 8s": [f"figure-eight-{gear}" for gear in range(1,4)],
+    "Full Corner": [f"corner-{gear}-{side}" for gear in range(1,4) for side in ("left","right")],
+    "Manji": ["manji"],
 }
-RELATED = (("donut", "figure8"),)
 
 
 class SkillsTree:
     def __init__(self, root, profile):
-        self.root = root
-        self.folder = Path(profile) / "telemetry"
+        self.path = Path(profile) / "config" / "school-scores.xml"
         root.title("Drift School — Skills Tree")
-        root.geometry("900x560")
-        root.minsize(750, 520)
-        header = ttk.Frame(root, padding=14)
-        header.pack(fill="x")
-        ttk.Label(header, text="Skills Tree", font=("Segoe UI", 22, "bold")).pack(anchor="w")
-        ttk.Label(header, text="Pick any skill. The links show what you can practice next.").pack(anchor="w")
-        self.canvas = tk.Canvas(root, bg="#151b1e", highlightthickness=0)
-        self.canvas.pack(fill="both", expand=True)
-        self.canvas.bind("<Configure>", lambda event: self.draw())
+        self.view = ttk.Treeview(root, columns=("earned", "streak"), height=21)
+        for col, label in (("#0", "Skill and variation"), ("earned", "Achievement"), ("streak", "Current streak")):
+            self.view.heading(col, text=label)
+        self.view.pack(fill="both", expand=True)
         ttk.Button(root, text="Refresh progress", command=self.draw).pack(pady=8)
-        root.bind("<FocusIn>", lambda event: self.draw())
-
-    def passed(self, key):
-        return (self.folder / f"coach-{key}-passed.csv").is_file()
+        root.bind("<FocusIn>", lambda event: self.draw() if event.widget is root else None)
+        self.draw()
 
     def draw(self):
-        c = self.canvas
-        c.delete("all")
-        width = c.winfo_width()
-        if width < 700:
+        self.view.delete(*self.view.get_children())
+        try:
+            scores = {s.get("name"): {v.get("name"): int(float(v.get("val", "0")))
+                      for v in s.findall("attnum")} for s in ET.parse(self.path).findall("section")}
+        except FileNotFoundError:
+            scores = {}
+        except (OSError, ValueError, ET.ParseError):
+            self.view.insert("", "end", text="Unable to read scores")
             return
-        left, right = width*.30, width*.76
-        centers = {"donut": (left, 71), "figure8": (right, 71)}
-        for first, second in RELATED:
-            x1, y1 = centers[first]
-            x2, y2 = centers[second]
-            c.create_line(x1+119, y1, x2-104, y2, fill="#78938c", width=2, dash=(5, 4))
-        for key, (title, checks) in SKILLS.items():
-            cx, cy = centers[key]
-            count = sum(self.passed(check) for check, _ in checks)
-            earned = count == len(checks)
-            half = 116 if key == "donut" else 103
-            c.create_rectangle(cx-half, cy-35, cx+half, cy+35, fill="#263533",
-                               outline="#7fe5b8" if earned else "#536866", width=2)
-            c.create_text(cx, cy-9, text=title, fill="#f3f6f4", font=("Segoe UI", 15, "bold"))
-            c.create_text(cx, cy+16, text=("✓  Badge earned" if earned and key=="donut" else
-                                           "✓  Passed" if earned else f"{count} of {len(checks)} checked"),
-                          fill="#a3eac5" if earned else "#c2d1cd", font=("Segoe UI", 11))
-            for i, (check, caption) in enumerate(checks):
-                xx = cx + ((i % 2)*2-1)*59 if key == "donut" else cx
-                yy = 166 + (i//2)*61
-                c.create_line(cx, cy+35, cx, 126, xx, 126, xx, yy-18, fill="#465f59", width=1)
-                ok = self.passed(check)
-                c.create_rectangle(xx-54 if key=="donut" else xx-96, yy-18,
-                                   xx+54 if key=="donut" else xx+96, yy+18,
-                                   fill="#20332b" if ok else "#222b2e", outline="#58746a")
-                c.create_text(xx, yy, text=("✓  " if ok else "○  ")+caption,
-                              fill="#a3eac5" if ok else "#ecf1ef", font=("Segoe UI", 10))
-        c.create_text(right, 227, width=205, text="Use your donut catch to settle the car into the second loop.",
-                      fill="#b5c8c0", font=("Segoe UI", 11), justify="center")
+        for name, keys in GROUPS.items():
+            parent = self.view.insert("", "end", text=name, open=True)
+            for key in keys:
+                saved = scores.get(key, {})
+                label = "Gold" if saved.get("gold") else "Silver" if saved.get("silver") else "—"
+                self.view.insert(parent, "end", text=key.replace("-", " ").title(),
+                                 values=(label, str(saved.get("streak", 0)) + "/5"))

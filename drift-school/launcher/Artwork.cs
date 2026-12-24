@@ -131,7 +131,7 @@ static class Art {
             var path=new GraphicsPath();path.AddPolygon(new[]{new Point(0,0),new Point(550,0),new Point(433,660),new Point(0,660)});
             g.SetClip(path);g.DrawImage(cover,new Rectangle(-27,-33,935,725));g.ResetClip();path.Dispose();
             Text(g,"SpeedHero",29,699,72,Color.White);
-            Text(g,"DRIFT SCHOOL    /    V37",38,793,29,Color.DeepSkyBlue,false);
+            Text(g,"DRIFT SCHOOL    /    "+School.BuildVersion,38,793,29,Color.DeepSkyBlue,false);
             for(int j=0;j<4;j++)Stripe(g,1010,379+84*j,264,31,colors[j]);
             bmp.Save(Path.Combine(dest,"school-home.png"),ImageFormat.Png);
             using(var tick=new Bitmap(100,100))

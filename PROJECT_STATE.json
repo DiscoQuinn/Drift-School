@@ -1,38 +1,18 @@
 {
-  "updated_on": "2026-12-13",
+  "updated_on": "2026-12-23",
   "goal": "Free downloadable companion to Quinn's real-life drift courses",
   "current_step": {
-    "id": "09",
-    "title": "V35 four-station coaching and local skill history",
+    "title": "V38 maintenance test",
     "status": "playtest_pending",
-    "last_result": "Revised scoring and diagnostics from V34. Handling retained.",
-    "next_action": "Drive the four exercises and compare the local coaching reports."
+    "last_result": "Separated launcher and score persistence, maintained vehicle physics.",
+    "next_action": "Check new and existing profiles, then compare independent instructor feedback on matching donut runs."
   },
   "baseline": {
-    "handling_version": "V24 continuous steering retained in V25",
-    "game_version": "V25",
-    "viewer_version": "V25.1",
-    "playable_source_sha": "35ac0b64a18a32aeaa05cd6ffd3d6a9630ab30b8",
-    "school_ready": false,
-    "previous_playable_source_sha": "bbbf6df9a656cf3691eb738b939b2f61fb87407b"
+    "previous_release": "windows-test-49201437611-1",
+    "previous_sha": "86dcb6bb332bcb40791f039ef294539a8779b2e4",
+    "handling_reference": "V24 continuous steering retained in V25",
+    "school_ready": false
   },
-  "proposed_comparison": {
-    "accepted": false,
-    "steering": "NEW CONTINUOUS",
-    "gain": 0.9,
-    "response_ms": [
-      60,
-      20
-    ],
-    "rear_diff": "LOCKED",
-    "temperature_grip": "BYPASS",
-    "notes": "Matches prior promising conditions; not a new default or proven optimum. Effective options/car configuration must be checked."
-  },
-  "unresolved": [
-    "Residual knife-edge balance and snap cause",
-    "20 ms vs 60 ms preference",
-    "Real-world teaching suitability"
-  ],
   "progress_rules": [
     "One current question, one isolated experiment",
     "Separate driving feedback from car/game limitations",
@@ -40,37 +20,9 @@
     "Update README and this state at every checkpoint",
     "Do not treat compilation or review-tool features as handling progress"
   ],
-  "parked": [
-    "Broad tire/mass/suspension retunes",
-    "More Workshop features",
-    "Lesson builder and badges",
-    "Automated student scoring",
-    "3D replay"
-  ],
-  "checkpoints": [
-    "build-notes/v24-gain-response-runs4-7.md",
-    "build-notes/v25-telemetry-replay.md",
-    "build-notes/project-restart-2026-11-28.md"
-  ],
-  "download_legacy_v25": {
-    "status": "available",
-    "workflow_run": 46200475396,
-    "job_id": 141151292996,
-    "release_tag": "windows-test-46200475396-1",
-    "release_url": "https://github.com/DiscoQuinn/Drift-School/releases/tag/windows-test-46200475396-1",
-    "url": "https://github.com/DiscoQuinn/Drift-School/releases/download/windows-test-46200475396-1/Drift-School-Windows.zip",
-    "asset_id": 806353108,
-    "size_bytes": 137365153,
-    "sha256": "b434c54090ccc3689018d9560d53eee7b271a868d8f808894283dc11c762f29f",
-    "game_source_changes": false,
-    "hosting": "private GitHub prerelease asset",
-    "previous_failure": {
-      "workflow_run": 41274892819,
-      "job_id": 141132259633,
-      "causes": [
-        "60-minute job cutoff after cold dependencies",
-        "Actions artifact storage quota exhausted"
-      ]
-    }
-  }
+  "unresolved": [
+    "Residual knife-edge balance and snap cause",
+    "20 ms vs 60 ms preference",
+    "Real-world teaching suitability"
+  ]
 }

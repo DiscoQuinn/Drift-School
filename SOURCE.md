@@ -2,4 +2,4 @@ Source base: https://forge.a-lec.org/speed-dreams/speed-dreams-code.git at 664cb
 
 This repository stores the changed source files in overrides/. The build obtains the pinned upstream tree and its submodules, then applies these files. It is not yet a complete mirror of upstream history.
 
-Initial Windows workflow is experimental and has not passed. Dependency downloads or Windows compilation may require repairs. A successful artifact is still an untested early build, not a validated driving-school simulator.
+See MAINTENANCE.md for Windows reconstruction and testing. Keep the source and license notices with redistribution.

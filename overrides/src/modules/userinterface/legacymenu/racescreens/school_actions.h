@@ -157,32 +157,16 @@ static bool schoolActionDown(int a){
     }
     return down;
 }
-static void schoolActionSave(){
-    void* config=GfParmReadFileLocal("config/school-controls.xml",GFPARM_RMODE_CREAT);
-    for(int a=0;a<schoolActionCount;++a){std::string path="actions/"+std::to_string(a);GfParmSetNum(config,path.c_str(),"key",nullptr,schoolActions[a].key);GfParmSetNum(config,path.c_str(),"button",nullptr,schoolActions[a].button);GfParmSetNum(config,path.c_str(),"raw",nullptr,schoolActions[a].raw);}
-    GfParmWriteFileLocal("config/school-controls.xml",config,"Drift School controls");GfParmReleaseHandle(config);schoolReserveActions();
-}
+#include "school_bindings_store.h"
+
 static void schoolActionsInit(){
     SDL_InitSubSystem(SDL_INIT_GAMECONTROLLER|SDL_INIT_AUDIO);
-    if(!schoolActionLoaded){void* config=GfParmReadFileLocal("config/school-controls.xml",GFPARM_RMODE_CREAT);for(int a=0;a<schoolActionCount;++a){std::string path="actions/"+std::to_string(a);auto& b=schoolActions[a];b.key=static_cast<int>(GfParmGetNum(config,path.c_str(),"key",nullptr,b.key));b.button=static_cast<int>(GfParmGetNum(config,path.c_str(),"button",nullptr,b.button));b.raw=GfParmGetNum(config,path.c_str(),"raw",nullptr,0)!=0;}for(int i=0;i<9;++i){
-        const int key=static_cast<int>(GfParmGetNum(config,"driving keys",schoolDrivingNames[i],nullptr,schoolDrivingKeys[i]));
-        if(key>0 && key<SDL_NUM_SCANCODES){
-            const bool oldDefault=(i==5 && key==SDL_SCANCODE_E)||(i==6 && key==SDL_SCANCODE_Q);
-            if(!oldDefault || GfParmGetNum(config,"driving keys","custom",nullptr,0)>0)schoolDrivingKeys[i]=key;
-        }
-    }
-    auto& marker=schoolActions[2];
-    if(!marker.raw && marker.button==SDL_CONTROLLER_BUTTON_RIGHTSTICK)marker.button=SDL_CONTROLLER_BUTTON_DPAD_UP;
-    for(int i=0;i<4;++i){
-        const std::string path=std::string("axes/")+schoolAxisNames[i];
-        auto& axis=schoolAxes[i];
-        axis.guid=GfParmGetStr(config,path.c_str(),"device","");
-        axis.axis=static_cast<int>(GfParmGetNum(config,path.c_str(),"axis",nullptr,-1));
-        axis.rest=static_cast<int>(GfParmGetNum(config,path.c_str(),"rest",nullptr,0));
-        axis.end=static_cast<int>(GfParmGetNum(config,path.c_str(),"end",nullptr,0));
-    }
-    GfParmReleaseHandle(config);schoolActionLoaded=true;}
-    schoolPadRefresh=0;schoolPadsUpdate();schoolReserveActions();for(int a=0;a<schoolActionCount;++a)schoolActionPrevious[a]=schoolActionDown(a);
+    if (!schoolActionLoaded) schoolLoadBindings();
+    schoolPadRefresh=0;
+    schoolPadsUpdate();
+    schoolReserveActions();
+    for(int action=0; action<schoolActionCount; ++action)
+        schoolActionPrevious[action]=schoolActionDown(action);
     SDL_AudioSpec wanted={};wanted.freq=48000;wanted.format=AUDIO_F32SYS;wanted.channels=1;wanted.samples=512;wanted.callback=schoolHornAudio;
     if(!schoolHornDevice){schoolHornDevice=SDL_OpenAudioDevice(nullptr,0,&wanted,nullptr,0);if(schoolHornDevice)SDL_PauseAudioDevice(schoolHornDevice,0);else GfLogWarning("School horn audio unavailable: %s\n",SDL_GetError());}
 }

@@ -1,14 +1,16 @@
-Drift School V35 - Coaching test
-ZEE, Skid Pad and Summer Olsen are included.
-Summer Olsen pavement uses the skidpad surface settings and paved-road audio classification.
-Skid Pad has gear circles, visual cones, quarter-lap lines and a figure-eight crossover.
-Compact motion panel with corner readouts beside the matching wheels. Lap timing remains internal.
-Extract the ZIP and launch bin/speed-dreams-2.exe.
+Drift School @VERSION@ - Windows test
+Extract the whole archive to its own folder. Open Drift-School.exe.
+New players can test controls, display and sound before saving. The game starts
+in a maximized window with borders and a fresh player starts in chase view.
+Existing settings are shared with earlier test versions. V or R3 resets the view.
+To bypass launcher setup, run bin/speed-dreams-2.exe.
 
-Tuning > Livery offers Stock Grey and Drift School for the next drive.
-Summer Olsen uses the authored yellow Fast Lines, blue Pro Lines and pink flick cues, baked onto road textures.
-Summer-Olsen-course.json gives world coordinates and paved edges in metres.
-
-Solo drift feedback appears above the motion panel. Callouts save to telemetry only in Record mode.
-
-On Skid Pad, use the same Coach button (right shoulder by default or Ctrl+J) to start a run and to stop and show feedback. Starting again clears the report. Skills Tree on the main menu lists the six Donut checks (each gear, each direction) and related Figure Eight practice. Existing undirected donut replays stay in Telemetry but do not count toward the new badge.
+On Skid Pad press Coach (RB/R1 or F12 by default) to record, press again for
+review, and press a third time to clear and return to free driving.
+Practise Donuts, Figure 8s, Full Corner and Manji. Silver starts at 8/10.
+Five consecutive passes of one variation award gold. Launcher Options can
+reset everyone's skills tree with confirmation. The prior scores are backed up.
+Coach sessions have a separate 64 MiB target per skill, keeping the best ten
+and newest three even if larger. Earlier releases and manual logs are untouched.
+For an analog clutch, use in-game calibration. Raw buttons can affect multiple devices.
+ZEE, Skid Pad, Summer Olsen and the offline handbook are included.

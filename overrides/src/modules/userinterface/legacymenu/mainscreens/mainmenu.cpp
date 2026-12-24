@@ -348,12 +348,21 @@ void* MainMenuInit(bool) {
 int MainMenuRun() {
     static bool applied=false;
     if(!applied){
-        int desktop=1;
-        std::ifstream pref((std::string(GfLocalDir())+"config/desktop-window.txt").c_str());
-        if(!(pref>>desktop))desktop=1;
+        int maximize=1;
+        std::ifstream pref((std::string(GfLocalDir())+"config/maximize-window.txt").c_str());
+        if (!(pref >> maximize)) {
+            // Keep an explicit V37 opt-out from desktop sizing.
+            std::ifstream old((std::string(GfLocalDir())+"config/desktop-window.txt").c_str());
+            if (!(old >> maximize)) maximize=1;
+        }
         SDL_Window* w=GfScrGetMainWindow();
         if(w){
-            if(desktop)SDL_SetWindowFullscreen(w,SDL_WINDOW_FULLSCREEN_DESKTOP);
+            if (maximize) {
+                SDL_SetWindowFullscreen(w, 0);
+                SDL_SetWindowBordered(w, SDL_TRUE);
+                SDL_SetWindowResizable(w, SDL_TRUE);
+                SDL_MaximizeWindow(w);
+            }
             applied=true;
         }
     }
