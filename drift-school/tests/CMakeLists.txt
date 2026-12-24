@@ -57,3 +57,17 @@ add_executable(coach_inputs coach_inputs.cpp)
 target_include_directories(coach_inputs PRIVATE ../../overrides/src/interfaces ../../overrides/src/modules/userinterface/legacymenu/racescreens)
 target_compile_features(coach_inputs PRIVATE cxx_std_17)
 add_test(NAME coach_inputs COMMAND coach_inputs)
+
+# Standalone tests compile against overrides without a generated upstream checkout.
+file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/../launcher/Version.cs" version_line REGEX "BuildVersion = ")
+string(REGEX MATCH "V[0-9]+" version_label "${version_line}")
+if(NOT version_label)
+  message(FATAL_ERROR "Missing school version label")
+endif()
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/school_version.h" "#pragma once\n#define SCHOOL_BUILD_VERSION \"${version_label}\"\n")
+target_include_directories(coach_inputs PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
+
+add_executable(skill_progress skill_progress.cpp)
+target_include_directories(skill_progress PRIVATE score-test ../../overrides/src/interfaces)
+target_compile_features(skill_progress PRIVATE cxx_std_17)
+add_test(NAME skill_progress COMMAND skill_progress)
