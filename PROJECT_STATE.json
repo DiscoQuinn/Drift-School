@@ -3,13 +3,13 @@
   "goal": "Free downloadable companion to Quinn's real-life drift courses",
   "current_step": {
     "title": "V40 Manji and Eye Lead Time",
-    "status": "test_build",
-    "last_result": "V39 Donuts, Figure 8 and Full Corner feel good to the instructor. Outside reviews pending.",
+    "status": "playtest_pending",
+    "last_result": "V40 Windows test published. All 16 native checks and packaged game asset, launcher and Workshop checks passed. Live driving and feedback validation pending.",
     "next_action": "Test the longer second-gear line and confirm the three vision levels from both camera views."
   },
   "baseline": {
-    "previous_release": "windows-test-51492577138-1",
-    "previous_sha": "f63984a55600c7f1e6b677fa4fec94342913fe68",
+    "previous_release": "windows-test-51549380130-1",
+    "previous_sha": "65924f54c2135915b2eca01fbe53b77d8acec51a",
     "handling_reference": "V24 continuous steering retained in V25",
     "school_ready": false
   },
@@ -26,10 +26,10 @@
     "Real-world teaching suitability"
   ],
   "release": {
-    "tag": "windows-test-51549380130-1",
-    "source_sha": "65924f54c2135915b2eca01fbe53b77d8acec51a",
-    "url": "https://github.com/DiscoQuinn/Drift-School/releases/tag/windows-test-51549380130-1",
-    "sha256": "c53eda9b96b984230d958cfc2c84e65dd796e432ecb26f2b00c1566f3558c3d6",
+    "tag": "windows-test-51644894789-1",
+    "source_sha": "3241d86eec9c893868ab0d69db3febe9c579cbaf",
+    "url": "https://github.com/DiscoQuinn/Drift-School/releases/tag/windows-test-51644894789-1",
+    "sha256": "52e1daf5693a24aec082609ce0f84e8995e981441ed5facdeb9cb8a657efccaa",
     "native_tests_passed": 16
   },
   "developer_guide": "README.md"

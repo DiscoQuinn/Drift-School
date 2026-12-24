@@ -2,7 +2,7 @@
 
 A free Windows companion to the real drift school. Take a ZEE onto the Skid Pad, try a donut around a cone and ask the coach to review what happened. The offline handbook connects the exercises to the language used on a track day.
 
-**V40 candidate** · [Eye Lead Time and Manji test guide](V40.md)
+**[Download V40 for Windows](https://github.com/DiscoQuinn/Drift-School/releases/download/windows-test-51644894789-1/Drift-School-V40-Windows.zip)** · [Release and checksum](https://github.com/DiscoQuinn/Drift-School/releases/tag/windows-test-51644894789-1) · [Source](https://github.com/DiscoQuinn/Drift-School/tree/3241d86eec9c893868ab0d69db3febe9c579cbaf) · [Eye Lead Time and Manji test guide](V40.md)
 
 Previous build · **[Download V39 for Windows](https://github.com/DiscoQuinn/Drift-School/releases/download/windows-test-51549380130-1/Drift-School-V39-Windows.zip)** · [Release and checksum](https://github.com/DiscoQuinn/Drift-School/releases/tag/windows-test-51549380130-1) · [Source used to build the ZIP](https://github.com/DiscoQuinn/Drift-School/tree/65924f54c2135915b2eca01fbe53b77d8acec51a) · [Coaching checks](V39.md)
 
@@ -34,4 +34,4 @@ New players get a chase camera and a maximized window with borders. Press V or R
 | Check what is unfinished | [Known issues and validation](KNOWN_ISSUES.md) |
 | Find an earlier version | [Selected release history](CHANGELOG.md) · [Project state](PROJECT_STATE.json) |
 
-V39 is a playtest build. The automated checks cover software behaviour. Real handling and student learning still need independent review. The handbook and artwork are included with permission. Retain the original notices and review the terms for each component when redistributing.
+V40 is a playtest build. The automated checks cover software behaviour. Real handling and student learning still need independent review. The handbook and artwork are included with permission. Retain the original notices and review the terms for each component when redistributing.
