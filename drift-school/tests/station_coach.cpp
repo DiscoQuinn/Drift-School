@@ -37,11 +37,13 @@ int grade(Lesson run) {
 }
 Lesson waves(bool reverse, int error) {
     Lesson run; tCarElt car;
-    for(int x=670;x<=919;++x) {
+    for(int step=670;step<=std::ceil(schoolTraining::exitGate)+1;++step) {
+        // Sample cone nine exactly before the driver unwinds to grip.
+        const double x=step==std::ceil(schoolTraining::lastCone)?schoolTraining::lastCone:step;
         double wave=std::cos((x-695)*3.141592653589793/schoolTraining::spacing);
         car._pos_X=reverse ? schoolTraining::mirrorX-x : x;
         car._pos_Y=310+5*wave;
-        car._speed_y=x>=690 && x<=898 ? (wave>0?4:-4) : 0;
+        car._speed_y=x>=690 && x<=schoolTraining::lastCone ? (wave>0?4:-4) : 0;
         if(x>=740 && x<=753) {
             if(error==1) car._speed_y=0;
             if(error==2) car._pos_Y=321;
@@ -233,7 +235,8 @@ int main() try {
     }
     for(bool reverse:{false,true}) {
         auto run=waves(reverse,0);
-        check(run.complete && !run.slidePastFinish,"finish");
+        check(run.complete,"finish gate not crossed");
+        check(!run.slidePastFinish,"still sliding beyond cone nine");
         check(std::count(run.transitions.begin(),run.transitions.end(),true)==8,"switches");
         check(grade(run)==10,"perfect waves");
         const char* reasons[]={"","Drift link broken","Off course","Over-rotation","Spin","Cone contact"};
