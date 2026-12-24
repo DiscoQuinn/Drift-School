@@ -10,7 +10,7 @@ static void update(double now,const tCarElt& car) {
     double vx=car._speed_x, vy=car._speed_y;
     double c=std::cos(car._yaw),s=std::sin(car._yaw);
     auto arc=recognize(car._pos_X,car._pos_Y,vx*c-vy*s,vx*s+vy*c,car._gear);
-    drill.sample(now,arc,std::hypot(vx,vy),std::atan2(vy,vx),car._yaw_rate,p.visible);
+    drill.sample(now,arc,length2D(vx,vy),std::atan2(vy,vx),car._yaw_rate,p.visible);
     p.active=drill.showing;
     if(!p.active || p.x!=drill.x || p.y!=drill.y) p.visible=false;
     p.x=drill.x; p.y=drill.y; p.z=1.5;

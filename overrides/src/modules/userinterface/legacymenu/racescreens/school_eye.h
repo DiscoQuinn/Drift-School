@@ -6,9 +6,11 @@
 // This drill only observes the car. It never constructs a scored lesson.
 namespace schoolEye {
 constexpr double pi=3.141592653589793;
+// The legacy Windows portability header remaps hypot in the game build.
+inline double length2D(double x,double y) {return std::sqrt(x*x+y*y);}
 struct Arc {
     int gear=0, side=0, turn=0;
-    double radius=0, cx=0, bearing=0;
+    double radius=0, cx=0, bearing=0, carX=0, carY=0;
     bool valid=false;
     // Follow the paint through the shared tangent onto the opposite lobe.
     void ahead(double distance,double& x,double& y)const {
@@ -32,15 +34,16 @@ struct Arc {
 inline Arc recognize(double x,double y,double vx,double vy,int gear) {
     Arc best;
     if(gear<1 || gear>3) return best;
-    double r=12.5*(1<<(gear-1)), speed=std::hypot(vx,vy), error=1e6;
+    double r=12.5*(1<<(gear-1)), speed=length2D(vx,vy), error=1e6;
     for(int side=-1;side<=1;++side) {
         if(side && (x-835)*side<0) continue;
         double cx=side?835+side*r:675;
-        double dx=x-cx, dy=y-200, radius=std::hypot(dx,dy);
+        double dx=x-cx, dy=y-200, radius=length2D(dx,dy);
         double diff=std::abs(radius-r);
         if(diff>r*.24 || diff>=error || radius<1 || speed<2) continue;
         double tangent=(dx*vy-dy*vx)/(radius*speed);
         if(std::abs(tangent)<.72) continue;
+        best.carX=x; best.carY=y;
         best.gear=gear; best.side=side; best.radius=r; best.cx=cx;
         best.turn=tangent>0?1:-1;
         best.bearing=std::atan2(dy,dx);
@@ -122,8 +125,7 @@ struct Drill {
         }
         if(onScreen) visible+=dt;
         remaining-=speed*dt;
-        if(remaining<=nearLimit() || std::hypot(x-(arc.cx+arc.radius*std::cos(arc.bearing)),
-                                  y-(200+arc.radius*std::sin(arc.bearing)))<nearLimit()) {
+        if(remaining<=nearLimit() || length2D(x-arc.carX,y-arc.carY)<nearLimit()) {
             showing=false;
             wait=.38;
             if(visible>=.15) {
