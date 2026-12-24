@@ -32,5 +32,7 @@
     "sha256": "0adad203d62e5cea2b496ffdfd1c6687f27268279905364aa72d4e47aed0af79",
     "native_tests_passed": 16
   },
-  "developer_guide": "README.md"
+  "developer_guide": "README.md",
+  "latest_download": "https://github.com/DiscoQuinn/Drift-School/releases/latest",
+  "latest_source": "https://github.com/DiscoQuinn/Drift-School/tree/latest"
 }

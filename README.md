@@ -2,6 +2,8 @@
 
 A free Windows companion to the real drift school. Take a ZEE onto the Skid Pad, try a donut around a cone and ask the coach to review what happened. The offline handbook connects the exercises to the language used on a track day.
 
+**[Latest Windows download](https://github.com/DiscoQuinn/Drift-School/releases/latest)** · [Release procedure](https://github.com/DiscoQuinn/Drift-School/blob/main/RELEASING.md)
+
 **[Download V41 for Windows](https://github.com/DiscoQuinn/Drift-School/releases/download/windows-test-51652208630-1/Drift-School-V41-Windows.zip)** · [Release and checksum](https://github.com/DiscoQuinn/Drift-School/releases/tag/windows-test-51652208630-1) · [Source](https://github.com/DiscoQuinn/Drift-School/tree/ab302f2328443e033aafec7e2f35dad89f500593) · [Coach, Skills Tree and Eye Lead Time checks](V41.md)
 
 Previous build · **[Download V40 for Windows](https://github.com/DiscoQuinn/Drift-School/releases/download/windows-test-51644894789-1/Drift-School-V40-Windows.zip)** · [Release and checksum](https://github.com/DiscoQuinn/Drift-School/releases/tag/windows-test-51644894789-1) · [Source](https://github.com/DiscoQuinn/Drift-School/tree/3241d86eec9c893868ab0d69db3febe9c579cbaf) · [Eye Lead Time and Manji test guide](V40.md)
