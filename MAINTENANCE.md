@@ -1,5 +1,24 @@
 # Finding your way around Drift School
 
+[Developer handbook](README.md) · [Architecture](ARCHITECTURE.md) · [Build steps](BUILDING.md)
+
+## Start with a symptom
+
+**The instructor said the wrong thing.** Capture the exercise, final score and first point where the review disagrees with what the driver felt. Read [the rubric](COACHING.md) before changing a threshold. Search for the exact sentence in `school_instructor.h`. Check the final branch assigning that field, then look upstream for the event that triggered it. Add a synthetic example in `station_coach.cpp` before changing the rule.
+
+**The driver lost progress.** Back up the score XML. Check which variation was attempted, whether the result was scored and whether the save succeeded. Compare the reader in the menu with the Workshop reader. Never repair a score by deleting session logs.
+
+**A future expansion adds an exercise.** Trace the full path below before making it available. Adding a painted lane alone will not make the coach recognize it.
+
+| Responsibility | Where to look |
+|---|---|
+| Physical space and starting positions | [Pad generator](scripts/create_skidpad.py), [starts](scripts/prepare_skill_starts.py), [shared geometry](overrides/src/interfaces/school_training.h) |
+| Detection and grading | [Station evaluator](overrides/src/modules/userinterface/legacymenu/racescreens/school_station_coach.h) and [circle evaluator](overrides/src/modules/userinterface/legacymenu/racescreens/school_donut_lesson.h) |
+| Student vocabulary and feedback | [Introduction](drift-school/launcher/Handbook.cs) and [instructor](overrides/src/modules/userinterface/legacymenu/racescreens/school_instructor.h) |
+| Persistent keys and both displays | [Score store](overrides/src/interfaces/school_scores.h), [game menu](overrides/src/modules/userinterface/legacymenu/mainscreens/mainmenu.cpp) and [Workshop](drift-school/workshop/skills_tree.py) |
+| Recording recognition and protection | [Retention rules](drift-school/launcher/RecordingHistory.cs). A new instructor label needs an explicit classification. |
+| Regression tests | [Station cases](drift-school/tests/station_coach.cpp), [score tests](drift-school/tests/skill_progress.cpp), [input tests](drift-school/tests/coach_inputs.cpp) and [launcher](drift-school/launcher/LauncherTests.cs) |
+
 ## Rebuild on Windows
 
 Start from the exact commit on the release. The Windows workflow checks out the Speed Dreams revision in SOURCE.md and its submodules, copies overrides into upstream with scripts/apply_overlay.py and generates the stations and graphics. The remaining prepare scripts adapt dependencies, camera reset, assets and ZEE. Edit the tracked sources, never the temporary upstream copy. The workflow runs native helper tests, packages the game, builds the Workshop, compiles all launcher C# files and generates the handbook art. Only a successful self-test may reach publishing. Version.cs supplies the launcher label, generated native header, status label and ZIP name.
@@ -23,11 +42,21 @@ Native paths above live under overrides/src. Menu code is under modules/userinte
 
 The game and launcher share Documents/speed-dreams-2.settings. The existence of graph, controls, scores or screen XML identifies an existing player. New settings stay in memory until Continue. An existing player may change individual pages directly.
 
-- config/school-scores.xml alone owns streaks, silver and gold. Reset moves this file to a backup while the game is closed. Restoring the backup with the game closed restores that snapshot.
+- `config/school-scores.xml` alone owns streaks, silver and gold. Reset moves this file to a backup while the game is closed. Restoring the backup with the game closed restores that snapshot.
 - config/school-controls.xml adds school shortcuts and bindings to the native driver preferences. Preserve unfamiliar XML entries. The launcher and the game use the same SDL logical order.
 - config/graph.xml contains the saved camera. config/maximize-window.txt overrides the legacy desktop-window option.
-- telemetry/v35-*.txt remains the coaching comparison history for compatibility. It is independent of achievements.
-- telemetry/coach-session-*.csv holds a whole attempt. Use the last verdict and final instructor record. Prior coach-*-passed.csv files are historical only. Keep those and manual recordings. A soft quota allows protected sessions to exceed budget. A direct game start defers cleanup until the launcher next opens.
+- `telemetry/v35-*.txt` remains the coaching comparison history for compatibility. It is independent of achievements.
+- `telemetry/coach-session-*.csv` holds one observation session that can contain multiple attempts. Use the last verdict and final instructor record. Prior `coach-*-passed.csv` files are historical only. Keep those and manual recordings. A soft quota allows protected sessions to exceed budget. A direct game start defers cleanup until the launcher next opens.
+
+## Where changes tend to break
+
+| Change | Companion check |
+|---|---|
+| Add a telemetry column | Match the header and both row writers, then verify the replay parser, tests and [column reference](TELEMETRY.md). |
+| Change the order of control actions | Saved XML contains numeric identifiers. Migrate existing mappings and check the launcher, native menu, HUD and player guide. |
+| Change a station key | Update both score readers and migrate prior achievements. A display name can change without renaming the key. |
+| Edit feedback | Test the final question and action together with a known run. Check perfect and unscored paths independently. |
+| Change release identity | Check Version.cs, both generated headers, status text, release name and what happens to older logs. Version matching excludes previous recordings from cleanup. |
 
 ## Before release
 

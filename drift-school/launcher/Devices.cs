@@ -72,6 +72,9 @@ partial class School {
         int[] codes={39,40,41,42,43,44,73,74,75,76,77,78,79,80,81,82,224,225,226,228,229,230};
         int i=Array.IndexOf(keys,vk);return i<0?0:codes[i];
     }
+    // SDL logical buttons follow the mapped controller layout. A raw number may
+    // mean a different action on another device. Show every held input during
+    // testing, but accept only one unambiguous button when capturing a binding.
     void ControlsPage(){
         Page("Controls");
         var d=LoadDoc("school-controls.xml");

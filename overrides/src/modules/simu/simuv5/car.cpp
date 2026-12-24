@@ -634,6 +634,9 @@ SimCarReConfig(tCar *car)
     }
 }
 
+// The instructor selected 2750 kg m^2 after rotation trials. It is a working
+// calibration for the human ZEE, not a measured chassis property. A zero request
+// restores the native inverse inertia. The manual trace uses this same accessor.
 tdble SchoolEffectiveYawInverse(const tCar* car)
 {
     const double requested = GfSchoolSetting(12);

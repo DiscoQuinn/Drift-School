@@ -1,0 +1,23 @@
+# Why the school works this way
+
+[Handbook](README.md) · [Version history](CHANGELOG.md)
+
+The school is a free practice tool that should stay usable if active development stops. The instructor supplies teaching judgment and assesses driving feel. The software can measure a run and suggest a next attempt. Transfer to real driving remains an open test.
+
+| Decision | Reason | Preserve or revisit |
+|---|---|---|
+| Start with donuts | Holding a circle isolates the relationship between throttle, steering and radius. A transition adds another task. | Test circle feedback before extending it to other exercises. |
+| Keep practice open | A student may need to return to a weaker skill or simply explore. | Intro tabs teach the vocabulary. Earned medals do not gate other stations. |
+| Use Setup, Initiation, Control and Exit | The book, instructor and software should describe the same experience. | Manji is simulator-specific. Keep additions distinguishable from the original handbook. |
+| Separate analysis from conversation | More telemetry once made the debrief sound like a list of readings. | Keep measurements available for diagnosis. Ask about a decision or sensation. On a perfect score, affirm what worked. |
+| Third tap clears the review | The driver needs a quiet drive back to the start without accidentally recording again. | Exercise the sequence twice and verify one recording per observed session. |
+| Preserve continuous steering as a reference | The instructor reported a meaningful confidence gain in V24. | [Original implementation notes](build-notes/v24-continuous-steering.md) and [comparison runs](build-notes/v24-gain-response-runs4-7.md). Matched trials are required to establish further gains. |
+| Keep experimental settings visible | Excessive rotation motivated an adjustable yaw inertia. The selected value is a working calibration. | See [physics](PHYSICS.md). Avoid turning earlier test settings into new defaults through documentation. |
+| Use chase view and a bordered maximized window | Keyboard and controller users need a visible car and familiar window controls. | Preserve a returning player's camera. Check the default on a truly new account. |
+| One shared progress record | A shared copy may be demonstrated to several students. Profiles add setup work. | Confirm reset, back up scores, preserve hardware and history. Personal accounts remain outside current scope. |
+| Separate achievement data from logs | Many donut sessions must not erase a Figure 8 achievement or consume its recording allowance. | The developer chose 64 MiB per group and protected best ten plus latest three as starting values. These are implementation choices, separate from badge rules. |
+| Keep V38 handling stable | A maintenance release lets the instructor compare teaching changes without a simultaneous retune. | Verify the changed paths and driving behaviour separately. |
+
+## Recording the next decision
+
+Append the version, question, alternatives considered, evidence, decision maker, tradeoff and smallest test that could change the decision. Mark proposals as proposals. When a decision changes, link the superseding entry. Keep personal session files and private discussion out of public notes.

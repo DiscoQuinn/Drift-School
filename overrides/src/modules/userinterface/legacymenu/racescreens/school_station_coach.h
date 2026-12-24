@@ -335,6 +335,9 @@ struct Lesson {
         }
     }
 
+    // This builds a final report and can persist a grade, despite being const.
+    // A return to grip can be a clean corner exit or a broken Manji link.
+    // Keep that decision with the station that knows what comes next.
     bool finish(std::array<std::string, 12>& out) const
     {
         if (kind == Kind::None) return false;

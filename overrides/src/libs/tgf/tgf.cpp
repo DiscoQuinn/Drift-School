@@ -1042,6 +1042,11 @@ unsigned GfSchoolAssistMask() { return schoolAssistMask.load(); }
 void GfSchoolAssistToggle(unsigned bit) { schoolAssistMask.fetch_xor(bit); }
 bool GfSchoolAssistDisabled(unsigned bit) { return (GfSchoolAssistMask() & bit) != 0; }
 
+// Slots are shared by the UI, input driver, physics and telemetry. Preserve their order.
+// 0-6 tune the driving aids and plot. 7-8 select thermal behaviour, 9 the differential,
+// 10 triggers the tire rig and 11 selects steering mode. 12 is the yaw override,
+// 13-14 are axle pressures and 15 selects lock. 16-33 carry live input and actions.
+// PHYSICS.md records the units and the reason for the 2750 calibration.
 static std::atomic<double> schoolSettings[34] = {{0.8}, {20}, {5}, {40}, {120}, {0.4}, {35}, {1}, {80}, {1}, {0}, {1}, {2750}, {35}, {35}, {0}};
 static const double schoolMin[34] = {0,0,0,10,10,0,5,0,0,0,0,0,0,20,20,0,-1};
 static const double schoolMax[34] = {4,60,15,1440,1440,1,100,2,160,2,1,2,5000,50,50,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,7,1};

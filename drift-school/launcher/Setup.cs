@@ -18,6 +18,8 @@ partial class School {
     bool inSetup, firstDrive;
     const string completed = "school-setup.txt";
 
+    // A returning player can predate the launcher or use the direct game executable.
+    // Treat existing settings as evidence of prior use even without a setup marker.
     static bool NewPlayer() {
         if(File.Exists(config(completed))) return false;
         // A previous game may have generated preferences without ever using the launcher.

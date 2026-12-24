@@ -23,6 +23,10 @@ inline std::string methodName(const std::string& clue) {
     if(has("slowing-type"))return "Decel likely. The rear wheels slowed.";
     return "The rear stepped out. The cause is unclear.";
 }
+// The grade is already decided. Keep numerical evidence in the data column.
+// For a correction, connect the question and the next cue to the same event.
+// Later branches can overwrite earlier wording. Check the final debrief for
+// this exercise, especially the early return for a perfect attempt.
 inline Debrief assess(const Lesson& d,const schoolStation::Lesson& s) {
     using schoolReview::num;
     using schoolReview::tenths;

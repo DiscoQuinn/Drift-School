@@ -88,6 +88,9 @@ struct Lesson {
         const bool complete = figure ? (pending & Eight) != 0 : (pending & Lap) != 0;
         const double driftWide = outside / std::max(.001,elapsedSlide);
         const bool correctGear = startGear == (figure ? figureGear : ring) && !(pending & Gear);
+        // Completion, gear and line are prerequisites for a pass. Keep the clean cap
+        // separate from the points below. A complete wrong-gear lap can otherwise
+        // round to a passing grade. See the worked example in COACHING.md.
         const bool clean = complete && (figure || lapDirection != 0) && correctGear && !spun && !lostExit &&
                            driftWide < .2 && (!figure || (movedThroughGate && !earlyFlip && !lateFlip));
         int score = complete ? 60 : std::min(45, int(elapsedSlide * 8));

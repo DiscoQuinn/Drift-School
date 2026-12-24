@@ -7,6 +7,9 @@
 #include <cmath>
 #include <string>
 #include <school_orbit.h>
+// Column order is a file format. Match schoolLogPublicRow first, then
+// schoolCapturePhysics and the shared schoolInputs suffix. Update TELEMETRY.md
+// and check the reader before changing the schema or the order of wheels.
 static std::string schoolLogColumns(){
     std::string h="sim_s,dt_s,x_m,y_m,body_heading_rad,travel_heading_rad,travel_valid,drift_rad,radius_m,radius_error_m,orbit_bearing_rad,orbit_rate_rad_s,vx_body_m_s,vy_body_m_s,yaw_rate_rad_s,yaw_accel_rad_s2,ax_body_m_s2,ay_body_m_s2,throttle,brake,handbrake,steer_cmd,gear,engine_rad_s,mask";
     for(int i=0;i<7;++i)h+=",setting"+std::to_string(i);

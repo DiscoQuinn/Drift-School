@@ -71,6 +71,9 @@ static double schoolAxisValue(const SchoolAxisBinding& binding,bool& found){
     return 0;
 }
 static bool schoolActionDown(int action);
+// Three layers can supply a request. Keep the keyboard active while reading the
+// first mapped pad, then let calibrated axes replace their individual channels.
+// The axis mask tells the driver which requests were supplied, even at zero.
 static void schoolPollDriving() {
     SDL_JoystickUpdate();
     int count=0;

@@ -33,6 +33,9 @@ inline Progress record(const std::string& key, int score, bool& awarded, bool& s
     return saved ? progress : previous;
 }
 
+// This call writes progress for a nonempty variation key. Call once per scored
+// finish. A screen repaint must use read() or the same attempt advances twice.
+// A session can contain more than one finish. Recording retention is independent.
 inline std::string verdict(int score, const std::string& key)
 {
     bool awarded=false, saved=key.empty();

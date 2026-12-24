@@ -42,6 +42,9 @@ struct Session {
         if (failed || !std::isfinite(now)) return;
         if (now<last) close();
         const auto& p=c.priv;
+        // The counters start at car creation and may already be nonzero on tap one.
+        // Allow a closer sample when they change so a quick press and release is
+        // visible even when the pedal ends up back at the same position.
         unsigned count=p.schoolClutchPresses+p.schoolClutchReleases+
                        p.schoolHandbrakePresses+p.schoolHandbrakeReleases;
         if (!file.is_open()) {

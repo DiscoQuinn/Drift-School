@@ -34,6 +34,9 @@ internal sealed class RecordingHistory {
         }
     }
 
+    // Rank within each exercise before selecting any candidates for removal.
+    // The protected sets can overlap. Their union may exceed the soft budget.
+    // Only session files are eligible. The score XML owns every achievement.
     internal static IEnumerable<RecordingHistory> Expired(IEnumerable<RecordingHistory> all,long limit) {
         foreach(var group in all.GroupBy(r=>r.Skill)) {
             long bytes=group.Sum(r=>r.File.Length);
