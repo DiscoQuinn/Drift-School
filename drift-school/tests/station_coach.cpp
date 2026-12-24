@@ -99,14 +99,14 @@ void eights(int gear) {
 int main() try {
     {
         using namespace schoolDonut;
-        Lesson a;
+        schoolDonut::Lesson a;
         a.figure=a.running=true;
         a.startGear=1;
         for(int i=0;i<30;++i){a.time+=.02;a.identifyFigureRing(785,200,.02);}
         check(a.figureGear==2,"outer approach");
         for(int i=0;i<30;++i){a.time+=.02;a.identifyFigureRing(810,200,.02);}
         check(a.figureGear==1,"correct provisional ring");
-        Lesson unknown;
+        schoolDonut::Lesson unknown;
         unknown.figure=unknown.running=true;
         unknown.elapsedSlide=3;
         unknown.finish();
@@ -119,7 +119,7 @@ int main() try {
         check(!stable.beats && rocking.beats>=2,"body response");
         ReviewMemory history;
         schoolStation::Lesson none;
-        Lesson d;
+        schoolDonut::Lesson d;
         d.elapsedSlide=5;d.startGear=1;d.lostAngle=d.heldPower=true;
         d.report[8]="7/10";
         for(int i=0;i<7;i++){

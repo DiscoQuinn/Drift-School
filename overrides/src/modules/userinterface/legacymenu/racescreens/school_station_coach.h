@@ -10,7 +10,7 @@
 #include <school_feedback_cues.h>
 #include "school_review.h"
 
-#include "school_motion.h"
+#include "school_slide_motion.h"
 namespace schoolStation {
 using schoolTraining::firstCone;
 using schoolTraining::lastCone;
