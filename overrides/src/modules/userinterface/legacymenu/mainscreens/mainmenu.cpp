@@ -149,11 +149,11 @@ static void details(void*)
     screen = GfuiScreenCreate(bg);
     art(screen,"school-grid.png");
     label(screen,"SKILLS TREE",40,425,GFUI_FONT_BIG_C);
-    label(screen,"Silver at 8/10  |  Gold and badge after five passing runs in a row",40,380,GFUI_FONT_SMALL_C);
+    label(screen,"Silver at 8/10   /   Gold after five passes in a row",40,380,GFUI_FONT_SMALL_C);
     void* scores = GfParmReadFileLocal("config/school-scores.xml",GFPARM_RMODE_STD);
     const auto badge = [&](const std::string& key) {
         const auto score = schoolScores::read(scores,key);
-        return score.gold ? std::string("GOLD - Badge") :
+        return score.gold ? std::string("GOLD") :
                score.silver ? "Silver "+std::to_string(score.streak)+"/5" : std::string("--");
     };
     label(screen,"Practice",45,329,GFUI_FONT_MEDIUM_C);
@@ -225,22 +225,21 @@ static void openSkills(void*){
     }
     includeScore(3,"manji");
     if(file)GfParmReleaseHandle(file);
-    const int xs[]={399,399,75,428},ys[]={323,222,191,191};
-    for(int k=0;k<4;k++){
-        for(int j=0;j<5;j++){
-            int x=xs[k]+j*22;
-            if(j<streak[k])art(screen,"school-check.png",x,ys[k],18,18);
-            else GfuiLabelCreate(screen,"-",GFUI_FONT_MEDIUM_C,x,ys[k],18,GFUI_ALIGN_HL,2,text);
+    // Match GameTree's top-left layout. The renderer uses bottom-left coordinates.
+    const auto marks=[&](int cx,int top,int count,int earned){
+        for(int j=0;j<count;++j){
+            const int x=cx-(count-1)*11-8+j*22;
+            art(screen,j<earned?"school-check.png":"school-slot.png",x,480-top-16,16,16);
         }
-    }
-    label(screen,"Five passes in a row",22,372,GFUI_FONT_SMALL_C);
-    label(screen,"in the same variation",22,353,GFUI_FONT_SMALL_C);
-    label(screen,"earn a sticker.",22,334,GFUI_FONT_SMALL_C);
-    label(screen,"Pass at 8/10 or higher.",22,296,GFUI_FONT_SMALL_C);
+    };
+    marks(104,265,5,streak[0]);
+    marks(298,265,5,streak[1]);
+    marks(520,196,5,streak[2]);
+    marks(520,345,5,streak[3]);
     const int levels=schoolEye::progress();
-    const std::string vision=levels==3?"EYE LEAD   /   GOLD":"Eye Lead   "+std::to_string(levels)+"/3";
-    label(screen,vision.c_str(),32,256,GFUI_FONT_SMALL_C);
-    for(int i=0;i<levels;++i) art(screen,"school-check.png",34+24*i,230,18,18);
+    marks(465,385,3,levels);
+    const std::string vision=levels==3?"GOLD":std::to_string(levels)+" / 3";
+    GfuiLabelCreate(screen,vision.c_str(),GFUI_FONT_SMALL_C,525,81,85,GFUI_ALIGN_HL,16,text);
     button(screen,"Back",25,13,129,nullptr,leaveSkills);
     button(screen,"All scores",423,13,192,nullptr,details);
     GfuiMenuDefaultKeysAdd(screen);

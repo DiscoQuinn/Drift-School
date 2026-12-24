@@ -1,7 +1,7 @@
 name: Windows build
 on:
   push:
-    branches: [main, test/v40-school]
+    branches: [main, test/v41-school]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -21,7 +21,7 @@ jobs:
         shell: pwsh
     steps:
       - name: Link Drift School commit to this Windows run
-        if: github.ref_name == 'test/v40-school'
+        if: github.ref_name == 'test/v41-school'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
@@ -218,7 +218,7 @@ jobs:
           if ((Get-ChildItem package/Handbook -Filter 'book-*.jpg').Count -ne 23) { throw 'Incomplete handbook' }
           $art = Start-Process -FilePath "$pwd/package/Drift-School.exe" -ArgumentList "--art `"$pwd\package\share\games\speed-dreams-2\data\img`"" -Wait -PassThru
           if ($art.ExitCode -ne 0) { Get-Content package/launcher-error.txt; throw 'Artwork failed' }
-          foreach ($asset in 'school-home.png','school-grid.png','school-tree.png','school-check.png') {
+          foreach ($asset in 'school-home.png','school-grid.png','school-tree.png','school-slot.png','school-check.png') {
             if (!(Test-Path "$pwd/package/share/games/speed-dreams-2/data/img/$asset")) { throw "Missing $asset" }
           }
           $test = Start-Process -FilePath "$pwd/package/Drift-School.exe" -ArgumentList '--self-test' -PassThru -Wait
@@ -263,7 +263,7 @@ jobs:
           "Source: $env:GITHUB_SHA" | Add-Content $env:GITHUB_STEP_SUMMARY
           "SHA256: $hash" | Add-Content $env:GITHUB_STEP_SUMMARY
       - name: Report Drift School Windows build result
-        if: always() && github.ref_name == 'test/v40-school'
+        if: always() && github.ref_name == 'test/v41-school'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}

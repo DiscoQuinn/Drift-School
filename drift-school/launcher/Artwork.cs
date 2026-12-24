@@ -115,6 +115,50 @@ static class Art {
         Text(g,"01   Balance",738,182,42,colors[0]);Text(g,"02   Link",738,432,42,colors[1]);
         Text(g,"03   Full Corner",74,775,40,colors[2]);Text(g,"04   Manji",799,775,40,colors[3]);
     }
+    // The handbook illustration has no empty space for live controls.
+    // Use the game's 640 x 480 canvas, drawn at double resolution.
+    static void GameTree(Image page,string dest){
+        using(var bitmap=new Bitmap(1280,960))
+        using(var g=Graphics.FromImage(bitmap)){
+            g.ScaleTransform(1280f/1200,960f/930);
+            Grid(g);
+            g.ResetTransform();
+            g.ScaleTransform(2,2);
+            Text(g,"SKILLS TREE",21,10,32,colors[0]);
+            Text(g,"LEVEL 1",516,20,19,Color.White);
+            Text(g,"Earn a sticker with five scores of 8/10 or higher in a row on the same variation.",23,51,14,Color.Gainsboro,false);
+            for(int j=0;j<4;j++)Stripe(g,429+j*18,26,21,9,colors[j]);
+            // Branch at the Figure 8. Wires pass behind the sticker edges.
+            using(var p=new Pen(Color.Gold,3)){
+                g.DrawLine(p,104,190,298,190);
+                g.DrawLine(p,298,190,390,190);
+                g.DrawLines(p,new[]{new Point(390,190),new Point(440,121),new Point(520,121)});
+                g.DrawLines(p,new[]{new Point(390,190),new Point(440,270),new Point(520,270)});
+            }
+            int[] xs={104,298,520,520},ys={190,190,121,270};
+            for(int i=0;i<4;i++){
+                int x=xs[i],y=ys[i];
+                Badge(g,page,i,x,y,36);
+                string name="0"+(i+1)+"   "+skills[i];
+                using(var font=new Font("Arial",18,FontStyle.Bold|FontStyle.Italic,GraphicsUnit.Pixel))
+                    Text(g,name,x-g.MeasureString(name,font).Width/2,y+46,18,colors[i]);
+            }
+            using(var fill=new SolidBrush(Color.FromArgb(20,25,34)))
+                g.FillRectangle(fill,22,372,596,43);
+            g.FillRectangle(Brushes.Gold,22,372,4,43);
+            Text(g,"Eye Lead Time",37,382,18,Color.Gold);
+            Text(g,"Complete all three levels",193,386,13,Color.White,false);
+            bitmap.Save(Path.Combine(dest,"school-tree.png"),ImageFormat.Png);
+        }
+        using(var slot=new Bitmap(100,100))
+        using(var g=Graphics.FromImage(slot)){
+            g.SmoothingMode=SmoothingMode.AntiAlias;
+            g.FillEllipse(Brushes.Black,1,1,98,98);
+            using(var edge=new Pen(Color.FromArgb(155,166,184),8))
+                g.DrawEllipse(edge,11,11,78,78);
+            slot.Save(Path.Combine(dest,"school-slot.png"),ImageFormat.Png);
+        }
+    }
     public static void Generate(string root,string dest){
         var folder=Path.Combine(root,"Handbook");
         using(var page=Image.FromFile(Path.Combine(folder,"book-17.jpg")))
@@ -124,7 +168,7 @@ static class Art {
             Lesson(g,false);bmp.Save(Path.Combine(folder,"corner.png"),ImageFormat.Png);
             Lesson(g,true);bmp.Save(Path.Combine(folder,"manji.png"),ImageFormat.Png);
             Tree(g,page);bmp.Save(Path.Combine(folder,"skills.png"),ImageFormat.Png);
-            bmp.Save(Path.Combine(dest,"school-tree.png"),ImageFormat.Png);
+            GameTree(page,dest);
             Grid(g);
             for(int j=0;j<4;j++)Stripe(g,775+j*104,23,132,17,phases[j]);
             bmp.Save(Path.Combine(dest,"school-grid.png"),ImageFormat.Png);

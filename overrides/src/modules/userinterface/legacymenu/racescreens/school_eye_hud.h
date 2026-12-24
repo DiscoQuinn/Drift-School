@@ -46,13 +46,30 @@ static void draw() {
     };
     if(!drill.active) {
         const auto keys=binding();
-        int width=std::max(215,int(GfuiFontWidth(GFUI_FONT_SMALL_C,keys.c_str()))+18);
+        const bool watching=schoolDonut::enabled;
+        const bool failed=watching && schoolDonut::session.failed;
+        const bool recording=watching && !failed && schoolDonut::session.file.is_open();
+        const std::string title=failed?"Log save failed":recording?"RECORDING":
+            watching?"Coach on":schoolDonut::lesson.note?"Clear feedback":"Start coach";
+        const std::string action=watching?keys+"   Review":keys;
+        const int width=std::max(215,std::max(int(GfuiFontWidth(GFUI_FONT_SMALL_C,action.c_str()))+20,
+                                            int(GfuiFontWidth(GFUI_FONT_MEDIUM_C,title.c_str()))+45));
+        float red[]={.76f,.025f,.08f,1}, error[]={.85f,.19f,.02f,1};
+        const int middle=626-width/2;
         box(626-width,387,width,54,ink);
-        box(626-width,387,4,54,schoolDonut::enabled?mint:yellow);
-        std::string title=schoolDonut::enabled?"Review run":schoolDonut::lesson.note?"Clear feedback":"Start coach";
-        if(schoolDonut::shownCue) title="Review ready";
-        center(title,626-width/2,416,GFUI_FONT_MEDIUM_C,white);
-        center(keys,626-width/2,395,GFUI_FONT_SMALL_C,mint);
+        if(watching) box(626-width,410,width,31,failed?error:red);
+        else box(626-width,387,4,54,schoolDonut::lesson.note?mint:yellow);
+        if(recording) {
+            const float x=middle-GfuiFontWidth(GFUI_FONT_MEDIUM_C,title.c_str())*.5f-7;
+            glDisable(GL_TEXTURE_2D);
+            glColor4fv(white);
+            glBegin(GL_TRIANGLE_FAN);
+            glVertex2f(x,425);
+            for(int i=0;i<=20;++i) glVertex2f(x+5*std::cos(i*pi/10),425+5*std::sin(i*pi/10));
+            glEnd();
+        }
+        center(title,middle+(recording?8:0),416,GFUI_FONT_MEDIUM_C,white);
+        center(action,middle,395,GFUI_FONT_SMALL_C,watching?white:mint);
     } else {
         auto& p=*GfSchoolEyePoint();
         if(p.active && p.visible && drill.index<5) {
@@ -65,6 +82,8 @@ static void draw() {
         line+="    "+std::to_string(drill.index)+"/5";
         box(409,394,217,39,ink);
         center(line,517,408,GFUI_FONT_SMALL_C,mint);
+        if(drill.locked && !drill.first)
+            box(409,394,217*float(std::min(1.,drill.arcSinceLetter/drill.interval())),3,mint);
         std::string tip=drill.last<drill.messageUntil?drill.message:
             !drill.locked?"Hold a donut or Figure 8 on the painted line. Watch for five letters.":"";
         if(!tip.empty()){

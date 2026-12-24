@@ -56,7 +56,8 @@ inline Arc recognize(double x,double y,double vx,double vy,int gear) {
 struct Drill {
     bool active=false, quiz=false, showing=false, locked=false;
     int level=0, index=0, answer=0;
-    double last=-1, stable=0, lost=0, remaining=0, visible=0, wait=0;
+    double last=-1, stable=0, lost=0, remaining=0, visible=0, arcSinceLetter=0;
+    bool first=true;
     double x=0,y=0;
     Arc route;
     std::string message;
@@ -68,13 +69,23 @@ struct Drill {
     }
     char letter()const {return choice(answer)[index];}
     double nearLimit()const {return 4.+level*2.;}
-    double farLimit()const {return 11.+level*3.;}
+    double farLimit()const {return level==0?11.:level==1?16.8:23.8;}
+    double interval()const {return level==0?pi:level==1?2*pi:4*pi;}
+    // Compare signed angles, not elapsed seconds or pedal position. On a
+    // crossover, measure the end of one lobe and the start of the next.
+    static double sweep(const Arc& a,const Arc& b) {
+        if(a.side==b.side) return a.turn*std::remainder(b.bearing-a.bearing,2*pi);
+        double end=a.side<0?0:pi, start=b.side<0?0:pi;
+        return a.turn*std::remainder(end-a.bearing,2*pi)
+             + b.turn*std::remainder(b.bearing-start,2*pi);
+    }
     void restart(double now,const char* reason) {
         showing=locked=quiz=false;
         index=0;
         route=Arc{};
         lost=stable=visible=0;
-        wait=.35;
+        first=true;
+        arcSinceLetter=0;
         message=reason;
         messageUntil=now+1.7;
     }
@@ -84,7 +95,16 @@ struct Drill {
         answer=int(seed%4);
         active=true;
     }
-    // Advance only while a real, visible letter is travelling toward the car.
+    void finishLetter(double now) {
+        showing=false;
+        if(visible>=.15) {
+            ++index;
+            quiz=index==5;
+        } else {
+            message="Letter out of view - try the chase camera";
+            messageUntil=now+1.2;
+        }
+    }
     void sample(double now,const Arc& arc,double speed,double slip,double yawRate,
                 bool onScreen) {
         if(!active || quiz) return;
@@ -103,20 +123,31 @@ struct Drill {
             lost+=dt;
             if(lost>1.) restart(now,"Reset - slide or painted line lost");
             // A brief change of side through grip keeps the word in progress.
-            else if(showing) { showing=false; wait=.15; }
+            else if(showing) {
+                if(onScreen) visible+=dt;
+                remaining-=speed*dt;
+                if(remaining<=nearLimit()) finishLetter(now);
+            }
             return;
         }
+        const double gap=lost;
         lost=0;
         if(!locked) {
             stable=same?stable+dt:0;
             route=arc;
             if(stable<.65) return;
             locked=true;
+        } else {
+            const double delta=sweep(route,arc);
+            // Reject teleports, but bridge a brief grip interval at the gate.
+            if(std::abs(delta)<=.12+2*speed*(dt+gap)/arc.radius)
+                arcSinceLetter=std::max(0.,arcSinceLetter+delta);
         }
         route=arc;
         if(!showing) {
-            wait-=dt;
-            if(wait>0) return;
+            if(!first && arcSinceLetter+1e-8<interval()) return;
+            first=false;
+            arcSinceLetter=0;
             remaining=farLimit();
             arc.ahead(remaining,x,y);
             showing=true;
@@ -125,17 +156,8 @@ struct Drill {
         }
         if(onScreen) visible+=dt;
         remaining-=speed*dt;
-        if(remaining<=nearLimit() || length2D(x-arc.carX,y-arc.carY)<nearLimit()) {
-            showing=false;
-            wait=.38;
-            if(visible>=.15) {
-                ++index;
-                if(index==5) quiz=true;
-            } else {
-                message="Letter out of view - try the chase camera";
-                messageUntil=now+1.2;
-            }
-        }
+        if(remaining<=nearLimit() || length2D(x-arc.carX,y-arc.carY)<nearLimit())
+            finishLetter(now);
     }
 };
 }

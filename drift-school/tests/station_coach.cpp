@@ -115,14 +115,31 @@ static void checkVision() {
     auto left=recognize(834,196,2,10,1);
     left.ahead(11,x,y);
     check(left.side==-1 && x>835 && y>200,"look past crossover");
-    for(int level=0;level<3;++level) {
+    const double farMetres[]={11,16.8,23.8};
+    for(int level=0;level<3;++level) for(int gear=1;gear<=3;++gear)
+    for(int sign:{-1,1}) for(bool eight:{false,true}) {
         Drill d; d.begin(level,13);
-        check(d.nearLimit()==4+level*2 && d.farLimit()==11+level*3,"distance steps");
+        check(d.nearLimit()==4+level*2 && std::abs(d.farLimit()-farMetres[level])<.001,"distance steps");
         std::string seen;
-        for(int i=0;i<750 && !d.quiz;++i) {
+        const double radius=12.5*(1<<(gear-1)), omega=gear==1?.8:.5;
+        const double expected=pi*(1<<level);
+        double previous=-1;
+        for(int i=0;i<8000 && !d.quiz;++i) {
+            const double travelled=.02*i*omega;
+            const bool right=eight && int(travelled/(2*pi))%2;
+            const int turn=right?-sign:sign;
+            double a=(right?pi:0)+turn*travelled;
+            double cx=eight?(right?835+radius:835-radius):675;
+            double speed=omega*radius;
+            auto current=recognize(cx+radius*std::cos(a),200+radius*std::sin(a),
+                -speed*turn*std::sin(a),speed*turn*std::cos(a),gear);
             bool before=d.showing;
-            d.sample(.02*i,arc,10,.36,.6,before);
-            if(!before && d.showing) seen+=d.letter();
+            d.sample(.02*i,current,speed,.36*turn,omega*turn,before);
+            if(!before && d.showing) {
+                if(previous>=0)check(std::abs(travelled-previous-expected)<.021,"letter spacing");
+                previous=travelled;
+                seen+=d.letter();
+            }
         }
         check(d.quiz && seen==d.choice(d.answer),"recognition quiz");
         if(!level) check(seen=="ANGLE","first word");

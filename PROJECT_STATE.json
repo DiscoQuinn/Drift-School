@@ -2,10 +2,10 @@
   "updated_on": "2026-12-24",
   "goal": "Free downloadable companion to Quinn's real-life drift courses",
   "current_step": {
-    "title": "V40 Manji and Eye Lead Time",
-    "status": "playtest_pending",
-    "last_result": "V40 Windows test published. All 16 native checks and packaged game asset, launcher and Workshop checks passed. Live driving and feedback validation pending.",
-    "next_action": "Test the longer second-gear line and confirm the three vision levels from both camera views."
+    "title": "V41 feedback and Eye Lead Time",
+    "status": "test_build",
+    "last_result": "V40 vision drill worked in play. Letters appeared too frequently. Coach and Skills Tree needed clearer graphics.",
+    "next_action": "Check Coach status, Skills Tree alignment and letter spacing in both directions."
   },
   "baseline": {
     "previous_release": "windows-test-51549380130-1",
