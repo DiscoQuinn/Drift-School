@@ -111,7 +111,7 @@ int main() try {
         unknown.elapsedSlide=3;
         unknown.finish();
         check(unknown.report[8].find("Unscored")==0,"uncertain exercise");
-        SchoolMotion stable,rocking;
+        schoolCoaching::SlideResponse stable,rocking;
         for(int i=0;i<60;i++){
             stable.observe(.11*i,.4,1.2,.02*i);
             rocking.observe(.11*i,.4,i%2?.6:1.3,0);

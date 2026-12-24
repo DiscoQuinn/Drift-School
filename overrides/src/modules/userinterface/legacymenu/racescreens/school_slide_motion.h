@@ -3,7 +3,8 @@
 
 // Observe the result of corrections. Ignore the catch and each change of side.
 // A steady rotation or a steady change of radius is not a wobble.
-struct SchoolMotion {
+namespace schoolCoaching {
+struct SlideResponse {
     int beats=0, samples=0, side=0;
     double last=-10, start=0, stamp=0, yaw=0, path=0, dy=0, dp=0, beat=-10;
     void observe(double now,double slip,double rate,double error) {
@@ -31,3 +32,4 @@ struct SchoolMotion {
         ++samples;
     }
 };
+}

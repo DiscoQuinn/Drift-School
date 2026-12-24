@@ -100,7 +100,7 @@ inline void focus(Debrief& b,const Lesson& d,const schoolStation::Lesson& s,Revi
         else if(last.issue=="Gear did not match" && (pad?(d.startGear==gear && !(d.pending&Gear)):s.wrongGearTime<=.25))
             b.progress="You fixed the gear choice.";
     }
-    recent.push_back({b.reason,motion.beats,d.bestArc});
+    recent.push_back(ReviewMemory::Attempt{b.reason,motion.beats,d.bestArc});
     if(recent.size()>5) recent.pop_front();
 }
 }

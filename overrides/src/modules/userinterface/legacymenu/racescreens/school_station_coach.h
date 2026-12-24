@@ -18,7 +18,7 @@ using schoolTraining::firstSwitch;
 using schoolTraining::spacing;
 struct Lesson {
     enum class Kind { None, Corner, Manji };
-    SchoolMotion motion;
+    schoolCoaching::SlideResponse motion;
     mutable bool uneven=false, shortArc=false, unevenWaves=false;
     Kind kind = Kind::None;
     double time = -1, previousX = 0, previousY = 0;

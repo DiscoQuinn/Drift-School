@@ -16,7 +16,7 @@ enum Cue : unsigned { Gear = 1, Wide = 2, Lap = 4, Lobe = 8, Eight = 16 };
 constexpr double crossoverX = 835.0, centerY = 200.0, radiusFirst = 12.5;
 
 struct Lesson {
-    SchoolMotion motion;
+    schoolCoaching::SlideResponse motion;
     bool lostAngle=false, heldPower=false;
     double evidenceAt=-10;
     schoolFeedback::Handoff crossovers;
@@ -268,7 +268,7 @@ struct Lesson {
             gateTime=crossTime=-1;
             slipSide=trackSide=0;
             for(int i=0;i<2;++i) sideArc[i]=sideError[i]=sideTime[i]=0;
-            motion=SchoolMotion{};
+            motion=schoolCoaching::SlideResponse{};
         }
         figureGear=closest;
     }
