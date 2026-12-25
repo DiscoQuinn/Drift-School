@@ -1,4 +1,7 @@
+#include <cmath>
+#define hypot _hypot
 #include "../../overrides/src/interfaces/school_demo.h"
+#undef hypot
 #include <cassert>
 using namespace schoolDemo;
 int main(){

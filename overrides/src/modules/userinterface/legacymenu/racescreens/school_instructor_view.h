@@ -46,7 +46,7 @@ static void updateStop(double now,const tCarElt& car){
     nearby=localPhase=-1;
     int b=bay(car._pos_X,car._pos_Y),part=phase(car._pos_X,car._pos_Y);
     int spot=b>=0?b:part>=0?10+part:-1;
-    if(std::hypot(car._speed_x,car._speed_y)>.28 || spot<0 || schoolDonut::enabled ||
+    if(distance2D(car._speed_x,car._speed_y)>.28 || spot<0 || schoolDonut::enabled ||
        schoolDonut::lesson.note || schoolEye::drill.active || following){
         stillSince=-1;return;
     }
@@ -68,8 +68,14 @@ static void prepare(double now,const tCarElt& car){
     if(schoolEye::drill.active || schoolDonut::enabled || schoolDonut::lesson.note){
         endGhost();return;
     }
-    if(following && !moving && std::hypot(car._speed_x,car._speed_y)>.5){moving=true;began=now;}
+    if(following && !moving && distance2D(car._speed_x,car._speed_y)>.5){moving=true;began=now;}
     if(following)clockTime=moving?std::max(0.,now-began):0.;
+    // Let a standing start build speed instead of jumping straight to line speed.
+    // The original timing of an actual recording is never changed.
+    if(following && !clip.recorded){
+        const double ramp=station==Manji?3.:2.;
+        clockTime=clockTime<ramp?clockTime*clockTime/(2*ramp):clockTime-ramp/2;
+    }
     if(following && clockTime>clip.length()){
         if(!clip.recorded && (station==Donut || station==Eight))clockTime=std::fmod(clockTime,clip.length());
         else{endGhost();schoolNotice("Demo complete   /   Pause for another pass");return;}

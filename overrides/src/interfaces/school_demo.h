@@ -7,6 +7,8 @@
 
 // Playback is sampled by time. No force, input, score or collision code runs here.
 namespace schoolDemo {
+// Legacy Windows portability headers rewrite hypot even when qualified.
+static double distance2D(double x,double y){return std::sqrt(x*x+y*y);}
 static const double pi=3.141592653589793;
 enum Station { Intro, Donut, Eight, Manji, Corner, Stations };
 struct Site { const char* name; const char* file; double x,y; const char* guide; };
@@ -24,7 +26,7 @@ static int bay(double x,double y){
 }
 static int phase(double x,double y){
     if(x>=669 && x<=696 && std::abs(y-289)<=4)return x<690?0:1;
-    if(x>=696 && y>=271 && std::abs(std::hypot(x-696,y-271)-18)<=4)
+    if(x>=696 && y>=271 && std::abs(distance2D(x-696,y-271)-18)<=4)
         return std::atan2(x-696,y-271)*18<5?1:2;
     if(std::abs(x-714)<=4 && y>=257 && y<271)return 3;
     return -1;

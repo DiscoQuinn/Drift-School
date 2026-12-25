@@ -28,7 +28,9 @@ static void handbook(void*){
         char filename[80];
         snprintf(filename,sizeof(filename),"../../../Handbook/book-%02d.jpg",n);
         auto path=std::string(GfDataDir())+filename;
-        GfuiStaticImageCreate(pages[n],46,52,548,424,path.c_str(),true);
+        if(GfuiStaticImageCreate(pages[n],46,52,548,424,path.c_str(),true)<0)
+            GfuiLabelCreate(pages[n],"Open the full handbook from the launcher.",GFUI_FONT_MEDIUM_C,
+                            65,255,520,GFUI_ALIGN_HL,100,settings::heading);
         GfuiButtonCreate(pages[n],"Back to instructor",GFUI_FONT_SMALL_C,200,12,240,GFUI_ALIGN_HC,
             GFUI_MOUSE_UP,nullptr,returnToDemo,nullptr,nullptr,nullptr);
         GfuiMenuDefaultKeysAdd(pages[n]);
@@ -52,7 +54,7 @@ static void follow(void*){
     GfParmSetNum(params,"Drift School","start x",nullptr,first.x);
     GfParmSetNum(params,"Drift School","start y",nullptr,first.y);
     GfParmSetNum(params,"Drift School","start yaw",nullptr,
-        std::hypot(next.y-first.y,next.x-first.x)>.01?std::atan2(next.y-first.y,next.x-first.x):first.yaw);
+        distance2D(next.y-first.y,next.x-first.x)>.01?std::atan2(next.y-first.y,next.x-first.x):first.yaw);
     pending=true;
     schoolRestartAtSavedPoint();
 }
@@ -75,7 +77,7 @@ static void rideDraw(){
     car._speed_X=(next.x-f.x)*25;car._speed_Y=(next.y-f.y)*25;
     car._speed_x=cs*car._speed_X+sn*car._speed_Y;
     car._speed_y=-sn*car._speed_X+cs*car._speed_Y;
-    car._speed_xy=std::hypot(car._speed_x,car._speed_y);
+    car._speed_xy=distance2D(car._speed_x,car._speed_y);
     car._posMat[3][0]=f.x;car._posMat[3][1]=f.y;
     car._posMat[0][0]=cs;car._posMat[0][1]=sn;car._posMat[1][0]=-sn;car._posMat[1][1]=cs;
     car.priv.schoolThrottleMapped=f.gas;car.priv.schoolBrakeInput=f.brake;
