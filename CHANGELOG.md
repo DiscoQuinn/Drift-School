@@ -24,3 +24,8 @@ This is a guide to important changes in the school. Earlier notes may describe a
 The Windows ZIP was built from [f63984a55600](https://github.com/DiscoQuinn/Drift-School/commit/f63984a55600c7f1e6b677fa4fec94342913fe68). Existing profiles share settings and progress. The Workshop now reads the same XML as the in-game tree. Previously saved pass CSVs are historical. A repeated pass after gold reports a held badge. A standing Figure 8 setup no longer describes a donut. The vehicle model and grading criteria were retained.
 
 The developer handbook and explanatory source comments were added after the release. They do not change the published ZIP.
+
+
+## V42
+
+[Drive the four parts](V42.md). Added parking hints and demonstration menus for the four stations and introduction, plus direct cold-pressure adjustments from Pause. First-time setup stays in place. Demonstration quality and camera behaviour await instructor review.

@@ -21,3 +21,8 @@ The school is a free practice tool that should stay usable if active development
 ## Recording the next decision
 
 Append the version, question, alternatives considered, evidence, decision maker, tradeoff and smallest test that could change the decision. Mark proposals as proposals. When a decision changes, link the superseding entry. Keep personal session files and private discussion out of public notes.
+
+
+## V42 | Teach the corner through practice
+
+Preserve first-use controls and the offline handbook. Replace required reading with an optional live corner so students see the movement first. Use a common stationary prompt to keep free driving clear. Ghosts allow full overlap and never award points. Distinguish illustrative guides from recordings. Use existing pressure settings and compare actual handling before promising a direction of effect. See [test plan and source map](V42.md).

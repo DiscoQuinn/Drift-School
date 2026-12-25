@@ -2,14 +2,14 @@
   "updated_on": "2026-12-24",
   "goal": "Free downloadable companion to Quinn's real-life drift courses",
   "current_step": {
-    "title": "V41 feedback and Eye Lead Time",
+    "title": "V42 interactive introduction",
     "status": "playtest_pending",
-    "last_result": "V41 Windows test published. 16 native tests and packaged launcher and Workshop checks passed. Live HUD and long-distance visibility review pending.",
-    "next_action": "Check Coach status, Skills Tree alignment and letter spacing in both directions."
+    "last_result": "V42 Windows package published. Native tests, launcher and Workshop checks passed.",
+    "next_action": "Review first-drive handoff, sign visibility, the parked phase hints, ghost overlap and ride camera. Compare tire settings between menus."
   },
   "baseline": {
-    "previous_release": "windows-test-51644894789-1",
-    "previous_sha": "3241d86eec9c893868ab0d69db3febe9c579cbaf",
+    "previous_release": "windows-test-51652208630-1",
+    "previous_sha": "ab302f2328443e033aafec7e2f35dad89f500593",
     "handling_reference": "V24 continuous steering retained in V25",
     "school_ready": false
   },
@@ -23,14 +23,15 @@
   "unresolved": [
     "Residual knife-edge balance and snap cause",
     "20 ms vs 60 ms preference",
-    "Real-world teaching suitability"
+    "Real-world teaching suitability",
+    "Illustrated paths need instructor review. No synchronized demo audio. Verify direct handbook viewing and both renderers in play."
   ],
   "release": {
-    "tag": "windows-test-51652208630-1",
-    "source_sha": "ab302f2328443e033aafec7e2f35dad89f500593",
-    "url": "https://github.com/DiscoQuinn/Drift-School/releases/tag/windows-test-51652208630-1",
-    "sha256": "0adad203d62e5cea2b496ffdfd1c6687f27268279905364aa72d4e47aed0af79",
-    "native_tests_passed": 16
+    "tag": "windows-test-51703267669-1",
+    "source_sha": "cd0ec3a82614fb802c266235d4891618263f0f40",
+    "url": "https://github.com/DiscoQuinn/Drift-School/releases/tag/windows-test-51703267669-1",
+    "sha256": "5524a48865565bf4647269f76d1be7dcb7324746990d6cbf1edf0985e65215b3",
+    "native_tests_passed": 17
   },
   "developer_guide": "README.md",
   "latest_download": "https://github.com/DiscoQuinn/Drift-School/releases/latest",
