@@ -7,7 +7,7 @@ bool SchoolDriftLivery();
 bool SchoolSetDriftLivery(bool selected);
 
 namespace settings {
-enum Page { Controls, Graphics, Tuning, Audio, Tools, AdvancedTuning, AdvancedGraphics, Diagnostics, Yaw, Driving, Count };
+enum Page { Controls, Graphics, Tuning, Audio, Tools, AdvancedTuning, AdvancedGraphics, Diagnostics, Yaw, Driving, Pressure, Count };
 struct Help { void* screen; int id; const char* text; };
 struct Row { int id, setting; const char* name; Page page; };
 static void* screen[Count]={};
@@ -298,7 +298,7 @@ static void create(){
         const std::string gridPath=std::string(GfDataDir())+"data/img/school-grid.png";
         if(GfFileExists(gridPath.c_str())) GfuiStaticImageCreate(screen[k],0,0,640,480,gridPath.c_str(),true);
         help[k]=label(page,"",28,72,584,heading);
-        label(page,k<5?pageNames[k]:k==AdvancedTuning?"Advanced tuning":k==AdvancedGraphics?"Advanced graphics":k==Yaw?"Yaw inertia":k==Driving?"Driving options":"Diagnostics",28,432,560,heading);
+        label(page,k<5?pageNames[k]:k==AdvancedTuning?"Advanced tuning":k==AdvancedGraphics?"Advanced graphics":k==Yaw?"Yaw inertia":k==Driving?"Driving options":k==Pressure?"Tire pressure   /   Cold settings":"Diagnostics",28,432,560,heading);
         for(unsigned t=0;t<5;++t){
             auto id=button(page,pageNames[t],28+t*117,394,108,tab,asData(static_cast<Page>(t)),pageNames[t]);
             if(t==k)GfuiEnable(screen[k],id,GFUI_DISABLE);
@@ -369,6 +369,21 @@ static void create(){
     label(Yaw,"5000 kg m2",480,248,125);
     button(Yaw,"Original (1137)",30,204,170,yawPreset,nullptr,"Use the original ZEE yaw inertia.");
     button(Yaw,"Default (2750)",220,204,170,yawPreset,reinterpret_cast<void*>(2750),"Use the Drift School default yaw inertia.");
+    row(Pressure,348,13,"Front cold pressure (psi)","Front: does the nose hold your line or wash wide?");
+    row(Pressure,314,14,"Rear cold pressure (psi)","Rear: how readily does the rear come around and settle?");
+    label(Pressure,"Stop to adjust. Change one axle by 1 psi and repeat the same line.",30,281,575,heading);
+    label(Pressure,"Less front grip tends toward understeer. Less rear grip favours rotation.",30,256);
+    label(Pressure,"Understeer",125,224,226,heading);
+    label(Pressure,"Oversteer",365,224,240,heading);
+    const char* phase[]={"Setup","Initiation","Control","Exit"};
+    const char* push[]={"Nose runs wide on entry","Turns less than intended","Front washes off the arc","Runs wide as you unwind"};
+    const char* rotate[]={"Rear steps out early","Catch the slide sooner","Rear keeps rotating","Rear takes longer to settle"};
+    for(int i=0;i<4;++i){
+        label(Pressure,phase[i],30,197-24*i,91,heading);
+        label(Pressure,push[i],125,197-24*i,226);
+        label(Pressure,rotate[i],365,197-24*i,240);
+    }
+    label(Pressure,"Compare the car's response. More pressure does not always mean less grip.",30,98);
     row(Tuning,168,13,"Front cold pressure (psi)","Front axle tire pressure. Set while stopped.");
     row(Tuning,143,14,"Rear cold pressure (psi)","Rear axle tire pressure. Set while stopped.");
     diffRow=button(Tuning,"",30,110,315,cycle,reinterpret_cast<void*>(9),"Change rear differential behavior while stopped.");

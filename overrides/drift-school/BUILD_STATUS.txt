@@ -3,6 +3,12 @@ Extract the whole archive to its own folder. Open Drift-School.exe.
 New players can test controls, display and sound before saving. The game starts
 in a maximized window with borders and a fresh player starts in chase view.
 Existing settings are shared with earlier test versions. V or R3 resets the view.
+Choose Drive the intro to start beside the four-part sign. Let the car stop
+on the marking for a hint. Enter or Pause > Instructor opens demos. Choose
+Next station to switch. Ride uses Enter to replay and Esc to return. Ghost
+practice restarts at the line. Move off to start. End ghost from Pause.
+Illustrated paths are teaching sketches, not measured instructor inputs.
+Pause > Tire pressure uses the existing front/rear settings when stopped.
 To bypass launcher setup, run bin/speed-dreams-2.exe.
 
 On Skid Pad press Coach (RB/R1 or F12 by default) to record, press again for

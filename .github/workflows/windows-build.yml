@@ -1,7 +1,7 @@
 name: Windows build
 on:
   push:
-    branches: [main, test/v41-school]
+    branches: [main, test/v42-school]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -21,7 +21,7 @@ jobs:
         shell: pwsh
     steps:
       - name: Link Drift School commit to this Windows run
-        if: github.ref_name == 'test/v41-school'
+        if: github.ref_name == 'test/v42-school'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
@@ -248,6 +248,7 @@ jobs:
             "Windows test package from source commit $env:GITHUB_SHA.",
             "",
             "Extract to a separate folder and launch Drift-School.exe or use bin/speed-dreams-2.exe directly.",
+            "Start school opens the painted introduction when enabled. Pause offers instructor demonstrations, the intro and tire pressures.",
             "See BUILD_STATUS.txt and the repository README for version and test instructions.",
             "Compilation and executable self-tests do not establish driving feel or teaching suitability.",
             "",
@@ -263,7 +264,7 @@ jobs:
           "Source: $env:GITHUB_SHA" | Add-Content $env:GITHUB_STEP_SUMMARY
           "SHA256: $hash" | Add-Content $env:GITHUB_STEP_SUMMARY
       - name: Report Drift School Windows build result
-        if: always() && github.ref_name == 'test/v41-school'
+        if: always() && github.ref_name == 'test/v42-school'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}

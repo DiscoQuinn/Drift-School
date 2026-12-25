@@ -53,14 +53,18 @@ if __name__ == "__main__":
         auto eye = dispCam->getPos();
         auto center = dispCam->getCenter();
         auto up = dispCam->getUp();
-        schoolEye::project(*GfSchoolEyePoint(), {eye->x,eye->y,eye->z},
+        auto points = GfSchoolEyePoint();
+        for (int i=0;i<33;++i) if(points[i].active)
+            schoolEye::project(points[i], {eye->x,eye->y,eye->z},
             {center->x,center->y,center->z}, {up->x,up->y,up->z},
             dispCam->getFovY(), dispCam->getAspectRatio());
     }
 """, "#include <school_eye_projection.h>"),
         (osg, "cameras->update(curCar, s);", """
     if (GfSchoolEyePoint()->active) {
-        auto& point = *GfSchoolEyePoint();
+        for (int i=0;i<33;++i) {
+        auto& point = GfSchoolEyePoint()[i];
+        if(!point.active) continue;
         const auto clip = osg::Vec4d(point.x,point.y,point.z,1.0)
                         * cam->getViewMatrix() * cam->getProjectionMatrix();
         point.visible = false;
@@ -68,6 +72,7 @@ if __name__ == "__main__":
             point.u = .5+.5*clip.x()/clip.w();
             point.v = .5+.5*clip.y()/clip.w();
             point.visible = point.u>.035 && point.u<.965 && point.v>.05 && point.v<.95;
+        }
         }
     }
 """, "#include <osg/Vec4d>")):

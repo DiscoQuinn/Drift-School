@@ -75,6 +75,7 @@ static void schoolReplaySaved(void*){if(schoolLog.active())schoolLogStop();schoo
 #include "school_actions.h"
 #include "school_settings.h"
 #include "school_eye_hud.h"
+#include "school_instructor_view.h"
 namespace schoolEye { static void showQuiz(); }
 
 static int schoolHelpId = -1;
@@ -388,7 +389,12 @@ rmRedisplay()
 
 	if (bUpdateGraphics)
 	{
-		//GfSchedBeginEvent("raceupdate", "graphics");
+		if(!schoolPanelOpen && !schoolEye::drill.active) {
+            auto* info=LmRaceEngine().outData();
+            if(info->track && info->track->internalname && std::strcmp(info->track->internalname,"school-skidpad")==0)
+                if(const auto* driver=schoolLogPlayer())schoolDemo::prepare(info->s->currentTime,*driver);
+        }
+        //GfSchedBeginEvent("raceupdate", "graphics");
 		LegacyMenu::self().redrawGraphicsView(LmRaceEngine().outData()->s);
 		//GfSchedEndEvent("raceupdate", "graphics");
 	}
@@ -438,7 +444,7 @@ rmRedisplay()
     }
 	if((bUpdateGraphics || rmbMenuChanged) && !schoolPanelOpen)
         if(const auto* driver=schoolLogPlayer())schoolStudent::draw(*driver);
-    if((bUpdateGraphics || rmbMenuChanged) && !schoolPanelOpen) schoolEye::draw();
+    if((bUpdateGraphics || rmbMenuChanged) && !schoolPanelOpen) {schoolEye::draw();schoolDemo::hud();}
     // Really do the display work.
 	if (bUpdateGraphics || rmbMenuChanged)
 		GfuiSwapBuffers();
@@ -775,6 +781,13 @@ static void schoolPauseEnd(void*)
     GfuiScreenActivate(RmRaceSelectMenuHandle);
 }
 #include "school_eye_menu.h"
+#include "school_demo_menu.h"
+static void schoolPressure(void*){
+    settings::returnScreen=schoolPauseScreen;
+    settings::inRace=true;
+    settings::create();
+    settings::open(settings::Pressure);
+}
 static void schoolPauseOpen(void*)
 {
     if (!schoolPauseScreen) {
@@ -789,6 +802,7 @@ static void schoolPauseOpen(void*)
         };
         button("Resume",50,358,schoolPauseResume,nullptr);
         button("Settings",330,358,schoolPauseControls,nullptr);
+        static char intro[]="intro";
         static char donut[]="donut", eight[]="figure-eight", manji[]="manji";
         static char left[]="corner-left", right[]="corner-right";
         schoolTravelButtons = {button("Donut",50,285,schoolTravel,donut),
@@ -796,7 +810,11 @@ static void schoolPauseOpen(void*)
             button("Corner Left",330,231,schoolTravel,left),button("Corner Right",50,177,schoolTravel,right)};
         schoolEye::toggleId=button("Eye Lead Time",330,177,schoolEye::toggle,nullptr);
         schoolEye::statusId=GfuiLabelCreate(schoolPauseScreen,"",GFUI_FONT_SMALL_C,50,129,550,GFUI_ALIGN_HL,128,settings::heading);
-        button("Return to main menu",50,67,schoolPauseEnd,nullptr);
+        schoolTravelButtons.push_back(button("Four parts",50,80,schoolTravel,intro));
+        schoolDemo::instructorButton=button("Instructor",330,80,schoolDemo::open,nullptr);
+        schoolTravelButtons.push_back(schoolDemo::instructorButton);
+        button("Tire pressure",50,30,schoolPressure,nullptr);
+        button("Main menu",330,30,schoolPauseEnd,nullptr);
         GfuiMenuDefaultKeysAdd(schoolPauseScreen);
         GfuiAddKey(schoolPauseScreen,GFUIK_ESCAPE,"Resume",nullptr,schoolPauseResume,nullptr);
     }
@@ -807,6 +825,7 @@ static void schoolPauseOpen(void*)
     for (int id : schoolTravelButtons)
         GfuiVisibilitySet(schoolPauseScreen,id,schoolOnPad()?GFUI_VISIBLE:GFUI_INVISIBLE);
     schoolEye::refreshMenu(schoolOnPad());
+    GfuiButtonSetText(schoolPauseScreen,schoolDemo::instructorButton,schoolDemo::following?"End ghost":"Instructor");
     schoolPauseHeld = schoolActionDown(3);
     schoolMenuNavigate(true);
     GfuiScreenActivate(schoolPauseScreen);
@@ -844,6 +863,7 @@ rmAddKeys()
     GfuiMenuDefaultKeysAdd(rmScreenHandle);
     GfuiAddKey(rmScreenHandle, 'j', GFUIM_CTRL, "Toggle coaching", nullptr, schoolLogToggle, nullptr);
 
+    GfuiAddKey(rmScreenHandle, GFUIK_RETURN, "Parked instructor", nullptr, schoolDemo::park, nullptr);
     GfuiAddKey(rmScreenHandle, GFUIK_F1,  "Help", NULL, rmOpenHelpScreen, NULL);
 
     GfuiAddKey(rmScreenHandle, '-', "Slow down time",    NULL, rmTimeSlowDown, NULL);
@@ -879,6 +899,7 @@ RmScreenInit()
     schoolDonut::init(rmScreenHandle);
     schoolEye::setActive(false);
     schoolEye::status.clear();
+    schoolDemo::reset();
     schoolStudent::load();
     schoolHelpId = GfuiLabelCreate(rmScreenHandle, "F1 - Controls & Help", GFUI_FONT_MEDIUM_C, 12, 450, 360, GFUI_ALIGN_HL, 80);
     GfuiVisibilitySet(rmScreenHandle, schoolHelpId, GFUI_INVISIBLE);

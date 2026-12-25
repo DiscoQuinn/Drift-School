@@ -48,6 +48,7 @@ foreach ($asset in (Get-ChildItem -LiteralPath $directory.FullName -File | Where
 
 $trackDirectory = Join-Path $directory.Parent.Parent.FullName 'tracks/circuit/school-skidpad'
 $signs = [ordered]@{
+    '4-parts' = @('4 PARTS OF A DRIFT', 'PARK HERE   /   INSTRUCTOR')
     'welcome' = @('WELCOME', 'SPEEDHERO   /   DRIFT SCHOOL')
     'donuts' = @('DONUTS', 'CONTROL   /   FIRST TO THIRD')
     'figure-8' = @('FIGURE 8', 'EXIT   /   TRANSITION')
@@ -58,7 +59,7 @@ $signs = [ordered]@{
 foreach ($key in $signs.Keys) {
     $canvas = [Drawing.Bitmap]::new(512,128)
     $graphics = [Drawing.Graphics]::FromImage($canvas)
-    $title = [Drawing.Font]::new('Arial',37,[Drawing.FontStyle]::Bold)
+    $title = [Drawing.Font]::new('Arial',$(if ($key -eq '4-parts') {31} else {37}),[Drawing.FontStyle]::Bold)
     $subtitle = [Drawing.Font]::new('Arial',14,[Drawing.FontStyle]::Bold)
     try {
         $graphics.Clear([Drawing.Color]::FromArgb(21,25,25))

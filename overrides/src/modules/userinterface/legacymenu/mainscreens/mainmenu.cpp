@@ -1,3 +1,4 @@
+#include <cstdlib>
 /***************************************************************************
 
     file                 : mainmenu.cpp
@@ -246,6 +247,7 @@ static void openSkills(void*){
     GfuiAddKey(screen,GFUIK_ESCAPE,"Back",nullptr,leaveSkills,nullptr);
     GfuiScreenActivate(screen);
 }
+static char introStart[]="intro";
 static void drive(void* start) {
     unsigned pos=GfuiComboboxGetPosition(MenuHandle,lessonCombo);
     if (start) {
@@ -337,8 +339,9 @@ void* MainMenuInit(bool) {
     if (GfTracks::self()->getTrack("school-skidpad")) {
         static char donut[] = "donut", eight[] = "figure-eight", manji[] = "manji";
         static char left[] = "corner-left", right[] = "corner-right";
-        button(MenuHandle,"01  Donuts",294,262,219,donut,drive);
-        button(MenuHandle,"02  Figure 8s",294,219,219,eight,drive);
+        button(MenuHandle,"00  Four parts",294,267,318,introStart,drive);
+        button(MenuHandle,"01  Donuts",294,224,151,donut,drive);
+        button(MenuHandle,"02  Figure 8s",454,224,157,eight,drive);
         button(MenuHandle,"03  Corner L",294,176,151,left,drive);
         button(MenuHandle,"R",453,176,60,right,drive);
         button(MenuHandle,"04  Manji",294,132,219,manji,drive);
@@ -375,5 +378,11 @@ int MainMenuRun() {
         }
     }
     GfuiScreenActivate(MenuHandle);
+    static bool firstMenu=true;
+    if(firstMenu){
+        firstMenu=false;
+        const char* request=std::getenv("SCHOOL_DRIVE_INTRO");
+        if(request && request[0]=='1') drive(introStart);
+    }
     return 0;
 }

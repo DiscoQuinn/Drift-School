@@ -1,0 +1,184 @@
+#pragma once
+namespace schoolDemo {
+static void *menu=nullptr,*rideScreen=nullptr;
+static int title,guideText,helpText[4],phaseButton,modeLabel;
+static int focusPart=-1;
+static double fromTime,toTime;
+static Uint32 startTicks;
+static void show(void*);
+static void resume(void*){
+    schoolMenuNavigate(true);
+    schoolPauseResume(nullptr);
+}
+static void back(void*){schoolPauseOpen(nullptr);}
+static void activate(void* screen){
+    schoolMenuNavigate(true);
+    GfuiScreenActivate(screen);
+    GfuiApp().eventLoop().setRecomputeCB(schoolMenuIdle,nullptr);
+    GfuiApp().eventLoop().setRedisplayCB(schoolBindingsDraw);
+    GfuiMouseShow();
+}
+static void returnToDemo(void*){show(nullptr);}
+static void handbook(void*){
+    static void* pages[24]={};
+    const int page[]={7,15,16,14,7},detail[]={8,9,13,14};
+    int n=focusPart<0?page[station]:detail[focusPart];
+    if(!pages[n]){
+        pages[n]=GfuiScreenCreate(settings::bg);
+        char filename[80];
+        snprintf(filename,sizeof(filename),"../../../Handbook/book-%02d.jpg",n);
+        auto path=std::string(GfDataDir())+filename;
+        GfuiStaticImageCreate(pages[n],46,52,548,424,path.c_str(),true);
+        GfuiButtonCreate(pages[n],"Back to instructor",GFUI_FONT_SMALL_C,200,12,240,GFUI_ALIGN_HC,
+            GFUI_MOUSE_UP,nullptr,returnToDemo,nullptr,nullptr,nullptr);
+        GfuiMenuDefaultKeysAdd(pages[n]);
+        GfuiAddKey(pages[n],GFUIK_ESCAPE,"Back",nullptr,returnToDemo,nullptr);
+    }
+    activate(pages[n]);
+}
+static void coaching(void*){
+    std::string key="Coach   /   "+schoolEye::binding();
+    const char* lines[]={key.c_str(),"1   Start recording.   2   Review.   3   Clear and free drive.",
+        "Look for the highlighted part. Try one change on the next pass.",
+        "The right column shows your data. A ghost never earns a score."};
+    for(int i=0;i<4;i++)GfuiLabelSetText(menu,helpText[i],lines[i]);
+}
+static void follow(void*){
+    const auto first=clip.at(0);
+    const auto next=clip.at(.12);
+    auto* params=LmRaceEngine().outData()->params;
+    GfParmSetStr(params,"Drift School","start",station==Intro?"intro-line":sites[station].file);
+    GfParmSetNum(params,"Drift School","custom start",nullptr,1);
+    GfParmSetNum(params,"Drift School","start x",nullptr,first.x);
+    GfParmSetNum(params,"Drift School","start y",nullptr,first.y);
+    GfParmSetNum(params,"Drift School","start yaw",nullptr,
+        std::hypot(next.y-first.y,next.x-first.x)>.01?std::atan2(next.y-first.y,next.x-first.x):first.yaw);
+    pending=true;
+    schoolRestartAtSavedPoint();
+}
+static void rideIdle(unsigned,void*){schoolMenuNavigate();GfuiApp().eventLoop().postRedisplay();}
+static void restartMovie(void*){startTicks=SDL_GetTicks();}
+// Race is stopped. Render a preview pose with the existing camera's selected
+// car identity, then restore all state before any simulation tick can occur.
+static void rideDraw(){
+    auto* s=LmRaceEngine().outData()->s;
+    if(!s || s->_ncars!=1 || !s->cars[0] || !LegacyMenu::self().graphicsEngine()){
+        returnToDemo(nullptr);return;
+    }
+    const double elapsed=(SDL_GetTicks()-startTicks)*.001;
+    double t=fromTime+std::min(toTime-fromTime,elapsed);
+    auto f=clip.at(t),next=clip.at(t+.04);
+    auto& car=*s->cars[0];
+    const auto saved=car;
+    double cs=std::cos(f.yaw),sn=std::sin(f.yaw);
+    car._pos_X=f.x;car._pos_Y=f.y;car._yaw=f.yaw;
+    car._speed_X=(next.x-f.x)*25;car._speed_Y=(next.y-f.y)*25;
+    car._speed_x=cs*car._speed_X+sn*car._speed_Y;
+    car._speed_y=-sn*car._speed_X+cs*car._speed_Y;
+    car._speed_xy=std::hypot(car._speed_x,car._speed_y);
+    car._posMat[3][0]=f.x;car._posMat[3][1]=f.y;
+    car._posMat[0][0]=cs;car._posMat[0][1]=sn;car._posMat[1][0]=-sn;car._posMat[1][1]=cs;
+    car.priv.schoolThrottleMapped=f.gas;car.priv.schoolBrakeInput=f.brake;
+    car.priv.schoolClutchInput=f.clutch;car.priv.schoolSteerInput=f.steer;
+    auto scene=*s;
+    scene.currentTime+=elapsed;
+    LegacyMenu::self().redrawGraphicsView(&scene);
+    GfuiRedraw();
+    bool enabled=schoolStudent::enabled;
+    if(clip.recorded){schoolStudent::enabled=true;schoolStudent::draw(car);schoolStudent::enabled=enabled;}
+    car=saved;
+    float ink[]={.02f,.03f,.04f,.96f},gold[]={1,.83f,.12f,1},white[]={1,1,1,1};
+    glPushAttrib(GL_ENABLE_BIT|GL_CURRENT_BIT|GL_COLOR_BUFFER_BIT);
+    glMatrixMode(GL_MODELVIEW);glPushMatrix();glLoadIdentity();
+    glDisable(GL_DEPTH_TEST);glDisable(GL_LIGHTING);
+    schoolStudent::box(10,394,620,68,ink);
+    int part=phase(f.x,f.y);
+    std::string caption=std::string(sites[station].name)+"   /   "+
+        (part>=0?names[part]:(clip.recorded?"Recorded inputs":"Illustrated path"));
+    GfuiDrawString(caption.c_str(),gold,GFUI_FONT_MEDIUM_C,20,434);
+    std::string sub=clip.recorded?std::to_string(int(f.rpm))+" rpm  "+(f.hand>.5?"Handbrake  ":""):"Line preview   /   ";
+    sub+="Enter to replay    Esc to return";
+    GfuiDrawString(sub.c_str(),white,GFUI_FONT_SMALL_C,20,408);
+    schoolStudent::box(10,394,620*float((t-fromTime)/(toTime-fromTime)),3,gold);
+    glPopMatrix();glPopAttrib();GfuiSwapBuffers();
+}
+static void ride(void* detail){
+    fromTime=0;toTime=clip.length();
+    if(detail && focusPart>=0){
+        double a=toTime,b=0;
+        for(const auto& f:clip.frames)if(phase(f.x,f.y)==focusPart){a=std::min(a,f.t);b=std::max(b,f.t);}
+        if(b>a){fromTime=std::max(0.,a-.8);toTime=std::min(toTime,b+.6);}
+    }
+    if(!rideScreen){
+        rideScreen=GfuiScreenCreate(black);
+        GfuiAddKey(rideScreen,GFUIK_ESCAPE,"Return",nullptr,returnToDemo,nullptr);
+        GfuiAddKey(rideScreen,GFUIK_RETURN,"Replay",nullptr,restartMovie,nullptr);
+    }
+    restartMovie(nullptr);schoolMenuNavigate(true);
+    GfuiScreenActivate(rideScreen);
+    GfuiApp().eventLoop().setRecomputeCB(rideIdle,nullptr);
+    GfuiApp().eventLoop().setRedisplayCB(rideDraw);
+}
+static void selectStation(void* data){
+    focusPart=-1;
+    loadClip((station+int(reinterpret_cast<size_t>(data)))%Stations);
+    show(nullptr);
+}
+static void show(void*){
+    if(!menu){
+        menu=GfuiScreenCreate(settings::bg);
+        auto bg=std::string(GfDataDir())+"data/img/school-grid.png";
+        GfuiStaticImageCreate(menu,0,0,640,480,bg.c_str(),true);
+        auto text=[](int y,int font){return GfuiLabelCreate(menu,"",font,36,y,570,GFUI_ALIGN_HL,140,settings::heading);};
+        auto button=[](const char* name,int x,int y,tfuiCallback cb,size_t val=0){
+            return GfuiButtonCreate(menu,name,GFUI_FONT_MEDIUM_C,x,y,267,GFUI_ALIGN_HL,
+                GFUI_MOUSE_UP,reinterpret_cast<void*>(val),cb,nullptr,nullptr,nullptr);
+        };
+        title=text(421,GFUI_FONT_LARGE_C);guideText=text(392,GFUI_FONT_SMALL_C);
+        modeLabel=text(369,GFUI_FONT_SMALL_C);
+        button("Ride with instructor",36,319,ride);
+        button("Drift with ghost",335,319,follow);
+        button("How to use Coach",36,272,coaching);
+        button("Open handbook",335,272,handbook);
+        phaseButton=button("Watch this part",36,225,ride,1);
+        button("Next station",335,225,selectStation,1);
+        for(int i=0;i<4;i++)helpText[i]=text(189-i*24,GFUI_FONT_SMALL_C);
+        button("Free drive",36,45,resume);button("Pause menu",335,45,back);
+        GfuiMenuDefaultKeysAdd(menu);
+        GfuiAddKey(menu,GFUIK_ESCAPE,"Return to driving",nullptr,resume,nullptr);
+    }
+    GfuiLabelSetText(menu,title,sites[station].name);
+    GfuiLabelSetText(menu,guideText,sites[station].guide);
+    GfuiLabelSetText(menu,modeLabel,clip.recorded?"Recorded run   /   Ride along to see inputs":"Illustrated path   /   No recorded inputs");
+    GfuiVisibilitySet(menu,phaseButton,focusPart>=0?GFUI_VISIBLE:GFUI_INVISIBLE);
+    const char* lines[]={focusPart>=0?names[focusPart]:"Ghost practice",
+        focusPart>=0?question[focusPart]:"Start together. Drive inside the car outline.",
+        focusPart>=0?suggestion[focusPart]:"Starting a ghost restarts the run on its practice line.",
+        "Pause to end the ghost. Your saved scores stay unchanged."};
+    for(int i=0;i<4;i++)GfuiLabelSetText(menu,helpText[i],lines[i]);
+    activate(menu);
+}
+static int instructorButton;
+static void open(void*){
+    if(!schoolOnPad())return;
+    if(following){endGhost();resume(nullptr);return;}
+    if(schoolEye::drill.active || schoolDonut::enabled || schoolDonut::lesson.note || schoolLog.active()){
+        GfuiLabelSetText(schoolPauseScreen,schoolEye::statusId,"End Eye Lead, clear Coach and finish any recording first.");return;
+    }
+    if(preview){clearPoints();preview=false;}
+    focusPart=localPhase;
+    int pick=nearby>=0?nearby:Intro;
+    if(nearby<0 && focusPart<0){
+        const auto* car=schoolLogPlayer();
+        if(car){
+            const double x=car->_pos_X,y=car->_pos_Y;
+            pick=y>=299?Manji:y<147?Corner:y>=255?Intro:x<745?Donut:Eight;
+        }
+    }
+    loadClip(pick);show(nullptr);
+}
+static void park(void*){
+    if(!schoolOnPad() || (nearby<0 && localPhase<0) || schoolLog.active())return;
+    schoolPauseOpen(nullptr);open(nullptr);
+}
+}

@@ -123,9 +123,9 @@ partial class School:Form {
     void Home(){
         home=true;Clear("Launcher");area.Invalidate();
         B("Options",594,12,182,Setup);
-        B("Preview intro",805,12,184,StartIntro);
+        B("Drive the intro",805,12,184,()=>PlayIntro(true));
         string[] labels={"Start school","Handbook","Controls","Graphics","Audio","Workshop"};
-        Action[] acts={()=>{if(Flag("school-intro.txt"))StartIntro();else Play();},()=>Read(1,-1),ControlsPage,()=>Options(false),()=>Options(true),()=>Launch("Drift-School-Workshop.exe")};
+        Action[] acts={()=>PlayIntro(Flag("school-intro.txt")),()=>Read(1,-1),ControlsPage,()=>Options(false),()=>Options(true),()=>Launch("Drift-School-Workshop.exe")};
         for(int j=0;j<labels.Length;j++){
             int i=j;var b=B("",551,110+i*63,469,acts[i],60);b.BackColor=Color.Black;b.FlatAppearance.BorderSize=0;
             b.Paint+=(s,e)=>{
@@ -140,17 +140,20 @@ partial class School:Form {
                 }
             };
         }
-        Check("Show student introduction on launch","school-intro.txt",527);
+        Check("Start at the four-part practice area","school-intro.txt",527);
         Check("Show pedals and steering in the car","student-inputs.txt",568);
         L(BuildVersion+"    /    F11   FULL SCREEN",566,640,400,25,14,Color.Silver);
         Check("Maximize game with window borders","maximize-window.txt",602);
         FinishPage();
     }
     void Page(string title){home=false;Clear(title);area.Invalidate();}
-    void Launch(string name){
+    void PlayIntro(bool driveIntro){Launch("speed-dreams-2.exe",driveIntro);}
+    void Launch(string name,bool driveIntro=false){
         string path=Path.Combine(bin,name);
         if(!File.Exists(path))throw new IOException("Extract the complete ZIP before launching.");
-        StopDevices();Process.Start(new ProcessStartInfo(path){WorkingDirectory=bin});Close();
+        var start=new ProcessStartInfo(path){WorkingDirectory=bin,UseShellExecute=false};
+        start.EnvironmentVariables["SCHOOL_DRIVE_INTRO"]=driveIntro?"1":"0";
+        StopDevices();Process.Start(start);Close();
     }
     void Play(){Launch("speed-dreams-2.exe");}
     School(){

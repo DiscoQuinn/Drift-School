@@ -54,13 +54,14 @@ def generate(root):
               point(x1-dx, y1-dy, height), point(x1+dx, y1+dy, height)], mat)
 
     def ring(x, y, radius):
-        for i in range(132):
-            a, b = i*math.tau/132, (i+1)*math.tau/132
+        for i in range(120):
+            a, b = i*math.tau/120, (i+1)*math.tau/120
             face([point(x+r*math.cos(t), y+r*math.sin(t), .015)
                   for r, t in [(radius-.15,a),(radius+.15,a),(radius+.15,b),(radius-.15,b)]], 1)
 
     # Ground-painted compact stroke lettering, with no texture/font dependency.
     glyphs = {
+        '4': [[(.78,0),(.78,1),(0,.32),(1,.32)]],
         '1': [[(.2,.78),(.5,1),(.5,0)],[(.15,0),(.85,0)]],
         '2': [[(0,.78),(.18,1),(.82,1),(1,.78),(1,.6),(0,0),(1,0)]],
         '3': [[(0,1),(1,1),(.52,.52),(1,.52),(1,0),(0,0)]],
@@ -200,6 +201,34 @@ def generate(root):
     sign('DONUTS', 660, 137)
     sign('FIGURE 8', 860, 257)
     # The original flat track still supplies contact under the disk and its runoff.
+    # Handbook page 7. Paint is visual only. Preserve the pavement physics.
+    # Course centreline: straight, 18 m right turn and straight exit.
+    def intro_point(s):
+        t = min(math.pi/2, max(0, (s-27)/18))
+        return (min(696,669+s)+18*math.sin(t),
+                271+18*math.cos(t)-max(0,s-27-9*math.pi))
+    for i in range(69):
+        a, b = intro_point(i), intro_point(i+1)
+        # Use shared radial edges so adjacent bands meet without flickering.
+        def edge(d, side):
+            x,y = intro_point(d)
+            t = min(math.pi/2,max(0,(d-27)/18))
+            return point(x+side*math.sin(t),y+side*math.cos(t),.024)
+        mat = 17 if i<21 else 18 if i<32 else 19 if i<55 else 20
+        face([edge(i,-4),edge(i+1,-4),edge(i+1,4),edge(i,4)],mat)
+        if i%4==0:
+            stripe(*a,*intro_point(i+2),.34,4,.045)
+    label('1 SETUP',670,281)
+    label('2 INITIATION',684,281)
+    label('3 CONTROL',695,275)
+    label('4 EXIT',700,259)
+    sign('4 PARTS',689,269)
+    # Stop bays face their boards. Manji uses the north side to clear its lane.
+    for x,y in [(693.5,262),(664.5,130),(864.5,250),(794.5,154),(683.5,329)]:
+        for d in (-1,1):
+            stripe(x+2.5*d,y-4,x+2.5*d,y+4,.15,1)
+            stripe(x-2.5,y+4*d,x+2.5,y+4*d,.15,1)
+        label('P',x-.5,y-.8)
     # Green ground masks the unused diagnostic pavement without changing station grip.
     for i in range(96):
         a = i*math.tau/96
@@ -223,6 +252,8 @@ def generate(root):
     shutil.copy2(source/'README.txt',dest/'ASPHALT-SOURCE.txt')
     lines=['AC3Db','MATERIAL "asphalt" rgb 1 1 1 amb 0.7 0.7 0.7 emis 0 0 0 spec 0 0 0 shi 0 trans 0','MATERIAL "paint" rgb 0.9 0.9 0.75 amb 0.5 0.5 0.5 emis 0 0 0 spec 0 0 0 shi 0 trans 0','MATERIAL "yellow" rgb 1 0.78 0.02 amb 0.55 0.42 0.01 emis 0 0 0 spec 0 0 0 shi 0 trans 0','MATERIAL "cone orange" rgb 1 0.25 0.03 amb 0.55 0.14 0.01 emis 0 0 0 spec 0 0 0 shi 0 trans 0','MATERIAL "cone base" rgb 0.12 0.12 0.12 amb 0.1 0.1 0.1 emis 0 0 0 spec 0 0 0 shi 0 trans 0','OBJECT world','kids 5']
     station_materials = [["corner-setup",".18 .31 .44"],["corner-initiation",".69 .37 .12"],["corner-control",".18 .39 .32"],["corner-exit",".36 .27 .46"],["guide-grip",".49 .73 .78"],["guide-flick",".77 .43 .62"],["solid-cone-blue",".10 .37 .95"],["campus-pavement",".84 .86 .88"],["outer-ground",".23 .30 .18"],["tree-trunk",".32 .21 .13"],["evergreen",".16 .30 .20"],["sign",".95 .95 .95"]]
+    station_materials.extend([('intro-setup','.025 .45 1'),('intro-initiation','.01 .96 1'),
+                              ('intro-control','.06 .94 .2'),('intro-exit','1 .82 .02')])
     materials = ('asphalt', 'paint', 'yellow-training-lines', 'orange-training-cones',
                  'dark-cone-bases') + tuple(name for name, _ in station_materials)
     lines = lines[:-2] + [

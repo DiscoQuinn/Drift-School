@@ -16,6 +16,9 @@ static void toggle(void*) {
         GfuiLabelSetText(schoolPauseScreen,statusId,"Finish and clear Coach before starting Eye Lead Time.");
         return;
     }
+    schoolDemo::preview=false;
+    schoolDemo::clearPoints();
+    schoolDemo::endGhost();
     setActive(!drill.active);
     status.clear();
     schoolPauseResume(nullptr);

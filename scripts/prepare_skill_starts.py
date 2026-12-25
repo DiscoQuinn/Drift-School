@@ -12,6 +12,8 @@ def apply(root):
       const char* start = GfParmGetStr(ReInfo->params, "Drift School", "start", "donut");
       struct SkillStart { const char* id; tdble x, y, yaw; };
       const SkillStart starts[] = {
+        {"intro", 693.5, 262, 1.57079633},
+        {"intro-line", 661, 289, 0},
         {"donut", 675, 181, 0},
         {"figure-eight", 822.5, 182, 0},
         {"manji", 655, 310, 0},
