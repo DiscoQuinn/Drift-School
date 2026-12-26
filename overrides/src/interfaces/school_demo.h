@@ -1,5 +1,7 @@
 #pragma once
 #include <cmath>
+#include "school_campus.h"
+#include <locale>
 #include <algorithm>
 #include <vector>
 #include <sstream>
@@ -13,25 +15,42 @@ static const double pi=3.141592653589793;
 enum Station { Intro, Donut, Eight, Manji, Corner, Stations };
 struct Site { const char* name; const char* file; double x,y; const char* guide; };
 static const Site sites[]={
-    {"Four parts of a drift","intro",693.5,262,"Park on a colour for a hint. Follow the dashes through the bend."},
-    {"Donuts","donut",664.5,130,"Start on the inner ring in first. Hold the same arc around the cone."},
-    {"Figure 8s","figure-eight",864.5,250,"Link the two inner circles. Catch the new slide through the middle."},
-    {"Manji","manji",683.5,329,"Use second gear. Follow the wave and leave the blue cones clear."},
-    {"Full Corner","corner-left",794.5,154,"Follow the inside U in first. Look ahead along the yellow line."}
+    {"Four parts of a drift","intro",854,107,"Park on a colour for a hint. Follow the dashes through the bend."},
+    {"Donuts","donut",814,133,"Start on the inner ring in first. Hold the same arc around the cone."},
+    {"Figure 8s","figure-eight",747,187,"Link the two inner circles. Catch the new slide through the middle."},
+    {"Manji","manji",764,274,"Use second gear. Follow the wave and leave the blue cones clear."},
+    {"Full Corner","corner-left",801,200,"Follow the inside U in first. Look ahead along the yellow line."}
 };
 static int bay(double x,double y){
     for(int i=0;i<Stations;++i)
         if(std::abs(x-sites[i].x)<=2.6 && std::abs(y-sites[i].y)<=4.1)return i;
     return -1;
 }
+static int closest(double x,double y){
+    double best=1e9;int area=0;
+    for(int i=0;i<Stations;i++){
+        auto p=schoolCampus::local(i,x,y);
+        double d=i==Manji?std::abs(y-305)*2:
+            i==Corner?distance2D(x-883,y-184):i==Intro?distance2D(x-879,y-79):
+            i==Eight?distance2D(std::abs(p.x-835)-45,p.y-200):distance2D(x-790,y-78);
+        if(d<best){area=i;best=d;}
+    }
+    return area;
+}
 static int phase(double x,double y){
+    auto p=schoolCampus::local(Intro,x,y);x=p.x;y=p.y;
     if(x>=669 && x<=696 && std::abs(y-289)<=4)return x<690?0:1;
     if(x>=696 && y>=271 && std::abs(distance2D(x-696,y-271)-18)<=4)
         return std::atan2(x-696,y-271)*18<5?1:2;
     if(std::abs(x-714)<=4 && y>=257 && y<271)return 3;
     return -1;
 }
-struct Frame { double t,x,y,yaw,gas,brake,steer,clutch,hand,rpm; };
+struct Wheel { double x,y,z,camber,rotation,angle,spin,load; };
+struct Frame {
+    double t,x,y,yaw,gas,brake,steer,clutch,hand,rpm;
+    double gear,z,roll,pitch,pose[4][3];
+    Wheel wheel[4];
+};
 struct Clip {
     std::vector<Frame> frames;
     bool recorded=false;
@@ -55,6 +74,34 @@ struct Clip {
         if(rows.size()<3 || rows.back().t<2)return false;
         frames.swap(rows);recorded=true;return true;
     }
+    // Only the explicitly selected file is opened. Preserve source timing.
+    bool recording(std::istream& in){
+        std::string line;
+        if(!std::getline(in,line)||line.find("school-skidpad; layout=fork-1;")==std::string::npos ||
+           !std::getline(in,line)||line.find("sim_s,x_m,y_m,body_heading_rad,")!=0 ||
+           line.find(",fr_steer_rad,")==std::string::npos || line.find(",rl_load_N")==std::string::npos)return false;
+        std::vector<Frame> rows;
+        while(std::getline(in,line)){
+            if(line.empty()||line[0]=='#')continue;
+            std::replace(line.begin(),line.end(),',',' ');
+            std::istringstream src(line);src.imbue(std::locale::classic());
+            double v[71];
+            for(double& x:v)if(!(src>>x)||!std::isfinite(x)||std::abs(x)>1e8)return false;
+            if(!(src>>std::ws).eof()||v[0]<0||v[0]>600||v[1]<580||v[1]>1010||v[2]<0||v[2]>400||
+               v[12]<0||v[12]>1700||rows.size()>65000)return false;
+            Frame f={v[0],v[1],v[2],v[3],v[13],v[14],v[15],v[16],v[19],v[12]*30/pi,v[9],v[24],v[25],v[26]};
+            int k=27;
+            for(auto& r:f.pose)for(double& x:r)x=v[k++];
+            for(auto& w:f.wheel){
+                w={v[k],v[k+1],v[k+2],v[k+3],v[k+4],v[k+5],v[k+6],v[k+7]};k+=8;
+            }
+            if(rows.empty()?f.t!=0:f.t<rows.back().t)return false;
+            if(!rows.empty() && f.t==rows.back().t)rows.back()=f;
+            else rows.push_back(f);
+        }
+        if(rows.size()<3||rows.back().t<2)return false;
+        frames.swap(rows);recorded=true;return true;
+    }
     Frame at(double time)const{
         if(frames.empty())return Frame{};
         auto b=std::lower_bound(frames.begin(),frames.end(),time,
@@ -65,9 +112,21 @@ struct Clip {
         double u=(time-a.t)/(b->t-a.t);
         auto blend=[u](double x,double y){return x+(y-x)*u;};
         double d=b->yaw-a.yaw;
-        return {time,blend(a.x,b->x),blend(a.y,b->y),a.yaw+u*std::atan2(std::sin(d),std::cos(d)),
+        Frame out={time,blend(a.x,b->x),blend(a.y,b->y),a.yaw+u*std::atan2(std::sin(d),std::cos(d)),
             blend(a.gas,b->gas),blend(a.brake,b->brake),blend(a.steer,b->steer),
             blend(a.clutch,b->clutch),u<.5?a.hand:b->hand,blend(a.rpm,b->rpm)};
+        out.gear=u<.5?a.gear:b->gear;
+        out.z=blend(a.z,b->z);out.roll=blend(a.roll,b->roll);out.pitch=blend(a.pitch,b->pitch);
+        for(int i=0;i<4;i++){
+            for(int j=0;j<3;j++)out.pose[i][j]=blend(a.pose[i][j],b->pose[i][j]);
+            const Wheel& l=a.wheel[i];const Wheel& r=b->wheel[i];
+            double delta=r.rotation-l.rotation;
+            double expected=(b->t-a.t)*(l.spin+r.spin)*.5;
+            delta+=2*pi*std::round((expected-delta)/(2*pi));
+            out.wheel[i]={blend(l.x,r.x),blend(l.y,r.y),blend(l.z,r.z),blend(l.camber,r.camber),
+                l.rotation+u*delta,blend(l.angle,r.angle),blend(l.spin,r.spin),blend(l.load,r.load)};
+        }
+        return out;
     }
     // Path illustrations, never presented as recorded controls.
     void guide(int site){
@@ -100,7 +159,8 @@ struct Clip {
                 y=88-12.6*std::cos(t);
                 h=t+.46*std::min(1.,std::max(0.,std::min((s-23)/7,(75-s)/9)));
             }
-            frames.push_back({s/speed,x,y,h,0,0,0,0,0,0});
+            auto pose=schoolCampus::world(site,x,y,h);
+            frames.push_back({s/speed,pose.x,pose.y,pose.h,0,0,0,0,0,0});
         }
     }
 };

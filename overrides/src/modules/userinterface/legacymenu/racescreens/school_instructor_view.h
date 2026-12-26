@@ -1,5 +1,6 @@
 #pragma once
 #include <school_demo.h>
+#include "school_ghost.h"
 
 namespace schoolDemo {
 static Clip clip;
@@ -21,16 +22,16 @@ static const char* suggestion[]={
     "Ease out of the throttle and unwind as grip returns."};
 static void loadClip(int id){
     station=id;
-    clip.guide(id);
-    std::string name=std::string("instructor/")+sites[id].file+".txt";
+    clip=Clip{};
+    std::string name=std::string("instructor/")+sites[id].file+".csv";
     std::ifstream local((std::string(GfLocalDir())+name).c_str());
-    if(local && clip.read(local))return;
+    if(local && clip.recording(local))return;
     std::ifstream packaged((std::string(GfDataDir())+name).c_str());
-    if(packaged)clip.read(packaged);
+    if(packaged)clip.recording(packaged);
 }
 static void clearPoints(){
     auto p=GfSchoolEyePoint();
-    for(int i=0;i<33;++i)p[i]=SchoolEyePoint{};
+    for(int i=0;i<8192;++i)p[i]=SchoolEyePoint{};
 }
 static void endGhost(){
     if(following)clearPoints();
@@ -60,6 +61,7 @@ static void prepare(double now,const tCarElt& car){
     // The first pass is visible from the welcome bay. Driving away clears it.
     if(!following && nearby==Intro){
         if(!preview){loadClip(Intro);preview=true;began=now;}
+        if(!clip.recorded)return;
         clockTime=std::fmod(now-began,clip.length()+1.2);
     }else if(!following){
         if(preview){clearPoints();preview=false;}
@@ -70,55 +72,11 @@ static void prepare(double now,const tCarElt& car){
     }
     if(following && !moving && distance2D(car._speed_x,car._speed_y)>.5){moving=true;began=now;}
     if(following)clockTime=moving?std::max(0.,now-began):0.;
-    // Let a standing start build speed instead of jumping straight to line speed.
-    // The original timing of an actual recording is never changed.
-    if(following && !clip.recorded){
-        const double ramp=station==Manji?3.:2.;
-        clockTime=clockTime<ramp?clockTime*clockTime/(2*ramp):clockTime-ramp/2;
-    }
+    if(!clip.recorded || !mesh.load()){endGhost();return;}
     if(following && clockTime>clip.length()){
-        if(!clip.recorded && (station==Donut || station==Eight))clockTime=std::fmod(clockTime,clip.length());
-        else{endGhost();schoolNotice("Demo complete   /   Pause for another pass");return;}
+        endGhost();schoolNotice("Demo complete   /   Pause for another pass");return;
     }
-    auto f=clip.at(clockTime);
-    auto p=GfSchoolEyePoint();
-    p[0].active=true;
-    double c=std::cos(f.yaw),s=std::sin(f.yaw);
-    auto mark=[&](int i,double x,double y,double z){
-        p[i]={f.x+c*x-s*y,f.y+s*x+c*y,z,0,0,true,false};
-    };
-    // Longitudinal sections give a short hood, roof and sloping hatch.
-    double xs[]={-2.15,-1.64,-.55,.48,1.27,2.15};
-    double zs[]={.78,.99,1.31,1.32,.82,.59};
-    for(int i=0;i<6;i++){
-        double w=i==0||i==5?.76:.91, roof=i==2||i==3?.64:w;
-        mark(1+i*4,xs[i],-w,.19);mark(2+i*4,xs[i],-roof,zs[i]);
-        mark(3+i*4,xs[i],roof,zs[i]);mark(4+i*4,xs[i],w,.19);
-    }
-    for(int i=0;i<4;i++){
-        double x=i<2?-1.32:1.32,y=i%2?.93:-.93;
-        mark(25+i*2,x-.32,y,.33);mark(26+i*2,x+.32,y,.33);
-    }
-}
-static void ghost(){
-    auto p=GfSchoolEyePoint();
-    auto vertex=[&](int i){glVertex2f(float(640*p[i].u),float(480*p[i].v));};
-    glDisable(GL_TEXTURE_2D);
-    auto face=[&](int a,int b,int c,int d,bool glass){
-        if(!(p[a].visible&&p[b].visible&&p[c].visible&&p[d].visible))return;
-        if(glass)glColor4f(.05f,.32f,.55f,.24f);
-        else glColor4f(.05f,.93f,1,.13f);
-        glBegin(GL_QUADS);vertex(a);vertex(b);vertex(c);vertex(d);glEnd();
-        glColor4f(.42f,1,1,.68f);
-        glBegin(GL_LINE_LOOP);vertex(a);vertex(b);vertex(c);vertex(d);glEnd();
-    };
-    for(int i=1;i<21;i+=4)
-        for(int j=0;j<3;j++)face(i+j,i+j+1,i+j+5,i+j+4,j==1&&(i==5||i==13));
-    face(1,2,3,4,false);face(21,22,23,24,false);
-    glLineWidth(4);glColor4f(1,.84f,.11f,.95f);
-    glBegin(GL_LINES);
-    for(int i=25;i<=31;i+=2)if(p[i].visible&&p[i+1].visible){vertex(i);vertex(i+1);}
-    glEnd();
+    projectGhost(clip.at(clockTime));
 }
 static void hud(){
     if(!following && nearby<0 && localPhase<0)return;
@@ -131,11 +89,11 @@ static void hud(){
     glDisable(GL_DEPTH_TEST);glDisable(GL_LIGHTING);glDisable(GL_CULL_FACE);
     glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
     auto line=[](int y,const char* s,float* color){GfuiDrawString(s,color,GFUI_FONT_SMALL_C,21,y);};
-    if(preview || following)ghost();
+    if((preview || following) && clip.recorded)ghost();
     if(following){
         box(10,365,326,72,bg);
-        line(416,clip.recorded?"INSTRUCTOR   /   Recorded ghost":"DEMO   /   Illustrated line",gold);
-        line(395,moving?"Drive inside the outline.":"Move off to start the ghost.",white);
+        line(416,"REPLAY   /   Recorded ghost",gold);
+        line(395,moving?"Drive inside the ghost.":"Move off to start the ghost.",white);
         line(375,"Pause   /   End ghost",white);
     }else if(localPhase>=0){
         box(10,306,377,130,bg);box(10,432,377,4,colors[localPhase]);

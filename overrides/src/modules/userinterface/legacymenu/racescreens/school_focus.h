@@ -94,11 +94,16 @@ inline void focus(Debrief& b,const Lesson& d,const schoolStation::Lesson& s,Revi
 
     // Suggest a vision experiment only when the body repeatedly changes course.
     // We cannot see the driver's eyes. Never override a specific failure cue.
-    if(b.phase==2 && motion.beats>=2 && (pad || corner) && !d.spun && !s.spin &&
+    if(!b.perfect && b.phase==2 && motion.beats>=2 && (pad || corner) && !d.spun && !s.spin &&
        !s.overRotated && !d.lostAngle && !s.cornerLostDrift && s.offLineTime<=.25) {
         b.balance="The car rocked back and forth after the catch.";
         b.question="Were you watching the car or the line ahead?";
         b.next="Look further ahead of the car along the painted line. Keep your hands soft after the catch.";
+        if(motion.steeringBeats>=2){
+            b.balance="The car rocked as you worked the steering after the catch.";
+            b.question="Could you feel the front tyres respond before you corrected again?";
+            b.next="Look further ahead of the car. Try one soft correction and let the car settle.";
+        }
     }
     if(!recent.empty() && !b.perfect) {
         const auto& last=recent.back();

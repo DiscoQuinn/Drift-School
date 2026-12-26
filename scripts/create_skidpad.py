@@ -5,6 +5,13 @@ import shutil
 import xml.etree.ElementTree as ET
 
 def generate(root):
+    ix,iy,dx,dy,fx,fy,fa,corner_x,cy,ca,my=[84,-116,-5,-117,-99,-11,79,88,-11,-15,110]
+    def move(start,ox,oy,x,y,angle):
+        a=math.radians(angle)
+        for index in range(start,len(vertices)):
+            vx,z,vy=vertices[index]
+            u,v=vx-ox,-vy-oy
+            vertices[index]=(795+x+u*math.cos(a)-v*math.sin(a),z,-(195+y+u*math.sin(a)+v*math.cos(a)))
     dest=Path(root)/'speed-dreams-data/data/tracks/circuit/school-skidpad'
     dest.mkdir(parents=True,exist_ok=True)
     params=ET.Element('params',name='school-skidpad',type='param',mode='mw')
@@ -122,18 +129,25 @@ def generate(root):
     center_y = 200
     donut_x, crossover_x = 675, 835
     gears = [(12.5, '1ST'), (25, '2ND'), (50, '3RD')]
-    for radius, gear in gears:
-        ring(donut_x, center_y, radius)
-        label(gear, donut_x-7, center_y+radius-4)
-        for direction in (-1, 1):
-            figure_x = crossover_x + direction*radius
-            ring(figure_x, center_y, radius)
-            label(gear, figure_x-2, center_y+radius-4)
-    stripe(donut_x-52, center_y, donut_x+52, center_y, .55, 2)
-    stripe(donut_x, center_y-52, donut_x, center_y+52, .55, 2)
-    stripe(crossover_x-12.5, center_y, crossover_x+12.5, center_y, .55, 2)
-    for x in (donut_x, crossover_x-12.5, crossover_x+12.5):
-        cone(x, center_y)
+    start=len(vertices)
+    for radius,gear in gears:
+        ring(675,200,radius)
+        label(gear,668,200+radius-4)
+    stripe(623,200,727,200,.55,2)
+    stripe(675,148,675,252,.55,2)
+    cone(675,200)
+    move(start,675,200,dx,dy,0)
+    start=len(vertices)
+    for radius,gear in gears:
+        for side in (-1,1):
+            x=835+radius*side
+            ring(x,200,radius)
+            label(gear,x-2,200+radius-4)
+    stripe(822.5,200,847.5,200,.55,2)
+    cone(822.5,200)
+    cone(847.5,200)
+    move(start,835,200,fx,fy,fa)
+    start=len(vertices)
     # The coaching gates in school_station_coach.h use these world coordinates.
     def station_line(points, width, mat, height=.042, dashed=False):
         for i, (a, b) in enumerate(zip(points, points[1:])):
@@ -143,13 +157,13 @@ def generate(root):
     # One U per gear, driven in either direction from its two approaches.
     for radius, half_width, gear, runup in ((12.6, 4.95, '1ST', 18.5), (28, 4.5, '2ND', 37), (50.4, 4.5, '3RD', 69.375)):
         def corner_path(r, grip=False):
-            points = [(790-runup, 88-r)]
+            points = [(840-runup, 88-r)]
             for degrees in range(0, 181, 4):
                 angle = math.radians(degrees)
                 offset = 3.2*math.cos(2*angle) if grip else 0
                 center_radius = r+offset-(3.2 if grip else 0)
-                points.append((790+center_radius*math.sin(angle), 88-center_radius*math.cos(angle)))
-            return points + [(790-runup, 88+r)]
+                points.append((840+center_radius*math.sin(angle), 88-center_radius*math.cos(angle)))
+            return points + [(840-runup, 88+r)]
 
         inner, outer = corner_path(radius-half_width), corner_path(radius+half_width)
         for i in range(len(inner)-1):
@@ -164,24 +178,24 @@ def generate(root):
         # inside at 90 degrees, so it reads the same in either direction.
         margin = half_width-1.25
         outside, inside = radius+margin, radius-margin
-        guide = [(790-runup,88-outside)]
+        guide = [(840-runup,88-outside)]
         for degrees in range(0,181,4):
             angle = math.radians(degrees)
-            guide.append((790+inside*math.sin(angle),88-outside*math.cos(angle)))
-        guide.append((790-runup,88+outside))
+            guide.append((840+inside*math.sin(angle),88-outside*math.cos(angle)))
+        guide.append((840-runup,88+outside))
         station_line(guide,.18,9,.048)
         for side in (-1,1):
-            flick = [(790+min(runup-1,31)*(t-1),
+            flick = [(840+min(runup-1,31)*(t-1),
                       88+side*(radius+2.7*math.sin(math.pi*t)**2-1.9*t**4))
                      for t in (i/32 for i in range(33))]
             station_line(flick, .17, 10, .055, dashed=True)
-            label(gear, 790-runup-7, 88+side*radius-1)
-    sign('FULL CORNER', 790, 147)
+            label(gear, 840-runup-7, 88+side*radius-1)
     # Match school_training.h. Keep the original approach and lateral guide.
+    move(start,840,88,corner_x,cy,ca)
+    start=len(vertices)
     manji_y = 310
     spacing = 25.3
     end = 695+8*spacing+20
-    sign('MANJI 2ND', 679, 322)
     for i in range(9):
         cone(695+spacing*i, manji_y, solid=True)
     for x in (675, end):
@@ -196,17 +210,16 @@ def generate(root):
     stripe(675, manji_y, end, manji_y, .25, 2)
     station_line(manji_line, .18, 9)
 
-    sign('WELCOME', 776, 268)
-    sign('EXPERT', 924, 260)
-    sign('DONUTS', 660, 137)
-    sign('FIGURE 8', 860, 257)
+
     # The original flat track still supplies contact under the disk and its runoff.
+    move(start,796.2,310,0,my,0)
+    start=len(vertices)
     # Handbook page 7. Paint is visual only. Preserve the pavement physics.
     # Course centreline: straight, 18 m right turn and straight exit.
     def intro_point(s):
         t = min(math.pi/2, max(0, (s-27)/18))
-        return (min(696,669+s)+18*math.sin(t),
-                271+18*math.cos(t)-max(0,s-27-9*math.pi))
+        return (min(712,685+s)+18*math.sin(t),
+                267+18*math.cos(t)-max(0,s-27-9*math.pi))
     for i in range(69):
         a, b = intro_point(i), intro_point(i+1)
         # Use shared radial edges so adjacent bands meet without flickering.
@@ -218,16 +231,20 @@ def generate(root):
         face([edge(i,-4),edge(i+1,-4),edge(i+1,4),edge(i,4)],mat)
         if i%4==0:
             stripe(*a,*intro_point(i+2),.34,4,.045)
-    label('1 SETUP',670,281)
-    label('2 INITIATION',684,281)
-    label('3 CONTROL',695,275)
-    label('4 EXIT',700,259)
-    sign('4 PARTS',689,269)
-    # Stop bays face their boards. Manji uses the north side to clear its lane.
-    for x,y in [(693.5,262),(664.5,130),(864.5,250),(794.5,154),(683.5,329)]:
+    label('1 SETUP',686,277)
+    label('2 INITIATION',700,277)
+    label('3 CONTROL',711,271)
+    label('4 EXIT',716,255)
+    move(start,707.5,269,ix,iy,-90)
+    # Keep parking triggers in school_demo.h aligned with these rectangles.
+    sign('WELCOME',832,122)
+    for name,x,y in [('4 PARTS',854,107),('DONUTS',814,133),('FIGURE 8',747,187),
+                     ('MANJI 2ND',764,274),('FULL CORNER',801,200)]:
+        sign(name,x-4.5,y+7)
         for d in (-1,1):
-            stripe(x+2.5*d,y-4,x+2.5*d,y+4,.15,1)
-            stripe(x-2.5,y+4*d,x+2.5,y+4*d,.15,1)
+            for width,mat,z in [(1.05,21,.013),(.51,22,.018),(.16,1,.025)]:
+                stripe(x+2.5*d,y-4,x+2.5*d,y+4,width,mat,z)
+                stripe(x-2.5,y+4*d,x+2.5,y+4*d,width,mat,z)
         label('P',x-.5,y-.8)
     # Green ground masks the unused diagnostic pavement without changing station grip.
     for i in range(96):
@@ -253,7 +270,7 @@ def generate(root):
     lines=['AC3Db','MATERIAL "asphalt" rgb 1 1 1 amb 0.7 0.7 0.7 emis 0 0 0 spec 0 0 0 shi 0 trans 0','MATERIAL "paint" rgb 0.9 0.9 0.75 amb 0.5 0.5 0.5 emis 0 0 0 spec 0 0 0 shi 0 trans 0','MATERIAL "yellow" rgb 1 0.78 0.02 amb 0.55 0.42 0.01 emis 0 0 0 spec 0 0 0 shi 0 trans 0','MATERIAL "cone orange" rgb 1 0.25 0.03 amb 0.55 0.14 0.01 emis 0 0 0 spec 0 0 0 shi 0 trans 0','MATERIAL "cone base" rgb 0.12 0.12 0.12 amb 0.1 0.1 0.1 emis 0 0 0 spec 0 0 0 shi 0 trans 0','OBJECT world','kids 5']
     station_materials = [["corner-setup",".18 .31 .44"],["corner-initiation",".69 .37 .12"],["corner-control",".18 .39 .32"],["corner-exit",".36 .27 .46"],["guide-grip",".49 .73 .78"],["guide-flick",".77 .43 .62"],["solid-cone-blue",".10 .37 .95"],["campus-pavement",".84 .86 .88"],["outer-ground",".23 .30 .18"],["tree-trunk",".32 .21 .13"],["evergreen",".16 .30 .20"],["sign",".95 .95 .95"]]
     station_materials.extend([('intro-setup','.025 .45 1'),('intro-initiation','.01 .96 1'),
-                              ('intro-control','.06 .94 .2'),('intro-exit','1 .82 .02')])
+                              ('intro-control','.06 .94 .2'),('intro-exit','1 .82 .02'),('bay-halo','.31 .52 .50'),('bay-light','.34 .89 .75')])
     materials = ('asphalt', 'paint', 'yellow-training-lines', 'orange-training-cones',
                  'dark-cone-bases') + tuple(name for name, _ in station_materials)
     lines = lines[:-2] + [
@@ -314,3 +331,6 @@ def generate(root):
 if __name__=='__main__':
     import sys
     print(generate(sys.argv[1] if len(sys.argv)>1 else Path(__file__).resolve().parents[1]/'upstream'))
+
+
+

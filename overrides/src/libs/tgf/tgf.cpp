@@ -1052,7 +1052,7 @@ static const double schoolMin[34] = {0,0,0,10,10,0,5,0,0,0,0,0,0,20,20,0,-1};
 static const double schoolMax[34] = {4,60,15,1440,1440,1,100,2,160,2,1,2,5000,50,50,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,7,1};
 SchoolEyePoint* GfSchoolEyePoint() {
     // Slot zero is the vision drill. Remaining slots are ghost vertices.
-    static SchoolEyePoint points[33]{};
+    static SchoolEyePoint points[8192]{};
     return points;
 }
 

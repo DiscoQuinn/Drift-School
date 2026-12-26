@@ -64,7 +64,7 @@ struct Lesson {
     static double magnitude(double x, double y) { return std::sqrt(x*x+y*y); }
     bool ready() const { return complete || slideTime >= .5 || cones > 0 || spin; }
 
-    void sample(double now, const tCarElt& car)
+    void sample(double now, const tCarElt& car,int area=-1)
     {
         constexpr double pi = 3.141592653589793;
         const double rawX = car._pos_X, y = car._pos_Y;
@@ -76,7 +76,7 @@ struct Lesson {
         previousY = y;
         time = now;
         if (!continuous || complete) return;
-        if (kind == Kind::None && rawOldX > schoolTraining::exitGate && rawX <= schoolTraining::exitGate) {
+        if (area!=4 && kind == Kind::None && rawOldX > schoolTraining::exitGate && rawX <= schoolTraining::exitGate) {
             const double atGate = oldY+(y-oldY)*(schoolTraining::exitGate-rawOldX)/(rawX-rawOldX);
             // Establish the reverse entry in world coordinates just once.
             // Mirroring the decimal gate back to local X and rechecking can
@@ -97,10 +97,10 @@ struct Lesson {
         };
 
         if (kind == Kind::None) {
-            if (crosses(schoolTraining::entryGate,1) && std::abs(gateY(schoolTraining::entryGate)-310) <= 9) {
+            if (area!=4 && crosses(schoolTraining::entryGate,1) && std::abs(gateY(schoolTraining::entryGate)-310) <= 9) {
                 kind = Kind::Manji;
                 gear = 2;
-            } else {
+            } else if(area!=3) {
                 manjiDirection = 1;
                 for (int g=1; g<=3; ++g) {
                     const double gate = 790-schoolTraining::cornerRunup[g-1];
@@ -212,7 +212,8 @@ struct Lesson {
                 const double margin=halfWidth-1.25;
                 const double normalized=magnitude(u/(radius-margin),v/(radius+margin));
                 const double error=normalized>.001 ? magnitude(u,v)*(1.-1./normalized) : -radius;
-                if(sliding) motion.observe(now,slip,car._yaw_rate,error);
+                if(sliding) motion.observe(now,slip,car._yaw_rate,error,
+                    .5*(car.priv.wheel[FRNT_RGT].relPos.az+car.priv.wheel[FRNT_LFT].relPos.az),car.priv.schoolSteerInput);
                 lineError+=std::abs(error)*dt;lineTime+=dt;arcExitSpeed=speed;
                 if(std::abs(theta-pi*.5)<apexDelta) {apexDelta=std::abs(theta-pi*.5);apexError=error;}
                 const bool inside = std::abs(pathError) <= halfWidth;
@@ -259,7 +260,8 @@ struct Lesson {
             firstSlideAt = x;
         }
         if (inCones && sliding) {
-            motion.observe(now,slip,car._yaw_rate,y-310-5*std::cos((x-firstCone)*pi/spacing));
+            motion.observe(now,slip,car._yaw_rate,y-310-5*std::cos((x-firstCone)*pi/spacing),
+                    .5*(car.priv.wheel[FRNT_RGT].relPos.az+car.priv.wheel[FRNT_LFT].relPos.az),car.priv.schoolSteerInput);
             slideTime += dt;
             if (car._gear != gear) wrongGearTime += dt;
 

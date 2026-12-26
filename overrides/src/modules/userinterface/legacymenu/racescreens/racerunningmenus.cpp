@@ -53,6 +53,7 @@ static int schoolModeButton, schoolPanelTitle, schoolTelemetryButton, schoolView
 static bool schoolPanelOpen=false;
 #include "school_log_panel.h"
 #include "school_drift_feedback.h"
+#include <school_campus.h>
 #include "school_donut_lesson.h"
 #include "school_student.h"
 static bool schoolCoachRecordToggle()

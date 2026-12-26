@@ -324,7 +324,7 @@ struct Lesson {
         }
     }
 
-    void sample(double now, const tCarElt& car)
+    void sample(double now, const tCarElt& car,int area=-1)
     {
         const double vx = car._speed_x, vy = car._speed_y;
         const double speed = std::sqrt(vx * vx + vy * vy);
@@ -344,8 +344,8 @@ struct Lesson {
             return;
         }
         const double worldX = car._pos_X, worldY = car._pos_Y;
-        const bool inFigure = std::abs(worldX-crossoverX) <= 111 && std::abs(worldY-centerY) <= 60;
-        const bool inDonut = radius >= 3 && radius <= 62;
+        const bool inFigure = area!=1 && std::abs(worldX-crossoverX) <= 111 && std::abs(worldY-centerY) <= 60;
+        const bool inDonut = area!=2 && radius >= 3 && radius <= 62;
         const double signedSlip = std::atan2(vy, vx);
         const bool activeSlide = speed >= 2 && slip >= .16 && slip < 1.2;
         const double rear = (car._wheelSpinVel(REAR_RGT)*car._wheelRadius(REAR_RGT) +
@@ -488,7 +488,8 @@ struct Lesson {
             const double ratio = measuredRadius * speed;
             const double target = figure ? lobeRadius : 12.5 * (ring == 3 ? 4 : ring);
             if(!figure || std::abs(worldX-crossoverX)>5)
-                motion.observe(now,signedSlip,car._yaw_rate,measuredRadius-target);
+                motion.observe(now,signedSlip,car._yaw_rate,measuredRadius-target,
+                    .5*(car.priv.wheel[FRNT_RGT].relPos.az+car.priv.wheel[FRNT_LFT].relPos.az),car.priv.schoolSteerInput);
             if(entryAngle<0 && ratio>1 && elapsedSlide<.65){
                 entryAngle=std::atan2(std::abs(radial),std::abs(turn))*180/pi;
                 entryOffset=(measuredRadius-target)/target;
@@ -754,8 +755,21 @@ static void sample(double time, const tCarElt& car)
 {
     if (enabled) {
         session.sample(time, car);
-        station.sample(time, car);
-        if (station.kind == schoolStation::Lesson::Kind::None) lesson.sample(time, car);
+        using Kind=schoolStation::Lesson::Kind;
+        tCarElt view=car;
+        auto place=[&](int area){
+            auto p=schoolCampus::local(area,car._pos_X,car._pos_Y,car._yaw);
+            view._pos_X=p.x;view._pos_Y=p.y;view._yaw=p.h;
+        };
+        bool lane=station.kind==Kind::Manji || (station.kind==Kind::None && car._pos_Y>280);
+        place(lane?schoolCampus::Manji:schoolCampus::Corner);
+        station.sample(time,view,lane?3:4);
+        if(station.kind==Kind::None){
+            int area=lesson.running?(lesson.figure?schoolCampus::Eight:schoolCampus::Donut):
+                schoolCampus::circles(car._pos_X,car._pos_Y);
+            place(area);
+            lesson.sample(time,view,area);
+        }
     }
     else lesson.stopped = car._speed_x*car._speed_x + car._speed_y*car._speed_y < .49;
 }

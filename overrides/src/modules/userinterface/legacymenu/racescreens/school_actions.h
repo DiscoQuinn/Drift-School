@@ -6,11 +6,45 @@
 #include <algorithm>
 static SDL_AudioDeviceID schoolHornDevice=0;
 static std::atomic<bool> schoolHornHeld{false};
+// Reuse the school effects device. Only the audio thread owns cursor and
+// pitch. Swap the immutable mono sample under SDL's device lock.
+namespace schoolRideSound {
+static std::vector<float> engine;
+static std::atomic<float> pitch{1},gain{0};
+static void load(){
+    if(!schoolHornDevice || !engine.empty())return;
+    SDL_AudioSpec wav={};Uint8* bytes=nullptr;Uint32 size=0;
+    auto path=std::string(GfDataDir())+"cars/models/sc-kanagawa-z35gts/350z.wav";
+    if(!SDL_LoadWAV(path.c_str(),&wav,&bytes,&size))return;
+    if(wav.format==AUDIO_S16SYS && wav.channels==1 && wav.freq==44100 && size>=4){
+        std::vector<float> samples(size/2);
+        auto pcm=reinterpret_cast<const Sint16*>(bytes);
+        for(size_t i=0;i<samples.size();i++)samples[i]=pcm[i]/32768.f;
+        SDL_LockAudioDevice(schoolHornDevice);engine.swap(samples);SDL_UnlockAudioDevice(schoolHornDevice);
+    }
+    SDL_FreeWAV(bytes);
+}
+static void update(double rpm,double gas){
+    pitch=float(std::max(.08,rpm*.77/6000.)*44100./48000.);
+    gain=rpm>0?float(.14+.23*std::max(0.,std::min(1.,gas))):0.f;
+}
+static float sample(){
+    static double pos=0,rate=1,level=0;
+    if(engine.empty())return 0;
+    level+=.003*(gain.load()-level);
+    if(level<.00001){rate=pitch.load();return 0;}
+    rate+=.004*(pitch.load()-rate);
+    size_t i=size_t(pos),j=(i+1)%engine.size();
+    float value=float(level*(engine[i]+(engine[j]-engine[i])*(pos-i)));
+    pos+=rate;if(pos>=engine.size())pos-=engine.size();
+    return value;
+}
+}
 static void schoolHornAudio(void*,Uint8* bytes,int len){
     float* samples=reinterpret_cast<float*>(bytes);static double phase=0,envelope=0;
     for(int i=0;i<len/static_cast<int>(sizeof(float));++i){
         double target=schoolHornHeld.load()?1:0;envelope+=(target-envelope)*.004;
-        samples[i]=static_cast<float>(.12*envelope*(std::sin(phase*350)+.8*std::sin(phase*440)+.2*std::sin(phase*700)));
+        samples[i]=schoolRideSound::sample()+static_cast<float>(.12*envelope*(std::sin(phase*350)+.8*std::sin(phase*440)+.2*std::sin(phase*700)));
         phase+=6.283185307179586/48000;if(phase>6.283185307179586)phase-=6.283185307179586;
     }
 }

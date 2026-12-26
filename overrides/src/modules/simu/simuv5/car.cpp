@@ -779,7 +779,7 @@ SimCarUpdateForces(tCar *car)
     if (car->trkPos.seg && car->trkPos.seg->name &&
         std::strcmp(car->trkPos.seg->name,"school-skidpad-test-straight") == 0) {
         const auto hit = schoolTraining::manjiContact(
-            car->DynGCg.pos.x,car->DynGCg.pos.y,car->DynGCg.pos.az,
+            car->DynGCg.pos.x+1.2,car->DynGCg.pos.y+5,car->DynGCg.pos.az,
             car->dimension.x*.5,car->dimension.y*.5);
         if (hit.depth > 0) {
             const double yaw = car->DynGC.vel.az;

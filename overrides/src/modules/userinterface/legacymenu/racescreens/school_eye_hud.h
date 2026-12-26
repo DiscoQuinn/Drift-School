@@ -8,12 +8,15 @@ static Drill drill;
 static void update(double now,const tCarElt& car) {
     auto& p=*GfSchoolEyePoint();
     double vx=car._speed_x, vy=car._speed_y;
-    double c=std::cos(car._yaw),s=std::sin(car._yaw);
-    auto arc=recognize(car._pos_X,car._pos_Y,vx*c-vy*s,vx*s+vy*c,car._gear);
+    int area=schoolCampus::circles(car._pos_X,car._pos_Y);
+    auto local=schoolCampus::local(area,car._pos_X,car._pos_Y,car._yaw);
+    double c=std::cos(local.h),s=std::sin(local.h);
+    auto arc=recognize(local.x,local.y,vx*c-vy*s,vx*s+vy*c,car._gear);
     drill.sample(now,arc,length2D(vx,vy),std::atan2(vy,vx),car._yaw_rate,p.visible);
+    auto target=schoolCampus::world(area,drill.x,drill.y);
     p.active=drill.showing;
-    if(!p.active || p.x!=drill.x || p.y!=drill.y) p.visible=false;
-    p.x=drill.x; p.y=drill.y; p.z=1.5;
+    if(!p.active || p.x!=target.x || p.y!=target.y) p.visible=false;
+    p.x=target.x; p.y=target.y; p.z=1.5;
 }
 
 static std::string binding() {

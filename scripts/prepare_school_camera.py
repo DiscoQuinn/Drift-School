@@ -54,7 +54,7 @@ if __name__ == "__main__":
         auto center = dispCam->getCenter();
         auto up = dispCam->getUp();
         auto points = GfSchoolEyePoint();
-        for (int i=0;i<33;++i) if(points[i].active)
+        for (int i=0;i<8192;++i) if(points[i].active)
             schoolEye::project(points[i], {eye->x,eye->y,eye->z},
             {center->x,center->y,center->z}, {up->x,up->y,up->z},
             dispCam->getFovY(), dispCam->getAspectRatio());
@@ -62,7 +62,7 @@ if __name__ == "__main__":
 """, "#include <school_eye_projection.h>"),
         (osg, "cameras->update(curCar, s);", """
     if (GfSchoolEyePoint()->active) {
-        for (int i=0;i<33;++i) {
+        for (int i=0;i<8192;++i) {
         auto& point = GfSchoolEyePoint()[i];
         if(!point.active) continue;
         const auto clip = osg::Vec4d(point.x,point.y,point.z,1.0)

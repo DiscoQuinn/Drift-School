@@ -60,7 +60,7 @@ static void schoolLogToggle(void*){
 }
 static void schoolLogCenter(void* v){
     if(schoolLog.active())return;
-    if(v){schoolLog.referenceX=675;schoolLog.referenceY=200;}
+    if(v){schoolLog.referenceX=790;schoolLog.referenceY=78;}
     else if(const auto* c=schoolLogPlayer()){schoolLog.referenceX=c->_pos_X;schoolLog.referenceY=c->_pos_Y;}
     schoolLogRefresh();
 }
