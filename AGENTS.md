@@ -1,11 +1,11 @@
 # Drift School working agreement
 
-Read README.md and PROJECT_STATE.json first, then the current checkpoint links. They are the project handoff across chats.
+Read README.md and GUIDES.md first. Follow the development branch link to its AGENTS.md and PROJECT_STATE.json. Main contains the historical game and the release promotion workflow.
 
 - Goal: a free companion to Quinn's real-life drift courses. Quinn is the driving/domain reviewer and prefers concise visual explanations.
 - Preserve the V24 handling improvement retained in V25. Review-tool updates are not handling improvements.
 - Resume the current step rather than restarting the whole audit or adding more features.
-- Start updates with CURRENT STEP / LAST RESULT / NEXT ACTION in plain language. End by updating the README and PROJECT_STATE.json.
+- Start updates with CURRENT STEP / LAST RESULT / NEXT ACTION in plain language. Keep the development handoff on the active test branch. Refresh GUIDES.md on main after each verified release.
 - Separate driving feedback from car/game limitations. Driver adaptation and unequal attempts prevent causal build claims.
 - No fixed-angle demand before the car is controllable. Success combines speed, radius, body angle and controlled unwind.
 - Organization and download restoration do not authorize speculative handling/default changes. Honor later explicit build/change requests without repeatedly asking for authorization already provided.

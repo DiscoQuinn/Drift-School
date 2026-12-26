@@ -8,3 +8,9 @@ The [permanent download page](https://github.com/DiscoQuinn/Drift-School/release
 4. Verify both links, record the versioned URL, source SHA, ZIP digest and test limitations in the development branch handoff. Keep the main landing page links version independent.
 
 If promotion fails, check the Actions log. Correct the cause and dispatch Latest Windows download on main with the numeric Actions run ID of the original successful build. Verify that the release and Git tag agree. The two updates are separate operations. No fresh compilation is required to retry promotion.
+
+## Keep the guides in sync
+
+Before pushing the next build, update the player guide, changelog, launcher version, workflow branch and project state on the development branch. Run `python scripts/check_handbook.py` there. The source snapshot can identify the previous verified build while the new test is pending.
+
+After promotion, record the exact asset, version tag, digest and source commit on the development branch. Repeat the check. Update [GUIDES.md](GUIDES.md) on main to point to that branch and verify the links. Use a documentation-only commit with [skip ci] for the handoff. Keep the permanent download and build source links on the home page. Never retag a binary to include later documentation.
