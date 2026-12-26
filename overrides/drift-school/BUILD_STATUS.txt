@@ -4,7 +4,9 @@ New players can test controls, display and sound before saving. The game starts
 in a maximized window with borders and a fresh player starts in chase view.
 Existing settings are shared with earlier test versions. V or R3 resets the view.
 Choose Drive the intro to start beside the four-part sign. Let the car stop
-on the marking for a hint. Enter or Pause > Instructor opens demos. Choose
+on a colour for a hint. Press D-pad Right or Enter, or click Instructor.
+Use the D-pad to move, A to select and B to return. Watch this part
+needs a recording of that section. Otherwise try Open handbook. Choose
 Next station to switch. Ride uses Enter to replay and Esc to return. Ghost
 practice restarts at the line. Move off to start. End ghost from Pause.
 Make a recording first. Start Coach before moving, finish and clear it.

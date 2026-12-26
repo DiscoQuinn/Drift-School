@@ -13,9 +13,30 @@ namespace schoolDemo {
 static double distance2D(double x,double y){return std::sqrt(x*x+y*y);}
 static const double pi=3.141592653589793;
 enum Station { Intro, Donut, Eight, Manji, Corner, Stations };
+// Instructor menu is a two-column grid. Hidden buttons never accept A.
+struct Navigation {
+    bool shown[8]={};
+    int selected=0;
+    void begin(bool recorded,bool phaseAvailable,bool latest,bool atPart){
+        shown[0]=shown[1]=recorded;
+        shown[2]=shown[3]=shown[5]=shown[7]=true;
+        shown[4]=phaseAvailable;shown[6]=latest;
+        selected=phaseAvailable?4:atPart?3:recorded?0:latest?6:2;
+    }
+    void move(int rows){
+        if(!rows){
+            if(shown[selected^1])selected^=1;
+            return;
+        }
+        for(int step=1;step<=4;step++){
+            int next=(selected+8+step*rows*2)%8;
+            if(shown[next]){selected=next;return;}
+        }
+    }
+};
 struct Site { const char* name; const char* file; double x,y; const char* guide; };
 static const Site sites[]={
-    {"Four parts of a drift","intro",854,107,"Park on a colour for a hint. Follow the dashes through the bend."},
+    {"Four parts of a drift","intro",880.5,99.25,"Park on a colour for a hint. Follow the dashes through the bend."},
     {"Donuts","donut",814,133,"Start on the inner ring in first. Hold the same arc around the cone."},
     {"Figure 8s","figure-eight",747,187,"Link the two inner circles. Catch the new slide through the middle."},
     {"Manji","manji",764,274,"Use second gear. Follow the wave and leave the blue cones clear."},
@@ -23,7 +44,10 @@ static const Site sites[]={
 };
 static int bay(double x,double y){
     for(int i=0;i<Stations;++i)
-        if(std::abs(x-sites[i].x)<=2.6 && std::abs(y-sites[i].y)<=4.1)return i;
+    {
+        double dx=x-sites[i].x,dy=y-sites[i].y;
+        if(std::abs(dx)<=(i==Intro?2.85:2.6) && std::abs(dy)<=(i==Intro?5.1:4.1))return i;
+    }
     return -1;
 }
 static int closest(double x,double y){
@@ -128,6 +152,20 @@ struct Clip {
         }
         return out;
     }
+    // Never play the full clip under a phase-specific label.
+    bool segment(int part,double& start,double& finish)const{
+        if(!recorded || part<0 || part>3)return false;
+        double a=-1,b=-1;
+        for(const auto& f:frames){
+            if(phase(f.x,f.y)!=part)continue;
+            if(a<0)a=f.t;
+            if(b>=0 && f.t-b>.25)break;
+            b=f.t;
+        }
+        if(b<=a)return false;
+        start=std::max(0.,a-.8);finish=std::min(length(),b+.6);
+        return true;
+    }
     // Path illustrations, never presented as recorded controls.
     void guide(int site){
         frames.clear();recorded=false;
@@ -165,3 +203,4 @@ struct Clip {
     }
 };
 }
+

@@ -238,13 +238,20 @@ def generate(root):
     move(start,707.5,269,ix,iy,-90)
     # Keep parking triggers in school_demo.h aligned with these rectangles.
     sign('WELCOME',832,122)
-    for name,x,y in [('4 PARTS',854,107),('DONUTS',814,133),('FIGURE 8',747,187),
+    for name,x,y in [('4 PARTS',880.5,99.25),('DONUTS',814,133),('FIGURE 8',747,187),
                      ('MANJI 2ND',764,274),('FULL CORNER',801,200)]:
-        sign(name,x-4.5,y+7)
+        # The intro bay sits alongside the Setup lettering. Keep the gap
+        # between the right post and the painted strip open for the car.
+        intro = name == '4 PARTS'
+        if intro:
+            sign(name,876,88.5)
+        else:
+            sign(name,x-4.5,y+7)
+        w,h=(2.75,5) if intro else (2.5,4)
         for d in (-1,1):
             for width,mat,z in [(1.05,21,.013),(.51,22,.018),(.16,1,.025)]:
-                stripe(x+2.5*d,y-4,x+2.5*d,y+4,width,mat,z)
-                stripe(x-2.5,y+4*d,x+2.5,y+4*d,width,mat,z)
+                stripe(x+w*d,y-h,x+w*d,y+h,width,mat,z)
+                stripe(x-w,y+h*d,x+w,y+h*d,width,mat,z)
         label('P',x-.5,y-.8)
     # Green ground masks the unused diagnostic pavement without changing station grip.
     for i in range(96):
@@ -331,6 +338,7 @@ def generate(root):
 if __name__=='__main__':
     import sys
     print(generate(sys.argv[1] if len(sys.argv)>1 else Path(__file__).resolve().parents[1]/'upstream'))
+
 
 
 

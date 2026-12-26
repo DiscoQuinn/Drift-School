@@ -4,11 +4,13 @@ A free Windows companion to the real drift school. Take a ZEE onto the Skid Pad,
 
 **[Latest Windows download](https://github.com/DiscoQuinn/Drift-School/releases/latest)** · [Release procedure](https://github.com/DiscoQuinn/Drift-School/blob/main/RELEASING.md)
 
-**[Download V43 for Windows](https://github.com/DiscoQuinn/Drift-School/releases/download/windows-test-51995462365-1/Drift-School-V43-Windows.zip)** · [Release and checksum](https://github.com/DiscoQuinn/Drift-School/releases/tag/windows-test-51995462365-1) · [Source](https://github.com/DiscoQuinn/Drift-School/tree/054a20c023495ac8a37972308e6b8f03bcd39daa) · [Record a run and ride along](V43.md)
+**V44 Windows test source** · [Maintained guides and release details](https://github.com/DiscoQuinn/Drift-School/tree/test/v44-school) · [Recording guide](V43.md)
+
+Choose **Drive the intro**. Park on a colour. Use D-pad Right, Enter or the Instructor button, then navigate with the D-pad. A selects and B returns. Watch this part requires a recording of that section.
 
 Record a donut with Coach, review it and clear the feedback. Open **Pause > Instructor > Load my last run**. Choose Ride along for recorded wheel motion and engine sound, or Drift with ghost for a silent target. No personal recordings are bundled.
 
-Previous build · [V42 Windows](https://github.com/DiscoQuinn/Drift-School/releases/tag/windows-test-51703267669-1) · [First drive](V42.md)
+Previous build · [V43 Windows](https://github.com/DiscoQuinn/Drift-School/releases/tag/windows-test-51995462365-1)
 
 Previous build · **[Download V39 for Windows](https://github.com/DiscoQuinn/Drift-School/releases/download/windows-test-51549380130-1/Drift-School-V39-Windows.zip)** · [Release and checksum](https://github.com/DiscoQuinn/Drift-School/releases/tag/windows-test-51549380130-1) · [Source used to build the ZIP](https://github.com/DiscoQuinn/Drift-School/tree/65924f54c2135915b2eca01fbe53b77d8acec51a) · [Coaching checks](V39.md)
 
@@ -40,4 +42,4 @@ New players get a chase camera and a maximized window with borders. Press V or R
 | Check what is unfinished | [Known issues and validation](KNOWN_ISSUES.md) |
 | Find an earlier version | [Selected release history](CHANGELOG.md) · [Project state](PROJECT_STATE.json) |
 
-V43 is a playtest build. The automated checks cover software behaviour. Real handling and student learning still need independent review. The handbook and artwork are included with permission. Retain the original notices and review the terms for each component when redistributing.
+V44 is a playtest build. The automated checks cover software behaviour. Real handling and student learning still need independent review. The handbook and artwork are included with permission. Retain the original notices and review the terms for each component when redistributing.

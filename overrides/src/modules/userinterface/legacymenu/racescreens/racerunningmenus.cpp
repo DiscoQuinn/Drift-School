@@ -410,6 +410,9 @@ rmRedisplay()
         GfuiVisibilitySet(rmScreenHandle, schoolHelpId, slow ? GFUI_VISIBLE : GFUI_INVISIBLE);
     }
     if(!schoolPanelOpen)schoolActionsTick();
+    if(!schoolPanelOpen && schoolDemo::refreshPrompt(rmScreenHandle)){
+        schoolDemo::park(nullptr);return;
+    }
     if(const auto* c=schoolLogPlayer()){
         const double time=LmRaceEngine().outData()->s->currentTime;
         schoolLogCapture(c,time);
@@ -697,7 +700,9 @@ rmToggleMovieCapture(void * /* dummy */)
 static void
 rmHideShowMouseCursor(void * /* dummy */)
 {
-    GfuiMouseToggleVisibility();
+    schoolDemo::manualCursor=!schoolDemo::manualCursor;
+    if(schoolDemo::manualCursor || schoolDemo::promptVisible)GfuiMouseShow();
+    else GfuiMouseHide();
 }
 
 static void
@@ -901,6 +906,9 @@ RmScreenInit()
     schoolEye::setActive(false);
     schoolEye::status.clear();
     schoolDemo::reset();
+    schoolDemo::promptButton=GfuiButtonCreate(rmScreenHandle,"Instructor   /   D-pad Right or Enter",
+        GFUI_FONT_MEDIUM_C,10,290,387,GFUI_ALIGN_HC,GFUI_MOUSE_UP,nullptr,schoolDemo::park,nullptr,nullptr,nullptr);
+    GfuiVisibilitySet(rmScreenHandle,schoolDemo::promptButton,GFUI_INVISIBLE);
     schoolStudent::load();
     schoolHelpId = GfuiLabelCreate(rmScreenHandle, "F1 - Controls & Help", GFUI_FONT_MEDIUM_C, 12, 450, 360, GFUI_ALIGN_HL, 80);
     GfuiVisibilitySet(rmScreenHandle, schoolHelpId, GFUI_INVISIBLE);
@@ -1380,4 +1388,5 @@ RmResScreenRemoveText(int row)
 //
 //    GfuiApp().eventLoop().postRedisplay();
 //}
+
 

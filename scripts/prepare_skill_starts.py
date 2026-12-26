@@ -12,7 +12,7 @@ def apply(root):
       const char* start = GfParmGetStr(ReInfo->params, "Drift School", "start", "donut");
       struct SkillStart { const char* id; tdble x, y, yaw; };
       const SkillStart starts[] = {
-        {"intro", 854, 107, 1.57079633},
+        {"intro", 880.5, 99.25, -1.04},
         {"intro-line", 895, 109.5, -1.57079633},
         {"donut", 790, 59, 0},
         {"figure-eight", 711.2841768598511, 168.29509829012642, 1.3788101090755203},
@@ -37,3 +37,4 @@ def apply(root):
     """
     path.write_text('#include <cstring>\n' + source.replace(anchor, code + anchor),
                     encoding='utf-8')
+

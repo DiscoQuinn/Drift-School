@@ -5,6 +5,26 @@
 #include <cassert>
 using namespace schoolDemo;
 int main(){
+    Navigation nav;
+    for(int mask=0;mask<16;mask++){
+        nav.begin(mask&1,(mask&3)==3,mask&4,mask&8);
+        assert(nav.shown[nav.selected]);
+        if((mask&3)==3)assert(nav.selected==4);
+        bool reached[8]={};
+        reached[nav.selected]=true;
+        for(int i=0;i<8;i++)for(int j=0;j<8;j++)if(reached[j]){
+            for(int step=-1;step<=1;step++){
+                nav.selected=j;nav.move(step);reached[nav.selected]=true;
+            }
+        }
+        // Every visible button is reachable, even with an empty row.
+        for(int j=0;j<8;j++)if(nav.shown[j]){
+            assert(reached[j]);nav.selected=j;
+            nav.move(1);assert(nav.shown[nav.selected]);
+            nav.move(-1);assert(nav.selected==j);
+            nav.move(0);assert(nav.shown[nav.selected]);
+        }
+    }
     Clip c;
     for(int i=0;i<Stations;i++){
         assert(bay(sites[i].x,sites[i].y)==i);
@@ -21,6 +41,20 @@ int main(){
         }
         assert(visited==(i==Intro?15:0));
     }
+    assert(bay(854,107)<0 && bay(904,117)<0 && bay(880.5,99.25)==Intro);
+    assert(bay(877.75,94.25)==Intro && bay(883.25,104.25)==Intro);
+    assert(bay(883.5,99.25)<0 && bay(880.5,104.5)<0);
+    assert(phase(895,94)==0);
+    c.guide(Intro);
+    double a=0,b=0;
+    assert(!c.segment(0,a,b));
+    c.recorded=true; // synthetic fixture only
+    for(int i=0;i<4;i++){
+        assert(c.segment(i,a,b) && b>a && b<=c.length());
+        assert(phase(c.at((a+b)*.5).x,c.at((a+b)*.5).y)==i);
+    }
+    c.guide(Donut);c.recorded=true;
+    assert(!c.segment(0,a,b));
     std::istringstream rows("0 675 180 3 0 0 0 0 0 900\n1 676 180 -3 1 0 0 0 1 1900\n2 677 180 -2 1 0 0 0 0 2000");
     assert(c.read(rows) && c.recorded);
     assert(std::abs(c.at(.5).yaw-pi)<.001 && c.at(.5).gas==.5);

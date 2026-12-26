@@ -10,16 +10,48 @@ static bool following=false, pending=false, moving=false;
 static double began=0, clockTime=0, stillSince=-1;
 static int lastSpot=-2;
 static const char* names[]={"1   SETUP","2   INITIATION","3   CONTROL","4   EXIT"};
-static const char* question[]={
-    "Where do you want to enter the bend?",
-    "When does the rear start to slide?",
-    "Can you hold the same arc?",
-    "Where do you want the car to go next?"};
-static const char* suggestion[]={
-    "Choose your line and speed before turning in.",
-    "Watch the nose turn. Catch the slide with steering.",
-    "Look further ahead. Balance the throttle with soft hands.",
-    "Ease out of the throttle and unwind as grip returns."};
+// Shared lines fit both the driving card and the Instructor menu.
+static const char* hints[][4]={
+    {"Set up your momentum and angle of approach",
+     "to the corner. Choose your line and speed",
+     "before turning in.",""},
+    {"Initiation is when the rear tires lose traction.",
+     "How will you initiate? A flick, a handbrake",
+     "pull, a clutch kick or something else?",
+     "Countersteer quickly to catch the slide!"},
+    {"Can you hold the same line? Did you bring",
+     "the right momentum into the drift?",
+     "Look ahead, balance the throttle and",
+     "be gentle with the steering."},
+    {"Where do you want the car to go next?",
+     "Ease out of the throttle and unwind as grip returns.","",""}
+};
+static int promptButton=-1;
+static bool promptVisible=false,rightHeld=false,manualCursor=false;
+static void park(void*);
+static bool padDown(SDL_GameControllerButton key){
+    if(!SDL_GetKeyboardFocus())return false;
+    for(const auto& p:schoolPads)
+        if(p.controller && SDL_GameControllerGetButton(p.controller,key))return true;
+    return false;
+}
+static bool canOpen(){
+    return (nearby>=0 || localPhase>=0) && !following && !schoolDonut::enabled &&
+        !schoolDonut::lesson.note && !schoolEye::drill.active && !schoolLog.active();
+}
+// Keep a held D-pad direction from opening a card when the car comes to rest.
+static bool refreshPrompt(void* screen){
+    bool down=padDown(SDL_CONTROLLER_BUTTON_DPAD_RIGHT);
+    bool pressed=down && !rightHeld && promptVisible;
+    rightHeld=down;
+    bool visible=canOpen();
+    if(visible!=promptVisible){
+        promptVisible=visible;
+        GfuiVisibilitySet(screen,promptButton,visible?GFUI_VISIBLE:GFUI_INVISIBLE);
+        if(visible || manualCursor)GfuiMouseShow();else GfuiMouseHide();
+    }
+    return visible && pressed;
+}
 static void loadClip(int id){
     station=id;
     clip=Clip{};
@@ -38,6 +70,7 @@ static void endGhost(){
     following=moving=false;
 }
 static void reset(){
+    promptVisible=false;rightHeld=true;manualCursor=false;
     preview=false;
     nearby=localPhase=-1;lastSpot=-2;stillSince=-1;
     clearPoints();
@@ -96,17 +129,26 @@ static void hud(){
         line(395,moving?"Drive inside the ghost.":"Move off to start the ghost.",white);
         line(375,"Pause   /   End ghost",white);
     }else if(localPhase>=0){
-        box(10,306,377,130,bg);box(10,432,377,4,colors[localPhase]);
-        line(410,names[localPhase],colors[localPhase]);line(384,question[localPhase],white);
-        line(362,suggestion[localPhase],white);line(324,"Enter or Pause > Instructor   /   Watch this part",gold);
+        box(10,322,387,114,bg);box(10,432,387,4,colors[localPhase]);
+        line(410,names[localPhase],colors[localPhase]);
+        for(int i=0;i<4;i++)line(388-18*i,hints[localPhase][i],white);
     }else{
-        box(10,326,374,110,bg);box(10,432,374,4,gold);
+        box(10,322,387,114,bg);box(10,432,387,4,gold);
         line(410,sites[nearby].name,gold);
         std::string guide=sites[nearby].guide;
         auto split=guide.find(". ");
         line(388,guide.substr(0,split+1).c_str(),white);
         line(370,guide.substr(split+2).c_str(),white);
-        line(340,"Enter or Pause > Instructor   /   Drive away to close",gold);
+        line(340,"Drive away to close",gold);
+    }
+    // GFUI paints its software pointer before this HUD. Keep it visible
+    // across the opaque card as it moves to the native button below.
+    if(promptVisible){
+        const auto* m=GfuiMouseInfo();
+        if(m && m->X>=10 && m->X<=397 && m->Y>=322 && m->Y<=436){
+            box(m->X-5,m->Y-1,11,3,bg);box(m->X-1,m->Y-5,3,11,bg);
+            box(m->X-4,m->Y,9,1,white);box(m->X,m->Y-4,1,9,white);
+        }
     }
     glPopMatrix();glPopAttrib();
 }

@@ -8,6 +8,19 @@ static int focusPart=-1;
 static double fromTime,toTime;
 static Uint32 startTicks;
 static void show(void*);
+static Navigation nav;
+static bool held[6]={};
+static void menuTick(unsigned,void*);
+static void menuDraw(){
+    GfuiRedraw();
+    static const int y[]={319,272,225,45};
+    float gold[]={1,.84f,.12f,1};
+    glPushAttrib(GL_ENABLE_BIT|GL_CURRENT_BIT);
+    glDisable(GL_DEPTH_TEST);glDisable(GL_LIGHTING);
+    schoolStudent::box(nav.selected%2?326:27,y[nav.selected/2]-2,5,26,gold);
+    glPopAttrib();
+    GfuiSwapBuffers();
+}
 static void resume(void*){
     schoolMenuNavigate(true);
     schoolPauseResume(nullptr);
@@ -121,11 +134,7 @@ static void ride(void* detail){
     if(!clip.recorded)return;
     schoolRideSound::load();
     fromTime=0;toTime=clip.length();
-    if(detail && focusPart>=0){
-        double a=toTime,b=0;
-        for(const auto& f:clip.frames)if(phase(f.x,f.y)==focusPart){a=std::min(a,f.t);b=std::max(b,f.t);}
-        if(b>a){fromTime=std::max(0.,a-.8);toTime=std::min(toTime,b+.6);}
-    }
+    if(detail && !clip.segment(focusPart,fromTime,toTime))return;
     if(!rideScreen){
         rideScreen=GfuiScreenCreate(black);
         GfuiAddKey(rideScreen,GFUIK_ESCAPE,"Return",nullptr,returnToDemo,nullptr);
@@ -144,7 +153,10 @@ static void lastRecording(void*){
     }
     clip=std::move(candidate);personal=true;
     const auto& mid=clip.frames[clip.frames.size()/2];
-    station=closest(mid.x,mid.y);focusPart=-1;
+    station=closest(mid.x,mid.y);
+    double start,finish;
+    if(focusPart>=0 && clip.segment(focusPart,start,finish))station=Intro;
+    else focusPart=-1;
     show(nullptr);
 }
 static void selectStation(void* data){
@@ -173,6 +185,8 @@ static void show(void*){
         button("Next station",335,225,selectStation,1);
         for(int i=0;i<4;i++)helpText[i]=text(189-i*24,GFUI_FONT_SMALL_C);
         latestButton=button("Load my last run",36,45,lastRecording);button("Free drive",335,45,resume);
+        GfuiLabelCreate(menu,"D-pad   Move       A   Select       B   Drive",GFUI_FONT_SMALL_C,
+            36,90,570,GFUI_ALIGN_HL,90,settings::heading);
         GfuiMenuDefaultKeysAdd(menu);
         GfuiAddKey(menu,GFUIK_ESCAPE,"Return to driving",nullptr,resume,nullptr);
     }
@@ -182,10 +196,13 @@ static void show(void*){
     GfuiVisibilitySet(menu,rideButton,clip.recorded?GFUI_VISIBLE:GFUI_INVISIBLE);
     GfuiVisibilitySet(menu,ghostButton,clip.recorded?GFUI_VISIBLE:GFUI_INVISIBLE);
     GfuiVisibilitySet(menu,latestButton,!schoolDonut::session.lastRun.empty()?GFUI_VISIBLE:GFUI_INVISIBLE);
-    GfuiVisibilitySet(menu,phaseButton,clip.recorded && focusPart>=0?GFUI_VISIBLE:GFUI_INVISIBLE);
+    double start,finish;
+    bool available=clip.segment(focusPart,start,finish);
+    nav.begin(clip.recorded,available,!schoolDonut::session.lastRun.empty(),focusPart>=0);
+    GfuiVisibilitySet(menu,phaseButton,available?GFUI_VISIBLE:GFUI_INVISIBLE);
     const char* lines[]={focusPart>=0?names[focusPart]:"Ghost practice",
-        focusPart>=0?question[focusPart]:"Start together. Drive inside the car outline.",
-        focusPart>=0?suggestion[focusPart]:"Starting a ghost restarts the run on its practice line.",
+        "Start together. Drive inside the ghost.",
+        "Starting a ghost restarts the run on its practice line.",
         "Pause to end the ghost. Your saved scores stay unchanged."};
     for(int i=0;i<4;i++)GfuiLabelSetText(menu,helpText[i],lines[i]);
     if(!clip.recorded){
@@ -194,7 +211,36 @@ static void show(void*){
             "Preview it here before you start another attempt."};
         for(int i=0;i<4;i++)GfuiLabelSetText(menu,helpText[i],tips[i]);
     }
+    if(focusPart>=0){
+        GfuiLabelSetText(menu,title,names[focusPart]);
+        GfuiLabelSetText(menu,modeLabel,available?"Watch this part   /   Recorded section available":
+            "No recording for this part yet. Open handbook for the diagram.");
+        for(int i=0;i<4;i++)GfuiLabelSetText(menu,helpText[i],hints[focusPart][i]);
+    }
     activate(menu);
+    std::fill(held,held+6,true);
+    GfuiApp().eventLoop().setRecomputeCB(menuTick,nullptr);
+    GfuiApp().eventLoop().setRedisplayCB(menuDraw);
+}
+static void menuTick(unsigned,void*){
+    schoolPadsUpdate();SDL_JoystickUpdate();
+    const SDL_GameControllerButton keys[]={SDL_CONTROLLER_BUTTON_DPAD_UP,SDL_CONTROLLER_BUTTON_DPAD_DOWN,
+        SDL_CONTROLLER_BUTTON_DPAD_LEFT,SDL_CONTROLLER_BUTTON_DPAD_RIGHT,SDL_CONTROLLER_BUTTON_A,SDL_CONTROLLER_BUTTON_B};
+    int pressed=-1;
+    for(int i=0;i<6;i++){
+        bool down=padDown(keys[i]);
+        if(down && !held[i])pressed=i;
+        held[i]=down;
+    }
+    if(pressed==5){resume(nullptr);return;}
+    if(pressed==4 && nav.shown[nav.selected]){
+        const tfuiCallback actions[]={ride,follow,coaching,handbook,ride,selectStation,lastRecording,resume};
+        const int i=nav.selected;
+        actions[i](i==4||i==5?reinterpret_cast<void*>(size_t(1)):nullptr);
+        return;
+    }
+    if(pressed>=0 && pressed<4)nav.move(pressed==0?-1:pressed==1?1:0);
+    GfuiApp().eventLoop().postRedisplay();
 }
 static int instructorButton;
 static void open(void*){
@@ -216,7 +262,7 @@ static void open(void*){
     personal=false;loadClip(pick);show(nullptr);
 }
 static void park(void*){
-    if(!schoolOnPad() || (nearby<0 && localPhase<0) || schoolLog.active())return;
+    if(!schoolOnPad() || !canOpen())return;
     schoolPauseOpen(nullptr);open(nullptr);
 }
 }
