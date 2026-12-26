@@ -20,3 +20,7 @@ Read README.md and PROJECT_STATE.json first, then the current checkpoint links. 
 - Check the actual published release and matching tag. The default branch contains historical game code. Base development on the latest verified version branch, including its documentation commits.
 - Publish a versioned Windows ZIP and matching .sha256 with the existing windows-test-RUN-ATTEMPT tag. Preserve historical tags. Leave initial publication as a prerelease until verification succeeds. The default branch's Latest Windows download workflow promotes checked packages. Check both /releases/latest and refs/tags/latest before reporting success.
 - Never edit a versioned tag to repair a download. Rerun the promotion workflow with the successful build's Actions run ID if necessary. See [release procedure](https://github.com/DiscoQuinn/Drift-School/blob/main/RELEASING.md).
+
+## Documentation checks
+
+Run `python scripts/check_handbook.py` before a build and again when recording its result. Keep the next guide and README accurate in the build commit. The post-build handoff adds the verified release facts. Check main/GUIDES.md separately and preserve exact release tags. Historical records describe their named versions. Prefer the live source, the latest instructor decision and the matching release guide when resolving discrepancies.

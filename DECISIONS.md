@@ -27,3 +27,11 @@ Append the version, question, alternatives considered, evidence, decision maker,
 ## V42 | Teach the corner through practice
 
 Preserve first-use controls and the offline handbook. Replace required reading with an optional live corner so students see the movement first. Use a common stationary prompt to keep free driving clear. Ghosts allow full overlap and never award points. Distinguish illustrative guides from recordings. Use existing pressure settings and compare actual handling before promising a direction of effect. See [test plan and source map](V42.md).
+
+## V44 | Keep the student's hands on the controller
+
+The first camera view should show where to drive. The first proposed bay sat above the approach. Driver review placed it directly beside Setup. Move the trigger and start with the paint. Use the existing phase boundaries. A parked shortcut leaves normal driving bindings in place. D-pad navigation skips hidden controls. A missing segment offers reading material instead of treating the whole run as an example of one phase.
+
+[Check the four parts](V44.md) in both cameras and with real hardware. The local input harness covers simulated button edges. Camera framing, classroom usefulness and hardware behaviour need driver review.
+
+The versioned source identifies the exact build. The [maintained guide index](https://github.com/DiscoQuinn/Drift-School/blob/main/GUIDES.md) points at the development branch, where checksums and results can be published after the build completes.

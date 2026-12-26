@@ -30,6 +30,8 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+      - name: Check player and developer handoff
+        run: python scripts/check_handbook.py
       - name: Install compatible CMake
         run: python -m pip install cmake==3.31.6
       - name: Obtain pinned upstream source and assets

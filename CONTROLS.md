@@ -21,6 +21,18 @@
 
 A new driver uses sequential shifting. Switch to automatic in the game's driving options. Existing assignments may differ. The two sets of defaults live in [Devices.cs](drift-school/launcher/Devices.cs) and [school_actions.h](overrides/src/modules/userinterface/legacymenu/racescreens/school_actions.h). Change and test both together.
 
+## Parked instructor controls
+
+Stop on a colour or inside a mint-bordered bay for about two thirds of a second. Finish any recording, clear Coach and leave Eye Lead or Ghost first.
+
+| Screen | Gamepad | Keyboard or mouse |
+|---|---|---|
+| Parked prompt | D-pad Right | Enter or click Instructor |
+| Instructor | D-pad to move, A to choose, B to drive | Click a visible action or Escape to drive |
+| Ride | A to replay, B to return | Enter to replay, Escape to return |
+
+The gold marker tracks the gamepad selection. With a matching segment, **Watch this part** starts selected. Otherwise the handbook is selected for that phase. The pointer appears while the parked prompt is available. O toggles the driving cursor preference. Test custom D-pad assignments for conflicts.
+
 ## Check a controller before driving
 
 1. Open **Test and map controls** during setup, or **Controls** from the launcher. If you connected a device after opening the page, scan again before editing.
@@ -47,6 +59,6 @@ All paths below are relative to `Documents/speed-dreams-2.settings/`. Close the 
 | `config/graph.xml` | Saved camera and graphics. The packaged Player defaults use camera head list 1 and camera 0. |
 | `config/screen.xml`, `config/sound.xml` | Display and audio preferences. |
 | `config/maximize-window.txt` | Maximized game window. Falls back to the older `desktop-window.txt` setting. F11 controls launcher presentation separately. |
-| `config/school-intro.txt`, `config/student-inputs.txt` | Guided introduction and input overlay toggles. |
+| `config/school-intro.txt`, `config/student-inputs.txt` | Intro starting area and input overlay preferences. |
 
 [Setup.cs](drift-school/launcher/Setup.cs) detects an existing player. [Preferences.cs](drift-school/launcher/Preferences.cs) stages new-player XML changes until Continue. Files are saved individually. For a clean test, use a disposable Windows account. Extracting another ZIP leaves the original profile in use.

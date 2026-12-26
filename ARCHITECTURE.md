@@ -17,6 +17,33 @@ flowchart TD
     G --> D
 ```
 
+## Where a recorded run goes
+
+```mermaid
+flowchart TD
+    Car[Live ZEE and driver inputs] -->|world coordinates| Log[Coach CSV]
+    Car -->|convert to exercise coordinates| Judge[Lesson evaluator]
+    Judge --> Review[Four-phase feedback]
+    Judge --> Scores[Skill progress]
+    Judge -->|verdict| Log
+    Log -->|explicit selection| Clip[Timed replay frames]
+    Clip --> Ride[Ride with inputs and engine sound]
+    Clip --> Ghost[Silent projected ZEE]
+```
+
+[The campus transforms](overrides/src/interfaces/school_campus.h) let each judge keep its established coordinates. Positions and headings rotate together. Body-relative requests stay in the car frame. [Eye Lead](overrides/src/modules/userinterface/legacymenu/racescreens/school_eye_hud.h) converts the target back to world space for display. Manji contact also needs the matching offset in [simuv5](overrides/src/modules/simu/simuv5/car.cpp).
+
+| To change | Read together |
+|---|---|
+| Paint, parking or spawn | [Generator](scripts/create_skidpad.py), [start placement](scripts/prepare_skill_starts.py), [bay and phase tests](overrides/src/interfaces/school_demo.h) |
+| Prompts and selection | [Stopped-car detection](overrides/src/modules/userinterface/legacymenu/racescreens/school_instructor_view.h), [Instructor menu](overrides/src/modules/userinterface/legacymenu/racescreens/school_demo_menu.h), [race screen](overrides/src/modules/userinterface/legacymenu/racescreens/racerunningmenus.cpp) |
+| Playback fidelity | [CSV writer](overrides/src/modules/userinterface/legacymenu/racescreens/school_coach_progress.h), [reader](overrides/src/interfaces/school_demo.h), [ghost projection](overrides/src/modules/userinterface/legacymenu/racescreens/school_ghost.h), [audio](overrides/src/modules/userinterface/legacymenu/racescreens/school_actions.h) |
+| Navigation regressions | [Grid and phase tests](drift-school/tests/demo.cpp), [recording tests](drift-school/tests/coach_inputs.cpp), [playtest steps](V44.md) |
+
+The introductory start is at (880.5, 99.25), heading −1.04 radians. Changing only the parking rectangle leaves the prompt behind. The coloured line and scoring frames did not move in V44.
+
+Ride pauses live driving, draws a sampled pose and restores the original car. Ghost projects the installed body mesh and simplified wheels without adding a collision participant. Neither path chooses an instructor by score. Both require an actual recording.
+
 ## Follow one donut
 
 1. **Select input.** [Devices.cs](drift-school/launcher/Devices.cs) stores the mapping. The game reads it in [school_bindings_store.h](overrides/src/modules/userinterface/legacymenu/racescreens/school_bindings_store.h). [school_actions.h](overrides/src/modules/userinterface/legacymenu/racescreens/school_actions.h) polls SDL and reserves school inputs so the native driver can avoid double handling.

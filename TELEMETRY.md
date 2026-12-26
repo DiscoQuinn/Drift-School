@@ -8,12 +8,12 @@ Open `Documents/speed-dreams-2.settings/telemetry/`. Identify the file by its he
 |---|---|---|
 | Example filename | `coach-session-<milliseconds>-<serial>.csv` | `drift-v25-<seconds>-<serial>.csv.gz` |
 | Purpose | What happened during Coach observation and what did the instructor say? | How did a driver request travel through steering, drivetrain and tires? |
-| V38 data columns | 24 | 251 in schema 7 |
+| Data columns | 71 | 251 in schema 7 |
 | Clock | Seconds since first sample in this session | Simulation time in seconds. First interval may be zero. |
 | Sampling | Normally limited to roughly 100 Hz. Button edge counters can trigger a closer sample. | Target 100 Hz in simulation time. No interpolation. Use measured intervals. |
 | Source | [Session](overrides/src/modules/userinterface/legacymenu/racescreens/school_coach_progress.h) | [Column order](overrides/src/interfaces/school_log_format.h) and [physics writer](overrides/src/modules/simu/simuv5/school_capture.h) |
 
-A `drift-v25` filename can contain a V38 recording. Check the first comment. A compressed trace can include local paths and car configuration. Remove personal details from a copy before sharing.
+A `drift-v25` filename can contain a current recording. Check the first comment. A compressed trace can include local paths and car configuration. Remove personal details from a copy before sharing.
 
 ## Read the evidence in order
 
@@ -22,7 +22,7 @@ A `drift-v25` filename can contain a V38 recording. Check the first comment. A c
 3. For manual recordings, read the reference point, target radius, settings and configuration before plotting. Check `# event marker` and `# dropped_physics_samples`. The [queue](overrides/src/libs/tgf/school_trace.h) holds up to 2,048 entries and drops the oldest on overflow. A missing tail is not proof of zero drops.
 4. Align by a shared event before comparing two recordings. A Coach time of 3 s does not necessarily match a manual simulation time of 3 s.
 
-## All 24 Coach columns
+## Coach columns 1–24 · original inputs and motion
 
 | Field | Meaning |
 |---|---|
@@ -37,7 +37,30 @@ A `drift-v25` filename can contain a V38 recording. Check the first comment. A c
 | `clutch_down`, `handbrake_down` | State flags. Clutch uses a strict input threshold above 0.5. |
 | `clutch_presses`, `clutch_releases`, `handbrake_presses`, `handbrake_releases` | Cumulative edge counters since car creation. Subtract values at the start of the interval. |
 
-The [shared column writer](overrides/src/interfaces/school_driver_inputs.h) appends the last eleven fields to both formats. For example, if clutch presses go from 7 to 9, two presses occurred between those samples. A held button on the first row may have been pressed earlier. A decreasing counter marks a discontinuity to investigate. Never infer the driver's purpose from a press count.
+The [shared column writer](overrides/src/interfaces/school_driver_inputs.h) writes these eleven input and button fields in both formats. For example, if clutch presses go from 7 to 9, two presses occurred between those samples. A held button on the first row may have been pressed earlier. A decreasing counter marks a discontinuity to investigate. Never infer the driver's purpose from a press count.
+
+## Coach columns 25–71 · measured playback
+
+The [reader](overrides/src/interfaces/school_demo.h) expects the **fork-1** layout marker and 71 values in a fixed order. Keep the original header and timestamps. An old 24-column session remains useful for analysis but cannot provide the missing wheel poses. The manual physics trace is a separate format.
+
+| One-based columns | Names in order | Meaning |
+|---|---|---|
+| 25–27 | `z_m`, `roll_rad`, `pitch_rad` | Chassis height and attitude |
+| 28–39 | `pose_00` through `pose_32`, three entries per row | Orientation basis followed by the model translation. The render origin can differ from the centre of gravity. |
+| 40–47 | `fr_` | Front right |
+| 48–55 | `fl_` | Front left |
+| 56–63 | `rr_` | Rear right |
+| 64–71 | `rl_` | Rear left |
+
+Each wheel block has the same eight suffixes, in order.
+
+1. `x_m`, `y_m`, `z_m` give its position relative to the car.
+2. `camber_rad`, `rotation_rad`, `steer_rad` give the three wheel angles. Wheel rotation wraps. Use spin and the measured interval to interpret a crossing.
+3. `spin_rad_s` gives angular velocity and `load_N` gives vertical load.
+
+**When a correction looks abrupt**, compare `steer_input` with `steer_cmd` and both front steer angles. Then inspect yaw rate and the radius of the driven line. A quick catch during a transition can be appropriate. A series of corrections while the body rocks warrants a closer look. None of these channels measures gaze.
+
+[Ride](overrides/src/modules/userinterface/legacymenu/racescreens/school_demo_menu.h) uses engine speed and mapped throttle to drive the installed engine sample. This preserves RPM changes while the clutch is disengaged. Ghost playback is silent. See [recording checks](V43.md) and the [round-trip test](drift-school/tests/coach_inputs.cpp). Keep personal recordings out of source control.
 
 ## Manual recording dictionary · schema 7
 

@@ -14,7 +14,7 @@
 |---|---|
 | Physical space and starting positions | [Pad generator](scripts/create_skidpad.py), [starts](scripts/prepare_skill_starts.py), [shared geometry](overrides/src/interfaces/school_training.h) |
 | Detection and grading | [Station evaluator](overrides/src/modules/userinterface/legacymenu/racescreens/school_station_coach.h) and [circle evaluator](overrides/src/modules/userinterface/legacymenu/racescreens/school_donut_lesson.h) |
-| Student vocabulary and feedback | [Introduction](drift-school/launcher/Handbook.cs) and [instructor](overrides/src/modules/userinterface/legacymenu/racescreens/school_instructor.h) |
+| Student vocabulary and feedback | [Parked hints](overrides/src/modules/userinterface/legacymenu/racescreens/school_instructor_view.h) and [instructor](overrides/src/modules/userinterface/legacymenu/racescreens/school_instructor.h) |
 | Persistent keys and both displays | [Score store](overrides/src/interfaces/school_scores.h), [game menu](overrides/src/modules/userinterface/legacymenu/mainscreens/mainmenu.cpp) and [Workshop](drift-school/workshop/skills_tree.py) |
 | Recording recognition and protection | [Retention rules](drift-school/launcher/RecordingHistory.cs). A new instructor label needs an explicit classification. |
 | Regression tests | [Station cases](drift-school/tests/station_coach.cpp), [score tests](drift-school/tests/skill_progress.cpp), [input tests](drift-school/tests/coach_inputs.cpp) and [launcher](drift-school/launcher/LauncherTests.cs) |
@@ -27,7 +27,7 @@ Start from the exact commit on the release. The Windows workflow checks out the 
 
 | Behaviour | Start here | Follow it to |
 |---|---|---|
-| Launcher shell and scaling | drift-school/launcher/School.cs | Setup.cs for detection and first-use flow, Handbook.cs for the book and introduction |
+| Launcher shell and scaling | drift-school/launcher/School.cs | Setup.cs for detection and first-use flow, Handbook.cs for the offline book, school_demo_menu.h for the in-game lesson |
 | Device feedback | Devices.cs | Preferences.cs for XML, DisplayAndAudio.cs for display and sound |
 | Gamepad and keyboard input | legacymenu/racescreens/school_actions.h | school_bindings_store.h loads stored shortcuts and axes. Polling feeds rthumandriver.cpp. Logical SDL buttons are portable, raw button numbers are shared. |
 | First camera and window | windows-build.yml patches packaged graph.xml | MainMenuRun in mainmenu.cpp applies the window mode. prepare_school_camera.py handles reset in both renderers. |
@@ -59,5 +59,7 @@ The game and launcher share Documents/speed-dreams-2.settings. The existence of 
 | Change release identity | Check Version.cs, both generated headers, status text, release name and what happens to older logs. Version matching excludes previous recordings from cleanup. |
 
 ## Before release
+
+Run `python scripts/check_handbook.py` from the repository root before pushing a build. Set the launcher version, prepare the matching V-number guide and changelog row, then set PROJECT_STATE.json to the source snapshot for that version. Keep the last verified release under `previous_release` while building. Link players to the stable Latest download. After verification, add the exact release object, update the [guide index](https://github.com/DiscoQuinn/Drift-School/blob/main/GUIDES.md) and run the check again. Use documentation commits with [skip ci]. Keep the build tag on its original commit.
 
 Use an isolated profile for reset testing. Earn five consecutive passes on the same variation, then a sixth. Check that only pass five earns the sticker. Verify a failure resets the streak but retains the sticker. Reset and reopen both score displays. Compare a successful donut, a spin and a linked Figure 8. Verify resource use on a long run. Record actual driving impressions separately from build success.

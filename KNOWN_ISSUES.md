@@ -2,10 +2,13 @@
 
 [Handbook](README.md) · [Build evidence](https://github.com/DiscoQuinn/Drift-School/actions/runs/51492577138)
 
-## Confirmed limitations in V38
+## Current limitations and reported issues
 
 | Area | What to expect | Practical response |
 |---|---|---|
+| Controller at startup | One report of a controller starting to work after opening in-game Controls. Cause unconfirmed. | Check live axes in the launcher, then in the car. If this recurs, record connection order, focus and whether opening Controls helped. Preserve bindings. |
+| Instructor footage | No approved demonstration pack ships with this build. The last-run shortcut lasts for this game session. | Record with Coach, review, clear and explicitly load the last run. A missing segment should offer the handbook. |
+| Replays | Ride uses a pitched sample. The ghost uses simplified wheels. Close overlap, clipping, frame rate and sound still need hardware review. | Compare a recorded catch and unwind in both renderers. |
 | Shared Windows settings | Two extracted versions can use the same player files. A direct launch can create settings before first-drive setup appears. | Use Options to revisit setup. Test first use with an isolated account. |
 | Device mapping | Raw button numbers can overlap across devices. The launcher's axis editor covers steering, throttle and brake. | Test with one device first. Use native calibration for an analog clutch. |
 | Reset | The skill tree is shared. Reset moves the score XML aside, while comparison history and recordings remain. | For recovery, close the game and launcher. Preserve the current score file separately. Copy the chosen `school-scores.xml.*.backup` back as `school-scores.xml`. |
@@ -16,11 +19,13 @@
 
 ## Validation matrix
 
-**Passing software checks** cover the 16 native helpers, packaged Workshop and launcher self-tests. Isolated local checks exercised camera preferences, simulated simultaneous gamepad input and sample-file retention. These tests cannot establish physical wheel behaviour, live frame timing or teaching quality.
+**Passing software checks** cover the 17 native tests, packaged Workshop and launcher self-tests. Isolated local checks exercised camera preferences, simulated simultaneous gamepad input and sample-file retention. These tests cannot establish physical wheel behaviour, live frame timing or teaching quality.
 
 | Open check | Reproduce | Expected observation |
 |---|---|---|
-| Public download | Signed-out browser, follow the V38 ZIP link, extract fully and launch | No account needed to obtain the published ZIP. Verify the hash. |
+| First view | Choose Drive the intro with a fresh start in chase and cockpit views | Setup paint and sign visible, no post in the approach. Check old custom resets separately. |
+| Parked prompts | Stop on each colour, select with pad and mouse, drive away | Correct hint, visible cursor and focus, no action from holding Right on approach. Test missing, matching and unrelated recordings. |
+| Public download | Signed-out browser, follow the latest Windows release link, extract fully and launch | No account needed to obtain the published ZIP. Verify the hash. |
 | New driver | New Windows account, review setup, choose Continue and drive | Chase view, normal border, maximized usable area and correct screen scaling |
 | Returning driver | Set a different camera, exit normally and restart | Camera retained, first-drive setup skipped |
 | Hardware | Test keyboard plus two pad families, then wheel and pedals. Reconnect between runs. | Correct button positions, axis directions, simultaneous inputs and no duplicate actions |
