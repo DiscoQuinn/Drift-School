@@ -6,6 +6,7 @@ The school is a free practice tool that should stay usable if active development
 
 | Decision | Reason | Preserve or revisit |
 |---|---|---|
+| Replay measured motion | Assistance can move the front wheels differently from the steering input. Engine speed can change with the clutch disengaged. | [V43](V43.md) uses the same capture for both views. Keep the ghost silent and student recordings private. |
 | Start with donuts | Holding a circle isolates the relationship between throttle, steering and radius. A transition adds another task. | Test circle feedback before extending it to other exercises. |
 | Keep practice open | A student may need to return to a weaker skill or simply explore. | Intro tabs teach the vocabulary. Earned medals do not gate other stations. |
 | Use Setup, Initiation, Control and Exit | The book, instructor and software should describe the same experience. | Manji is simulator-specific. Keep additions distinguishable from the original handbook. |

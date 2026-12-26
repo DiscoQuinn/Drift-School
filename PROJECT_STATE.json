@@ -1,15 +1,15 @@
 {
-  "updated_on": "2026-12-24",
+  "updated_on": "2026-12-26",
   "goal": "Free downloadable companion to Quinn's real-life drift courses",
   "current_step": {
-    "title": "V42 interactive introduction",
+    "title": "V43 campus and measured recording",
     "status": "playtest_pending",
-    "last_result": "V42 Windows package published. Native tests, launcher and Workshop checks passed.",
-    "next_action": "Review first-drive handoff, sign visibility, the parked phase hints, ghost overlap and ride camera. Compare tire settings between menus."
+    "last_result": "17 native tests, launcher and Workshop checks passed. ZIP digest and Latest verified.",
+    "next_action": "Record a donut and compare steering, weight transfer and ride sound. Check ghost overlap, new gate positions, parking bays and both renderers."
   },
   "baseline": {
-    "previous_release": "windows-test-51652208630-1",
-    "previous_sha": "ab302f2328443e033aafec7e2f35dad89f500593",
+    "previous_release": "windows-test-51703267669-1",
+    "previous_sha": "cd0ec3a82614fb802c266235d4891618263f0f40",
     "handling_reference": "V24 continuous steering retained in V25",
     "school_ready": false
   },
@@ -24,13 +24,13 @@
     "Residual knife-edge balance and snap cause",
     "20 ms vs 60 ms preference",
     "Real-world teaching suitability",
-    "Illustrated paths need instructor review. No synchronized demo audio. Verify direct handbook viewing and both renderers in play."
+    "Drive-test both renderers, engine audio and ghost overlap before accepting any instructor clip."
   ],
   "release": {
-    "tag": "windows-test-51703267669-1",
-    "source_sha": "cd0ec3a82614fb802c266235d4891618263f0f40",
-    "url": "https://github.com/DiscoQuinn/Drift-School/releases/tag/windows-test-51703267669-1",
-    "sha256": "5524a48865565bf4647269f76d1be7dcb7324746990d6cbf1edf0985e65215b3",
+    "tag": "windows-test-51995462365-1",
+    "source_sha": "054a20c023495ac8a37972308e6b8f03bcd39daa",
+    "url": "https://github.com/DiscoQuinn/Drift-School/releases/tag/windows-test-51995462365-1",
+    "sha256": "f2475b9057be5fb108cdbd4264c3a00e462f65954eb3d26fed001b7026b07386",
     "native_tests_passed": 17
   },
   "developer_guide": "README.md",

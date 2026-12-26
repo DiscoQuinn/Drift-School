@@ -6,6 +6,8 @@ This is a guide to important changes in the school. Earlier notes may describe a
 
 | Checkpoint | Significant change | Evidence |
 |---|---|---|
+| V43 | Central fork layout, wheel and body capture, local Ride and Ghost playback | [Recording guide](V43.md) |
+| V42 | Painted introduction and station menus | [First drive](V42.md) |
 | V41 | Recording prompt, dedicated Skills Tree layout and distance-based Eye Lead Time cadence | [Practice checks](V41.md) |
 | V40 | Optional Eye Lead Time, longer Manji course, station signs, mapped Coach prompt | [Practice checks](V40.md) |
 | V39 | Provisional Figure 8 ring, highlighted coaching focus, short practice history and menu fitting | [Test plan and limits](V39.md) |
