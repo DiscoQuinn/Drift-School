@@ -3,8 +3,8 @@
   "goal": "Free downloadable companion to Quinn's real-life drift courses",
   "current_step": {
     "title": "V45 instructor recordings and Manji timing",
-    "status": "source_snapshot",
-    "last_result": "Three reviewed demonstration clips. Neutral crossing confirmed by an opposing drift.",
+    "status": "playtest_pending",
+    "last_result": "Public V45 verified. 17 native checks, four Workshop replay tests and packaged self-tests passed. Both Latest pointers verified.",
     "next_action": "Check both playback modes, then evaluate the Manji coach before choosing a Manji demonstration."
   },
   "baseline": {
@@ -29,5 +29,14 @@
   ],
   "developer_guide": "README.md",
   "latest_download": "https://github.com/DiscoQuinn/Drift-School/releases/latest",
-  "latest_source": "https://github.com/DiscoQuinn/Drift-School/tree/latest"
+  "latest_source": "https://github.com/DiscoQuinn/Drift-School/tree/latest",
+  "release": {
+    "version": "V45",
+    "tag": "windows-test-52616135103-1",
+    "source_sha": "1cea4139afcde70195670c137bf3aa9f8a74aee2",
+    "url": "https://github.com/DiscoQuinn/Drift-School/releases/tag/windows-test-52616135103-1",
+    "filename": "Drift-School-V45-Windows.zip",
+    "sha256": "3658c22f6360198c588578afd74b3dd94aef8ae191c719fe810e4487e3482ea5",
+    "native_tests_passed": 17
+  }
 }

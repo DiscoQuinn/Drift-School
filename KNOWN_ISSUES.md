@@ -7,7 +7,7 @@
 | Area | What to expect | Practical response |
 |---|---|---|
 | Controller at startup | One report of a controller starting to work after opening in-game Controls. Cause unconfirmed. | Check live axes in the launcher, then in the car. If this recurs, record connection order, focus and whether opening Controls helped. Preserve bindings. |
-| Instructor footage | No approved demonstration pack ships with this build. The last-run shortcut lasts for this game session. | Record with Coach, review, clear and explicitly load the last run. A missing segment should offer the handbook. |
+| Instructor footage | Donuts, Figure 8 and left Full Corner include instructor runs. Manji and the four-part intro have no bundled recording. | Park at the matching station and open Instructor. Check for a local override if an older run plays. Use Load my last run for a personal preview. |
 | Replays | Ride uses a pitched sample. The ghost uses simplified wheels. Close overlap, clipping, frame rate and sound still need hardware review. | Compare a recorded catch and unwind in both renderers. |
 | Shared Windows settings | Two extracted versions can use the same player files. A direct launch can create settings before first-drive setup appears. | Use Options to revisit setup. Test first use with an isolated account. |
 | Device mapping | Raw button numbers can overlap across devices. The launcher's axis editor covers steering, throttle and brake. | Test with one device first. Use native calibration for an analog clutch. |

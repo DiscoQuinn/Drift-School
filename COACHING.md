@@ -31,12 +31,18 @@ Now suppose the same lap used the wrong gear. The arithmetic would still yield 8
 
 ### What the code actually checks
 
-These thresholds follow the V44 [circle lessons](overrides/src/modules/userinterface/legacymenu/racescreens/school_donut_lesson.h) and [station lessons](overrides/src/modules/userinterface/legacymenu/racescreens/school_station_coach.h). Keep these details on the analysis side of the review.
+These thresholds follow the V45 [circle lessons](overrides/src/modules/userinterface/legacymenu/racescreens/school_donut_lesson.h) and [station lessons](overrides/src/modules/userinterface/legacymenu/racescreens/school_station_coach.h). Keep these details on the analysis side of the review.
 
 - **Donuts.** Gear circles have radii 12.5, 25 and 50 m. A non-spin slide shorter than 0.45 s remains unscored. An incomplete attempt earns up to 45 base points from slide duration. The line component is the integer part of 18 times the fraction inside. Less than 20% outside, a completed lap, recognized direction, correct gear and no spin or lost exit are required to remove the cap. A stop or aligned exit can earn the exit points. A spin or lost exit forces zero.
 - **Figure 8s.** The same base scoring uses a completed eight. Crossing the gate without switching early or late supplies the final ten points and is required for a clean pass. Diagnose release of the old slide, crossing and catching the new slide separately.
 - **Full Corner.** A spin, excessive rotation, losing the drift before exit or more than 0.25 s off line forces zero. A pass needs completion, a clean exit, at least seven of nine arc sections, at least 65% slide coverage, no excessive wobble and at most 0.25 s in the wrong gear. All nine sections with at least 85% coverage can score 9 or 10. Precision for 10 requires an observed apex, absolute apex error ≤1.75 m and mean error ≤2.25 m.
 - **Manji.** Second gear, nine cones, eight intervals. Spin, a broken link, excessive rotation, cone contact or more than 0.25 s off line forces zero. Passing also requires a slide by the first cone, completion, a clean exit, at least seven linked cones, no missed cone, at most 0.25 s wrong gear, at least seven similar amplitudes and timing penalty ≤2.25. Grade 8 gains a point for all nine similar amplitudes and another for nine linked cones with timing penalty ≤0.75.
+
+### What counts as an on-time Manji switch?
+
+The old slide releases before the next slide builds angle. V45 estimates the point of neutral body slip between samples, then waits for the opposite slide to develop before the next cone. Each of eight gaps can earn credit once, within five metres of halfway. This keeps a smooth catch eligible without giving credit for weaving in grip. The point of neutral slip does not measure when the driver first moved the weight.
+
+Timing belongs to **Control**. Compare the early, late and mixed cues with what the car did. **Exit** covers returning to grip after the last cone and crossing the finish. The display separates the linked cone count from switches that earned timing credit.
 
 Read [circle scoring](overrides/src/modules/userinterface/legacymenu/racescreens/school_donut_lesson.h) and [corner and Manji scoring](overrides/src/modules/userinterface/legacymenu/racescreens/school_station_coach.h) for the exact detection windows. In particular, an off-line event has different consequences across exercises.
 

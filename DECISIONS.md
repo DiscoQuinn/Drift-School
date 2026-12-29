@@ -35,3 +35,9 @@ The first camera view should show where to drive. The first proposed bay sat abo
 [Check the four parts](V44.md) in both cameras and with real hardware. The local input harness covers simulated button edges. Camera framing, classroom usefulness and hardware behaviour need driver review.
 
 The versioned source identifies the exact build. The [maintained guide index](https://github.com/DiscoQuinn/Drift-School/blob/main/GUIDES.md) points at the development branch, where checksums and results can be published after the build completes.
+
+## V45 | Separate the transfer from the catch
+
+Smooth changes of direction could miss the midpoint window while the new slide built angle. We kept the window and used a confirmed change in the sign of body slip. Widening the window would also forgive genuinely late changes. A path crossing alone would reward grip driving. Synthetic checks cover smooth transfers, late changes and grip slaloms in both directions. The [driver test](V45.md) checks whether the coaching matches the experience.
+
+The instructor approved three recordings for public playback. Each contains the measured frame data without the review comments. The package script reads only these three named clips. Full Corner starts at the student starting point. Manji awaits driver review before recording. Local files still take precedence, so use a clean instructor folder when testing the bundled clips.
