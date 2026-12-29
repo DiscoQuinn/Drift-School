@@ -1,3 +1,3 @@
 partial class School {
-    public const string BuildVersion = "V44";
+    public const string BuildVersion = "V45";
 }

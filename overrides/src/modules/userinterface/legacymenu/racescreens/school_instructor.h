@@ -109,8 +109,10 @@ inline Debrief assess(const Lesson& d,const schoolStation::Lesson& s) {
         b.setup=angle<0?"Build a steady approach along the lane.":angle>22?"Your momentum took you across the lane.":
             s.paceChange>2?"You were still building speed at turn-in.":s.paceChange< -2?"You shed speed on the way into the slide.":"You carried a steady line into the slide.";
         b.start=!s.initiated?"The rear never broke traction.":methodName(s.entryStyle);
+        if(!corner && s.initiated && s.entryStyle.find("unclear")!=std::string::npos)
+            b.start=s.firstSlideAt<=schoolTraining::firstCone?"You had the rear sliding by the first cone.":"The rear came around after the first cone.";
         b.data[6]=corner?"Line error  "+tenths(s.lineError/std::max(.001,s.lineTime))+" m":"Linked  "+num(s.linkedCones)+"/9";
-        b.data[7]=corner?"Exit  "+(s.complete?num(s.exitSpeed*3.6)+" km/h":std::string("--")):"Switches  "+num(s.switches);
+        b.data[7]=corner?"Exit  "+(s.complete?num(s.exitSpeed*3.6)+" km/h":std::string("--")):"On time  "+num(s.timeCount)+"/8";
         b.exit=s.spin||s.overRotated?"The rotation interrupted your exit.":s.coneHit?"Cone contact broke the run.":s.lostLink?"You straightened between waves.":
             !s.complete?"You did not reach the finish.":s.cleanExit?"You settled back into grip at the finish.":"You crossed the finish still sideways.";
         if(s.spin||s.overRotated){
@@ -132,11 +134,11 @@ inline Debrief assess(const Lesson& d,const schoolStation::Lesson& s) {
                 s.wobbleInput==1?"Roll onto the gas more gradually.":s.wobbleInput==2?"Make a smaller steering correction.":
                 late?"Start the break just before the bend.":early?"Carry your approach closer to turn-in.":s.cleanExit?"Match that line in the opposite direction.":"Ease out of angle as the road opens.";
         } else {
-            bool late=s.lateTransitions>s.earlyTransitions;
-            b.balance=s.lostLink?"The rear hooked up between slides.":late?"You held the old slide too long.":s.earlyTransitions?"You changed sides before the midpoint.":
+            bool late=s.lateGaps>s.earlyGaps;
+            b.balance=s.lostLink?"The rear hooked up between slides.":late?"You held the old slide too long.":s.earlyGaps?"You changed sides before the midpoint.":
                 s.linkedCones>=7?"You kept a rhythm from side to side.":"The waves still need a steadier rhythm.";
             b.next=s.lostLink?(s.linkBrake?"Release the brake as you cross the middle.":s.linkLift?"Feed the gas back in as you change sides.":"Start the next arc as you pass the midpoint."):late?"Look across sooner and release the old angle.":
-                s.earlyTransitions?"Hold each arc closer to the midpoint.":!s.cleanExit?"Let the last wave unwind into a straight exit.":"Repeat that rhythm in the opposite direction.";
+                s.earlyGaps?"Hold each arc closer to the midpoint.":!s.cleanExit?"Let the last wave unwind into a straight exit.":"Repeat that rhythm in the opposite direction.";
         }
     }
     if(pad && d.joinedMidSlide){
@@ -236,7 +238,7 @@ inline Debrief assess(const Lesson& d,const schoolStation::Lesson& s) {
         b.question=s.offLineTime>.25?"Where did you run out of room on the line?":s.cornerLostDrift?"Did you feel the rear grip before the exit?":!s.initiated?"Where were you planning to break traction?":s.firstSlideAt>18?"How far into the bend were you before the slide began?":"Where did you start unwinding the steering?";
     }else{
         b.question=s.coneHit?"How much room did you leave for the rear?":s.lostLink?"Where did the momentum fade between waves?":
-            s.earlyTransitions>s.lateTransitions?"Did you start switching before the midpoint?":"How much momentum did you carry into the next catch?";
+            s.earlyGaps>s.lateGaps?"Did you start switching before the midpoint?":"How much momentum did you carry into the next catch?";
     }
     if(!pad && !spin && !s.initiated && !s.coneHit && s.offLineTime<=.25)b.question="Did you feel the rear tyres break loose?";
     if(pad && !spin && d.elapsedSlide<.45)b.question="What did the rear do just after the break?";

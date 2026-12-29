@@ -44,6 +44,12 @@ Lesson waves(bool reverse, int error) {
         car._pos_X=reverse ? schoolTraining::mirrorX-x : x;
         car._pos_Y=310+5*wave;
         car._speed_y=x>=690 && x<=schoolTraining::lastCone ? (wave>0?4:-4) : 0;
+        // A smooth transfer crosses neutral in time but reaches full
+        // detection angle later. Also test genuinely late and grip-only paths.
+        if(error>=6 && x>=690 && x<=schoolTraining::lastCone){
+            const double delay=error==7?7.0:3.5;
+            car._speed_y=error==8?0:5*std::cos((x-695-delay)*3.141592653589793/schoolTraining::spacing);
+        }
         if(x>=740 && x<=753) {
             if(error==1) car._speed_y=0;
             if(error==2) car._pos_Y=321;
@@ -251,6 +257,9 @@ int main() try {
         eights(g);
     }
     for(bool reverse:{false,true}) {
+        check(grade(waves(reverse,6))==10,"smooth reversal before full slide angle");
+        check(grade(waves(reverse,7))<8,"late reversal");
+        check(grade(waves(reverse,8))==0,"grip slalom");
         auto run=waves(reverse,0);
         check(run.kind==Lesson::Kind::Manji && run.manjiDirection==(reverse?-1:1),"Manji entry direction");
         check(run.complete,reverse?"reverse finish gate":"forward finish gate");
@@ -273,7 +282,7 @@ int main() try {
         schoolDonut::ReviewMemory memory;
         auto b=schoolDonut::assess(pad,run);
         schoolDonut::focus(b,pad,run,memory);
-        check(b.reason=="Transition timing","timing is the failing condition");
+        check(b.phase==2 && b.reason=="Transition timing","timing is the failing condition");
     }
     const double lengths[]={18.5,37,69.375};
     for(int gear=1;gear<=3;++gear) for(int side:{-1,1}) {

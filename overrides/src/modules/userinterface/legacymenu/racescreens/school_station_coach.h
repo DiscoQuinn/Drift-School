@@ -51,6 +51,11 @@ struct Lesson {
     double widest = 0, wideSteerError = 0, wideThrottle = 0, frontPush = 0;
     int handbrakeUses = 0, earlyTransitions = 0, lateTransitions = 0, timedTransitions = 0;
     int previousSlideSide = 0;
+    // A transfer passes through neutral before the new drift is established.
+    // Keep that position provisional until an opposing slide confirms it.
+    double priorSlip=0, reversalX=0;
+    bool pendingReversal=false;
+    int earlyGaps=0, lateGaps=0;
     double transitionAt = -10;
     bool previousHandbrake = false, slidePastFinish = false;
     std::string entryStyle, spinHint;
@@ -272,6 +277,11 @@ struct Lesson {
             peakGas=std::max(peakGas,inputs.lastGas);minGas=std::min(minGas,inputs.lastGas);
             if(sliding && straightTime>.30 && straightTime<=.75 && cones>0) ++rescues;
             handoff.sample(now,speed,slip,std::abs(frontError),cones);
+            if (previousSlideSide && previousSlideSide*priorSlip>0 && previousSlideSide*slip<=0) {
+                reversalX=oldX+(x-oldX)*priorSlip/(priorSlip-slip);
+                pendingReversal=true;
+            }
+            priorSlip=slip;
             if ((oldY < 310 && y >= 310) || (oldY > 310 && y <= 310)) {
                 centerCrossAt = now;
                 if (transitionAt > -1 && now-transitionAt < .65 && timedTransitions < cones) {
@@ -292,14 +302,21 @@ struct Lesson {
                         technique=inputs.method(now);
                         if(upSpeed>1) {ratios+=speed/upSpeed;++switches;}
                     }
-                    const int gap = int(std::lround((x-firstSwitch)/spacing));
-                    if (gap >= 0 && gap < 8 && std::abs(x-(firstSwitch+spacing*gap)) <= 5)
-                        transitions[gap] = true;
+                    // Confirm only within the same cone interval. Driving through
+                    // the centreline alone is not evidence of a linked drift.
+                    const int gap=cones-1;
+                    if (pendingReversal && gap>=0 && gap<8) {
+                        const double offset=reversalX-(firstSwitch+spacing*gap);
+                        if (std::abs(offset)<=5) transitions[gap]=true;
+                        else if(offset<0) ++earlyGaps;
+                        else ++lateGaps;
+                    }
                     if (now-centerCrossAt < .65 && timedTransitions < cones) {
                         if (now-centerCrossAt > .25) ++lateTransitions;
                         ++timedTransitions;
                     }
                 }
+                pendingReversal=false;
                 previousSlideSide = side;
             }
             const double frontX = x+manjiDirection*1.25*std::cos(car._yaw);
@@ -538,8 +555,8 @@ struct Lesson {
             !complete||!cleanExit?"Settle the car after cone nine and cross the finish.":
             growing?"Reduce the size of each new flick.":
             std::abs(asym)>1?"Match clearance on the two sides.":
-            regular<5||irregular?(lateTransitions>earlyTransitions?"Start switching sooner at the midpoints.":
-            earlyTransitions>lateTransitions?"Hold the old slide closer to the midpoint.":"Make one switch at each midpoint."):
+            regular<5||irregular?(lateGaps>earlyGaps?"Start switching sooner at the midpoints.":
+            earlyGaps>lateGaps?"Hold the old slide closer to the midpoint.":"Make one switch at each midpoint."):
             similar<7?"Match the width of seven waves.":handoff.issue?handoff.advice():
             inputs.clutches||inputs.pulls?"Repeat using lift and throttle between cones.":
             "Repeat in the other direction with the same rhythm.";

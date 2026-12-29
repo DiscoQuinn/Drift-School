@@ -54,7 +54,7 @@ inline void focus(Debrief& b,const Lesson& d,const schoolStation::Lesson& s,Revi
         else mark(2,"Cone contact","Where was the rear as you passed the cone?","Leave a little more room for the tail to swing.");
     } else if(pad && d.lostExit) mark(3,"Lost control on exit","","");
     else if(!pad && s.cornerLostDrift) mark(2,"Grip before the exit","When did you feel the rear take grip?","Carry the slide past the apex before you unwind.");
-    else if(!pad && s.lostLink) mark(3,"Broken link","Did you feel the weight come back across?","Time the next squeeze of gas with that swing.");
+    else if(!pad && s.lostLink) mark(corner?3:2,"Broken link","Did you feel the weight come back across?","Time the next squeeze of gas with that swing.");
     else if((pad && (d.startGear!=gear || (d.pending&Gear))) || (!pad && s.wrongGearTime>.25))
         mark(0,"Gear did not match","Which gear was marked on your line?","Select the marked gear before the break and hold it.");
     else if(!pad && (!s.initiated || (!corner && s.firstSlideAt>schoolStation::firstCone)))
@@ -74,22 +74,30 @@ inline void focus(Debrief& b,const Lesson& d,const schoolStation::Lesson& s,Revi
     else if(pad && !eight && !d.stopped && !d.alignedExit)
         mark(3,"Exit still sideways","Was the rear settled when you finished?","Let the steering unwind as grip returns.");
     else if(pad) mark(2,"Drifted off the line","Where did the radius start to change?","Trace the painted arc with smaller changes after the catch.");
-    else if(!corner && s.missedCone) mark(3,"Missed a cone","Where did you start the return swing?","Start the next swing between the cones.");
+    else if(!corner && s.missedCone) mark(2,"Missed a cone","Where did you start the return swing?","Start the next swing between the cones.");
     else if(!s.complete || !s.cleanExit) mark(3,!s.complete?"Finish gate missed":"Unsettled finish","How much space did you leave to straighten?","Unwind into grip and cross the exit gate.");
     else if(corner && s.uneven) mark(2,"Uneven slide","When did the car start to rock?","Let the car settle after the catch.");
     else if(corner && s.shortArc) mark(2,"Part of the bend lacked drift","Where did you feel the rear take grip?","Carry the slide from turn-in right through the bend.");
     else if(corner) mark(2,"Missed the guide line","Where was the apex as you turned in?","Bring the car closer to the painted guide through the bend.");
     else if(s.linkedCones<7)
-        mark(3,"Incomplete catches","Had you caught the new drift by the next cone?","Let the weight swing back, then catch the rear as it comes across.");
+        mark(2,"Incomplete catches","Had you caught the new drift by the next cone?","Let the weight swing back, then catch the rear as it comes across.");
     else if(s.waveCount<7 || (s.timeCount>=7 && s.linkedCones==9 && s.waveCount<9)) {
         b.balance="Some waves reached farther out than others.";
         mark(2,"Uneven width","Did you carry the same momentum to both sides?","Try matching how far you swing past each cone.");
     } else if(s.timeCount<7) {
         b.balance="You kept a consistent width on most of the swings.";
-        mark(3,"Transition timing","Where did you feel the new slide take hold?","Use halfway between cones as your reference. Time the gas with the swing.");
+        if(s.lateGaps>s.earlyGaps)
+            mark(2,"Transition timing","Did you feel the old slide hang on too long?","Ease off a little earlier. Feed the gas back in as the rear swings across.");
+        else if(s.earlyGaps>s.lateGaps)
+            mark(2,"Transition timing","Were you already changing direction before halfway?","Carry the old slide a little longer before you ease off.");
+        else
+            mark(2,"Transition timing","Where did you feel the car change direction?","Look to the next cone. Try to feel the car swing through neutral halfway there.");
     } else {
         b.balance="Your waves followed a steady rhythm.";
-        mark(3,"Catch at a cone","Was the rear still coming across at the cone?","Catch the new slide before you pass the next cone.");
+        if(s.firstProblemCone==9)
+            mark(2,"Last wave","Did you feel the rear settle before the last cone?","Carry the slide past cone nine, then ease back into grip.");
+        else
+        mark(2,"Catch at a cone","Was the rear still coming across at the cone?","Catch the new slide before you pass the next cone.");
     }
 
     // Suggest a vision experiment only when the body repeatedly changes course.

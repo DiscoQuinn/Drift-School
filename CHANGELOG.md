@@ -6,6 +6,7 @@ This is a guide to important changes in the school. Earlier notes may describe a
 
 | Checkpoint | Significant change | Evidence |
 |---|---|---|
+| V45 | Three instructor recordings and revised Manji timing. | [Test guide](V45.md) |
 | V44 | Intro bay beside Setup, new hints, clickable Instructor, controller focus and phase-specific playback | [Parked prompt checks](V44.md) |
 | V43 | Central fork layout, wheel and body capture, local Ride and Ghost playback | [Recording guide](V43.md) |
 | V42 | Painted introduction and station menus | [First drive](V42.md) |

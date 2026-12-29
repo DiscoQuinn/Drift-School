@@ -1,15 +1,15 @@
 {
-  "updated_on": "2026-12-26",
+  "updated_on": "2026-12-29",
   "goal": "Free downloadable companion to Quinn's real-life drift courses",
   "current_step": {
-    "title": "V44 parked Instructor navigation",
-    "status": "playtest_pending",
-    "last_result": "Windows release verified. 17 native and four replay tests passed, plus packaged Workshop and launcher checks.",
-    "next_action": "Check the initial view, sign clearance, pointer and controller at all four phases. Try missing and matching footage. Compare one donut with instructor feedback."
+    "title": "V45 instructor recordings and Manji timing",
+    "status": "source_snapshot",
+    "last_result": "Three reviewed demonstration clips. Neutral crossing confirmed by an opposing drift.",
+    "next_action": "Check both playback modes, then evaluate the Manji coach before choosing a Manji demonstration."
   },
   "baseline": {
-    "previous_release": "windows-test-51995462365-1",
-    "previous_sha": "054a20c023495ac8a37972308e6b8f03bcd39daa",
+    "previous_release": "windows-test-52025194132-1",
+    "previous_sha": "12eb6bbf42b24b60361156e36be8286eb0ec2973",
     "handling_reference": "V24 continuous steering retained in V25",
     "school_ready": false
   },
@@ -25,17 +25,8 @@
     "20 ms vs 60 ms preference",
     "Real-world teaching suitability",
     "Controller startup report recovered after opening in-game Controls. Cause unknown.",
-    "Confirm real hardware navigation, audio, ghost overlap, both renderers and course alignment. No instructor recordings approved for distribution."
+    "Confirm real hardware navigation, audio, ghost overlap, both renderers and course alignment. Only Donuts, Figure 8 and left Full Corner approved."
   ],
-  "release": {
-    "version": "V44",
-    "tag": "windows-test-52025194132-1",
-    "source_sha": "12eb6bbf42b24b60361156e36be8286eb0ec2973",
-    "url": "https://github.com/DiscoQuinn/Drift-School/releases/tag/windows-test-52025194132-1",
-    "filename": "Drift-School-V44-Windows.zip",
-    "sha256": "28ab3c85e28460a3a1c2ae88bb82ed914d3ebef5d6ad38263dbf0566a1d295bf",
-    "native_tests_passed": 17
-  },
   "developer_guide": "README.md",
   "latest_download": "https://github.com/DiscoQuinn/Drift-School/releases/latest",
   "latest_source": "https://github.com/DiscoQuinn/Drift-School/tree/latest"
