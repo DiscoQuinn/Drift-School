@@ -31,7 +31,7 @@ Now suppose the same lap used the wrong gear. The arithmetic would still yield 8
 
 ### What the code actually checks
 
-These thresholds follow the V45 [circle lessons](overrides/src/modules/userinterface/legacymenu/racescreens/school_donut_lesson.h) and [station lessons](overrides/src/modules/userinterface/legacymenu/racescreens/school_station_coach.h). Keep these details on the analysis side of the review.
+These thresholds follow the V46 [circle lessons](overrides/src/modules/userinterface/legacymenu/racescreens/school_donut_lesson.h) and [station lessons](overrides/src/modules/userinterface/legacymenu/racescreens/school_station_coach.h). Keep these details on the analysis side of the review.
 
 - **Donuts.** Gear circles have radii 12.5, 25 and 50 m. A non-spin slide shorter than 0.45 s remains unscored. An incomplete attempt earns up to 45 base points from slide duration. The line component is the integer part of 18 times the fraction inside. Less than 20% outside, a completed lap, recognized direction, correct gear and no spin or lost exit are required to remove the cap. A stop or aligned exit can earn the exit points. A spin or lost exit forces zero.
 - **Figure 8s.** The same base scoring uses a completed eight. Crossing the gate without switching early or late supplies the final ten points and is required for a clean pass. Diagnose release of the old slide, crossing and catching the new slide separately.
@@ -77,7 +77,7 @@ Eye Lead is optional. Its three levels use a separate [progress entry](overrides
 
 ## Streaks and stickers
 
-[Score storage](overrides/src/interfaces/school_scores.h) records 16 independent keys. Donuts use three gears in two directions, Figure 8s three gears, Full Corner three gears on two sides, and Manji one shared key. The tree summarizes them under four skills. An 8 or better earns silver. Five consecutive passing scores on the same key earn gold. A lower grade resets that key’s streak while preserving earned medals. A later pass can show “Badge held”. Unscored practice does not supply a passing score.
+[Score storage](overrides/src/interfaces/school_scores.h) records 16 independent keys. Donuts use three gears in two directions, Figure 8s three gears, Full Corner three gears on two sides, and Manji one shared key. The tree summarizes them under four skills. An 8 or better earns silver. Five consecutive passing scores on the same key earn gold. A lower grade resets that key’s streak while preserving earned medals. A later pass can show “Badge held”. Unscored practice does not supply a passing score. V46 recognizes attempts on the Four Parts paint. It reports whether a slide was sustained on the layout and which approach and exit areas were visited. It does not award a medal there.
 
 ## Compare the two instructors
 

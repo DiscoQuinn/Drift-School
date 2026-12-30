@@ -30,6 +30,8 @@ Stop on a colour or inside a mint-bordered bay for about two thirds of a second.
 | Parked prompt | D-pad Right | Enter or click Instructor |
 | Instructor | D-pad to move, A to choose, B to drive | Click a visible action or Escape to drive |
 | Ride | A to replay, B to return | Enter to replay, Escape to return |
+| Pause or resume playback | X | Space |
+| Slower or faster | D-pad Left or Right | Left or Right arrow |
 
 The gold marker tracks the gamepad selection. With a matching segment, **Watch this part** starts selected. Otherwise the handbook is selected for that phase. The pointer appears while the parked prompt is available. O toggles the driving cursor preference. Test custom D-pad assignments for conflicts.
 

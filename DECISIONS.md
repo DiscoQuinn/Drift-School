@@ -41,3 +41,11 @@ The versioned source identifies the exact build. The [maintained guide index](ht
 Smooth changes of direction could miss the midpoint window while the new slide built angle. We kept the window and used a confirmed change in the sign of body slip. Widening the window would also forgive genuinely late changes. A path crossing alone would reward grip driving. Synthetic checks cover smooth transfers, late changes and grip slaloms in both directions. The [driver test](V45.md) checks whether the coaching matches the experience.
 
 The instructor approved three recordings for public playback. Each contains the measured frame data without the review comments. The package script reads only these three named clips. Full Corner starts at the student starting point. Manji awaits driver review before recording. Local files still take precedence, so use a clean instructor folder when testing the bundled clips.
+
+## V46 | Instructor playback and startup
+
+The intro parking prompt is a driving aid. It should never require a trip to another station to regain control. Defer the launcher shortcut until the event loop is running, refresh input on race activation and keep the skid pad free of the separate Ready binding. The underlying cause of the observed lock still needs confirmation on the affected PC.
+
+All five stations now have approved recordings. Strip review comments and preserve recorded motion. Section playback starts at half speed so the driver can compare pedal and steering changes. A dedicated playback clock preserves the selected speed through replay and never changes live simulation time. Ghosts remain at normal speed.
+
+The yellow tread bands describe wheel heading. Three spokes describe rotation. Parking lights fade near the car so they do not obscure the target. Check overlap and sight lines in both graphics engines. See [V46 tests](V46.md).
