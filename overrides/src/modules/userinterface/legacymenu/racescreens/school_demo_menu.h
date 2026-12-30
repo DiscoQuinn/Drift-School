@@ -122,6 +122,8 @@ static void rideDraw(){
     }
     schoolRideSound::update(!movie.paused && t<toTime?f.rpm:0,f.gas);
     car.priv.schoolThrottleMapped=f.gas;car.priv.schoolBrakeInput=f.brake;
+    car._steerCmd=f.appliedSteer;
+    car.priv.schoolHandbrakeDown=f.hand>.5;
     car.priv.schoolClutchInput=f.clutch;car.priv.schoolSteerInput=f.steer;
     auto scene=*s;
     scene.currentTime+=elapsed;

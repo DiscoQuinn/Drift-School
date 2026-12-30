@@ -6,6 +6,10 @@ A free Windows companion to the real drift school. Take a ZEE onto the Skid Pad,
 
 **[Download V46 for Windows](https://github.com/DiscoQuinn/Drift-School/releases/download/windows-test-52658838253-1/Drift-School-V46-Windows.zip)** | [Release and checksum](https://github.com/DiscoQuinn/Drift-School/releases/tag/windows-test-52658838253-1) | [Exact build source](https://github.com/DiscoQuinn/Drift-School/tree/1ca8ae72bad4c4849e4ca74693f2e0890756b785) | [V46 test guide](V46.md)
 
+## V47 Windows test
+
+[First drive and input display checks](V47.md). Try Graphics > Input HUD before launch.
+
 ## Your first drive
 
 1. Extract the entire ZIP into its own folder. Open **Drift-School.exe**. Use **Test and map controls** to check the steering direction, pedals and buttons. Choose **Continue** to save. Returning players can open **Options**.

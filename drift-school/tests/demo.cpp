@@ -73,4 +73,19 @@ int main(){
     assert(std::abs(c.at(.5).yaw-pi)<.001 && c.at(.5).gas==.5);
     std::istringstream bad("0 675 180 3 0 0 0 0 0 900\n-1");
     assert(!c.read(bad));
+
+    // A steering assist can make applied steering differ from driver intent.
+    std::ostringstream trace;
+    trace<<"# V46 school-skidpad; layout=fork-1; test"<<std::endl
+         <<"sim_s,x_m,y_m,body_heading_rad,fr_steer_rad,rl_load_N"<<std::endl;
+    for(int n=0;n<3;++n){
+        double v[71]={};
+        v[0]=n;v[1]=895;v[2]=94;v[8]=n-1;v[15]=.25;v[19]=n==1;
+        for(int k=0;k<71;k++)trace<<(k?",":"")<<v[k];
+        trace<<std::endl;
+    }
+    std::istringstream recorded(trace.str());
+    assert(c.recording(recorded));
+    assert(c.at(.5).steer==.25 && c.at(.5).appliedSteer==-.5);
+    assert(c.at(1).hand==1 && c.at(2).hand==0);
 }

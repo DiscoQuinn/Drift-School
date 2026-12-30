@@ -1,10 +1,15 @@
 #pragma once
+#include "school_controls_art.h"
 namespace schoolStudent {
 static bool enabled=true;
+static int hudScale=100;
 static void load(){
     int value=1;
     std::ifstream file((std::string(GfLocalDir())+"config/student-inputs.txt").c_str());
     enabled=!(file>>value)||value!=0;
+    std::ifstream scale((std::string(GfLocalDir())+"config/input-hud-scale.txt").c_str());
+    int percent=100;
+    hudScale=(scale>>percent) && (percent==80 || percent==120)?percent:100;
 }
 static void box(float x,float y,float w,float h,float* color){
     glDisable(GL_TEXTURE_2D); glColor4fv(color);
@@ -53,17 +58,19 @@ static void draw(const tCarElt& c){
         label(444,92,"Tap coach to clear",white);
     } else {
         const auto& p=c.priv;
-        box(9,10,151,95,bg);
-        double values[]={p.schoolClutchInput,p.schoolBrakeInput,p.schoolThrottleMapped};
-        float* fill[]={blue,red,green};const char* words[]={"Clutch","Brake","Gas"};
-        for(int i=0;i<3;i++){
-            float x=25.f+49*i;
-            box(x,32,19,40,gray);box(x,32,19,40*float(std::max(0.,std::min(1.,values[i]))),fill[i]);
-            label(int(x)-10,15,words[i],white);
-        }
-        float steer=float(std::max(-1.,std::min(1.,p.schoolSteerInput)));
-        label(15,82,"Steer",white);box(60,85,88,6,gray);
-        box(104-44*std::max(0.f,steer),85,44*std::abs(steer),6,cyan);box(103,81,2,14,white);
+        // The legacy canvas is 640 x 480 stretched across the window.
+        // Correct only the illustration's aspect. Leave other HUD elements alone.
+        GLint viewport[4];glGetIntegerv(GL_VIEWPORT,viewport);
+        double aspect=viewport[2]>0 && viewport[3]>0?double(viewport[2])/viewport[3]:4./3.;
+        // Medium occupies one sixth of a 16:9 display. Limit height on ultrawide.
+        const double h=std::min(96.,(480./6.)*aspect*9./16.)*hudScale/100.;
+        const double w=h*640./480./aspect*16./9.;
+        box(9,10,float(w),float(h),bg);
+        glDisable(GL_CULL_FACE);
+        glTranslated(9,10+h,0);
+        glScaled(w/640,-h/360,1);
+        schoolControls::draw(c._steerCmd,p.schoolClutchInput,p.schoolBrakeInput,
+                             p.schoolThrottleMapped,p.schoolHandbrakeDown?1.:0.);
     }
     glPopMatrix();glPopAttrib();
 }

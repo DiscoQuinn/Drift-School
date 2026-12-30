@@ -2,14 +2,14 @@
   "updated_on": "2026-12-29",
   "goal": "Free downloadable companion to Quinn's real-life drift courses",
   "current_step": {
-    "title": "V46 first drive and instructor controls",
-    "status": "playtest_pending",
-    "last_result": "V46 published. 17 native checks, four replay tests and packaged self-tests passed. Both Latest pointers verified.",
-    "next_action": "Drive away from the intro bay without a restart. Compare half-speed phases and real-time ghost steering."
+    "title": "V47 first drive and animated inputs",
+    "status": "source_snapshot",
+    "last_result": "V46 remained stuck on first drive. Station travel restored input.",
+    "next_action": "Test a cold launch with pad and keyboard and compare HUD sizes on a drive and instructor ride."
   },
   "baseline": {
-    "previous_release": "windows-test-52616135103-1",
-    "previous_sha": "1cea4139afcde70195670c137bf3aa9f8a74aee2",
+    "previous_release": "windows-test-52658838253-1",
+    "previous_sha": "1ca8ae72bad4c4849e4ca74693f2e0890756b785",
     "handling_reference": "V24 continuous steering retained in V25",
     "school_ready": false
   },
@@ -29,14 +29,5 @@
   ],
   "developer_guide": "README.md",
   "latest_download": "https://github.com/DiscoQuinn/Drift-School/releases/latest",
-  "latest_source": "https://github.com/DiscoQuinn/Drift-School/tree/latest",
-  "release": {
-    "version": "V46",
-    "tag": "windows-test-52658838253-1",
-    "source_sha": "1ca8ae72bad4c4849e4ca74693f2e0890756b785",
-    "url": "https://github.com/DiscoQuinn/Drift-School/releases/tag/windows-test-52658838253-1",
-    "filename": "Drift-School-V46-Windows.zip",
-    "sha256": "0ddc75fe201d32a7f15586c8712220ad47ae0ea4493086f13087f00ce52af21d",
-    "native_tests_passed": 17
-  }
+  "latest_source": "https://github.com/DiscoQuinn/Drift-School/tree/latest"
 }

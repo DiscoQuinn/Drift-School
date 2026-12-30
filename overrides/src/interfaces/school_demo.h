@@ -74,6 +74,7 @@ struct Frame {
     double t,x,y,yaw,gas,brake,steer,clutch,hand,rpm;
     double gear,z,roll,pitch,pose[4][3];
     Wheel wheel[4];
+    double appliedSteer;
 };
 // Track practice on the paint without assigning a grade.
 struct IntroPass {
@@ -126,6 +127,7 @@ struct Clip {
                && p.brake>=0 && p.brake<=1.01 && p.clutch>=0 && p.clutch<=1.01
                && p.hand>=0 && p.hand<=1 && p.rpm>=0 && p.rpm<16000)
                || (rows.empty()?p.t!=0:p.t<=rows.back().t) || rows.size()>20000)return false;
+            p.appliedSteer=p.steer;
             rows.push_back(p);
         }
         if(rows.size()<3 || rows.back().t<2)return false;
@@ -147,6 +149,7 @@ struct Clip {
             if(!(src>>std::ws).eof()||v[0]<0||v[0]>600||v[1]<580||v[1]>1010||v[2]<0||v[2]>400||
                v[12]<0||v[12]>1700||rows.size()>65000)return false;
             Frame f={v[0],v[1],v[2],v[3],v[13],v[14],v[15],v[16],v[19],v[12]*30/pi,v[9],v[24],v[25],v[26]};
+            f.appliedSteer=v[8];
             int k=27;
             for(auto& r:f.pose)for(double& x:r)x=v[k++];
             for(auto& w:f.wheel){
@@ -172,6 +175,7 @@ struct Clip {
         Frame out={time,blend(a.x,b->x),blend(a.y,b->y),a.yaw+u*std::atan2(std::sin(d),std::cos(d)),
             blend(a.gas,b->gas),blend(a.brake,b->brake),blend(a.steer,b->steer),
             blend(a.clutch,b->clutch),u<.5?a.hand:b->hand,blend(a.rpm,b->rpm)};
+        out.appliedSteer=blend(a.appliedSteer,b->appliedSteer);
         out.gear=u<.5?a.gear:b->gear;
         out.z=blend(a.z,b->z);out.roll=blend(a.roll,b->roll);out.pitch=blend(a.pitch,b->pitch);
         for(int i=0;i<4;i++){

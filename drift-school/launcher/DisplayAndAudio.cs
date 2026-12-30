@@ -48,7 +48,23 @@ partial class School {
             }
         }
         L("Changes apply next launch. Display support depends on your graphics driver.",24,594,700,60,16,Color.Silver);
-        B("Save and return",755,590,238,()=>{foreach(var f in changed)SaveDoc(f,files[f]);ReturnToMenu();}).ForeColor=mint;
+        var sizes=new[]{80,100,120};
+        var scale=new ComboBox{Bounds=new Rectangle(24,68,310,36),DropDownStyle=ComboBoxStyle.DropDownList};
+        if(!audio){
+            var hud=new TabPage("Input HUD"){BackColor=ink};
+            tabs.TabPages.Add(hud);
+            hud.Controls.Add(new Label{Text="Pedals, steering and handbrake",ForeColor=Color.White,Bounds=new Rectangle(24,22,650,35)});
+            scale.Items.AddRange(new object[]{"Small (80%)","Medium (100%)","Large (120%)"});
+            int saved;
+            string path=config("input-hud-scale.txt");
+            if(!File.Exists(path)||!int.TryParse(File.ReadAllText(path),out saved)||!sizes.Contains(saved))saved=100;
+            scale.SelectedIndex=Array.IndexOf(sizes,saved);
+            hud.Controls.Add(scale);
+            hud.Controls.Add(new Label{Text="Applies to driving and instructor rides. Show or hide your driving inputs on the launcher home screen.",ForeColor=Color.Silver,Bounds=new Rectangle(24,125,740,85)});
+        }else scale.Dispose();
+        B("Save and return",755,590,238,()=>{
+            if(!audio)Write("input-hud-scale.txt",sizes[scale.SelectedIndex].ToString());
+            foreach(var f in changed)SaveDoc(f,files[f]);ReturnToMenu();}).ForeColor=mint;
         FinishPage();
     }
 }

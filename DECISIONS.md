@@ -49,3 +49,5 @@ The intro parking prompt is a driving aid. It should never require a trip to ano
 All five stations now have approved recordings. Strip review comments and preserve recorded motion. Section playback starts at half speed so the driver can compare pedal and steering changes. A dedicated playback clock preserves the selected speed through replay and never changes live simulation time. Ghosts remain at normal speed.
 
 The yellow tread bands describe wheel heading. Three spokes describe rotation. Parking lights fade near the car so they do not obscure the target. Check overlap and sight lines in both graphics engines. See [V46 tests](V46.md).
+
+V47 uses rigid pedal arms and applied steering for the display. Preserve raw intent separately. Test one guarded intro restart because changing stations restored input in V46. See [V47](V47.md).

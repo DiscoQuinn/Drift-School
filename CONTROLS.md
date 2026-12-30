@@ -64,3 +64,5 @@ All paths below are relative to `Documents/speed-dreams-2.settings/`. Close the 
 | `config/school-intro.txt`, `config/student-inputs.txt` | Intro starting area and input overlay preferences. |
 
 [Setup.cs](drift-school/launcher/Setup.cs) detects an existing player. [Preferences.cs](drift-school/launcher/Preferences.cs) stages new-player XML changes until Continue. Files are saved individually. For a clean test, use a disposable Windows account. Extracting another ZIP leaves the original profile in use.
+
+Launcher Graphics > Input HUD stores 80, 100 or 120 in config/input-hud-scale.txt. Missing or invalid settings default to Medium. See [V47](V47.md).
