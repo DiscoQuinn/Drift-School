@@ -39,8 +39,11 @@
     "sha256": "db18fbbf37e39e33776045064ffd2f5f72c66f9a5f0fe5b7a627476ece474301"
   },
   "menu_study": {
-    "status": "integration_pending",
+    "status": "windows_preview_passed_integration_pending",
     "scope": "Secondary menus and pause only. Keep home screens and on-course UI.",
-    "next": "Integrate with the active development worktree and verify the combined Windows build."
+    "next": "Integrate with the active development worktree and verify the combined Windows build.",
+    "source": "cba0d30dd38d812b3d6d93fe87c593413a85cfbf",
+    "run": 52714317516,
+    "sha256": "818089059607e04508b37180d0a039283942e85d21ff70b2ff5a604f643cf838"
   }
 }
