@@ -23,7 +23,7 @@ static int assistRows[11], transmissionRow, displayRow, resolutionRow, qualityRo
 static float bg[]={.035f,.05f,.07f,1.f};
 static float heading[]={.71f,.86f,1.f,1.f};
 // Same blue / cyan / green / yellow ordering as the handbook artwork.
-static const float phaseInk[][4]={{0,.749f,1,1},{0,1,1,1},{0,1,.498f,1},{1,.843f,0,1}};
+static const float phaseInk[][4]={{0,182.f/255,1,1},{0,254.f/255,254.f/255,1},{0,1,65.f/255,1},{1,229.f/255,1.f/255,1}};
 static const float valueInk[]={.30f,.88f,1.f,1.f};
 static const char* pageNames[]={"Controls","Graphics","Tuning","Audio","Tools"};
 static const char* assistNames[]={"Physics ESP","Physics TCS","Physics ABS","Driver ESP","Speed steering","Analog curve","Digital pedal ramp","Shift throttle","Steer rate cap","Yaw cap","Sticking"};

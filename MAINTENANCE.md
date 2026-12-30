@@ -66,7 +66,7 @@ Use an isolated profile for reset testing. Earn five consecutive passes on the s
 
 ## Submenu design and regression checks
 
-Keep the launcher home, game home, driving HUD and on-course dialogs independent of the secondary menu theme. Use a clear primary action, a quieter explanation and a separate adjustment area. Preserve the original handbook artwork. Setup is blue, Initiation cyan, Control green and Exit yellow. The station car points along its route, with cones at the centres of tangent Figure 8 rings.
+Keep the launcher home, game home, driving HUD and on-course dialogs independent of the secondary menu theme. Use a clear primary action, a quieter explanation and a separate adjustment area. Preserve the original handbook artwork. The solid fields sampled from handbook page 7 are Setup blue `#00B6FF`, Initiation cyan `#00FEFE`, Control green `#00FF41` and Exit yellow `#FFE501`. Keep Art.Phase and the native pressure-label ink in sync. The station car points along its route, with cones at the centres of tangent Figure 8 rings.
 
 - Start on both home screens and compare the cover, photos, type and stripes with the previous version.
 - Inspect setup, bindings, graphics, audio, the handbook, skills, scores and quit. Verify keyboard, pad and mouse return paths, including first-run settings.
