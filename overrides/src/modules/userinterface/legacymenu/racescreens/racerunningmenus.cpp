@@ -843,29 +843,40 @@ static void schoolPauseOpen(void*)
 {
     if (!schoolPauseScreen) {
         schoolPauseScreen = GfuiScreenCreate(settings::bg);
-        const std::string gridPath=std::string(GfDataDir())+"data/img/school-grid.png";
-        if(GfFileExists(gridPath.c_str())) GfuiStaticImageCreate(schoolPauseScreen,0,0,640,480,gridPath.c_str(),true);
-        GfuiLabelCreate(schoolPauseScreen,"Drift School   /   Paused",GFUI_FONT_LARGE_C,50,410,550,GFUI_ALIGN_HL,40,settings::heading);
-        GfuiLabelCreate(schoolPauseScreen,"Practice stations   /   Skid Pad",GFUI_FONT_SMALL_C,50,327,520,GFUI_ALIGN_HL,60,settings::heading);
-        const auto button = [](const char* label, int x, int y, tfuiCallback callback, void* data) {
-            return GfuiButtonCreate(schoolPauseScreen,label,GFUI_FONT_MEDIUM_C,
-                x,y,250,GFUI_ALIGN_HL,GFUI_MOUSE_UP,data,callback,nullptr,nullptr,nullptr);
+        const auto plate=[](const char* name)->int{
+            const auto path=std::string(GfDataDir())+"data/img/"+name;
+            if(!GfFileExists(path.c_str()))return -1;
+            return GfuiStaticImageCreate(schoolPauseScreen,0,0,640,480,path.c_str(),true);
         };
-        button("Resume",50,358,schoolPauseResume,nullptr);
-        button("Settings",330,358,schoolPauseControls,nullptr);
-        static char intro[]="intro";
-        static char donut[]="donut", eight[]="figure-eight", manji[]="manji";
-        static char left[]="corner-left", right[]="corner-right";
-        schoolTravelButtons = {button("Donut",50,285,schoolTravel,donut),
-            button("Figure 8",330,285,schoolTravel,eight),button("Manji",50,231,schoolTravel,manji),
-            button("Corner Left",330,231,schoolTravel,left),button("Corner Right",50,177,schoolTravel,right)};
-        schoolEye::toggleId=button("Eye Lead Time",330,177,schoolEye::toggle,nullptr);
-        schoolEye::statusId=GfuiLabelCreate(schoolPauseScreen,"",GFUI_FONT_SMALL_C,50,129,550,GFUI_ALIGN_HL,128,settings::heading);
-        schoolTravelButtons.push_back(button("Four parts",50,80,schoolTravel,intro));
-        schoolDemo::instructorButton=button("Instructor",330,80,schoolDemo::open,nullptr);
+        const int base=plate("school-pause.png");
+        const int stations=plate("school-stations.png");
+        if(stations>=0)schoolTravelButtons.push_back(stations);
+        if(base<0)GfuiLabelCreate(schoolPauseScreen,"PAUSED",GFUI_FONT_LARGE_C,
+            28,410,180,GFUI_ALIGN_HL,30,settings::heading);
+
+        const auto action=[](int row,const char* name,tfuiCallback cb){
+            return GfuiButtonCreate(schoolPauseScreen,name,row==0?GFUI_FONT_LARGE_C:row==2?GFUI_FONT_SMALL_C:GFUI_FONT_MEDIUM_C,
+                32,354-row*49,173,GFUI_ALIGN_HL,GFUI_MOUSE_UP,nullptr,cb,nullptr,nullptr,nullptr);
+        };
+        action(0,"Resume",schoolPauseResume);
+        schoolDemo::instructorButton=action(1,"Instructor",schoolDemo::open);
         schoolTravelButtons.push_back(schoolDemo::instructorButton);
-        button("Tire pressure",50,30,schoolPressure,nullptr);
-        button("Main menu",330,30,schoolPauseEnd,nullptr);
+        schoolEye::toggleId=action(2,"Eye Lead Time",schoolEye::toggle);
+        action(3,"Tire pressure",schoolPressure);
+        action(4,"Settings",schoolPauseControls);
+        action(5,"Main menu",schoolPauseEnd);
+
+        // Match Art.Station's two rows. Navigation still dispatches by stable ID.
+        static char keys[][16]={"intro","donut","figure-eight","manji","corner-left","corner-right"};
+        const char* names[]={"Four parts","Donuts","Figure 8","Manji","Corner left","Corner right"};
+        for(int i=0;i<6;++i){
+            const int id=GfuiButtonCreate(schoolPauseScreen,names[i],GFUI_FONT_SMALL_C,
+                232+130*(i%3),267-155*(i/3),116,GFUI_ALIGN_HC,GFUI_MOUSE_UP,
+                keys[i],schoolTravel,nullptr,nullptr,nullptr);
+            schoolTravelButtons.push_back(id);
+        }
+        schoolEye::statusId=GfuiLabelCreate(schoolPauseScreen,"",GFUI_FONT_SMALL_C,
+            26,47,590,GFUI_ALIGN_HL,128,settings::heading);
         GfuiMenuDefaultKeysAdd(schoolPauseScreen);
         GfuiAddKey(schoolPauseScreen,GFUIK_ESCAPE,"Resume",nullptr,schoolPauseResume,nullptr);
     }

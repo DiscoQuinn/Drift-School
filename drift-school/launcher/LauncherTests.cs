@@ -16,7 +16,13 @@ partial class School {
         try{
             Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
             if(args.Length==2&&args[0]=="--art"){
-                Art.Generate(root,args[1]);return 0;
+                Art.Generate(root,args[1]);
+                foreach(string plate in new[]{"school-options","school-secondary","school-pause","school-stations"}){
+                    using(var image=Image.FromFile(Path.Combine(args[1],plate+".png"))){
+                        if(image.Width!=1280 || image.Height!=960)throw new InvalidDataException(plate);
+                    }
+                }
+                return 0;
             }
             if(args.Length==1&&args[0]=="--self-test"){
                 cfg=Path.Combine(Path.GetTempPath(),"speedhero-"+Guid.NewGuid());

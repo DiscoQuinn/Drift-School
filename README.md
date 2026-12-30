@@ -6,6 +6,10 @@ A free Windows companion to the real drift school. Take a ZEE onto the Skid Pad,
 
 **[Download V47 for Windows](https://github.com/DiscoQuinn/Drift-School/releases/download/windows-test-52669772626-1/Drift-School-V47-Windows.zip)** | [Release and checksum](https://github.com/DiscoQuinn/Drift-School/releases/tag/windows-test-52669772626-1) | [Exact build source](https://github.com/DiscoQuinn/Drift-School/tree/7c2ced445fc490e1da0af3ba9ff07388d3f52d01) | [V47 test guide](V47.md)
 
+## Submenu integration study
+
+This branch tests the [secondary menus and pause layout](MAINTENANCE.md#submenu-design-and-regression-checks) against the V47 baseline. It does not replace the Windows download. The two home screens and driving overlays retain their existing design.
+
 ## V47 Windows test
 
 [First drive and input display checks](V47.md). Try Graphics > Input HUD before launch.

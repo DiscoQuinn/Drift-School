@@ -22,6 +22,9 @@ static int actionKeys[schoolActionCount], actionPads[schoolActionCount], modeRow
 static int assistRows[11], transmissionRow, displayRow, resolutionRow, qualityRow, volumeRow, musicRow, effectsRow;
 static float bg[]={.035f,.05f,.07f,1.f};
 static float heading[]={.71f,.86f,1.f,1.f};
+// Same blue / cyan / green / yellow ordering as the handbook artwork.
+static const float phaseInk[][4]={{0,.749f,1,1},{0,1,1,1},{0,1,.498f,1},{1,.843f,0,1}};
+static const float valueInk[]={.30f,.88f,1.f,1.f};
 static const char* pageNames[]={"Controls","Graphics","Tuning","Audio","Tools"};
 static const char* assistNames[]={"Physics ESP","Physics TCS","Physics ABS","Driver ESP","Speed steering","Analog curve","Digital pedal ramp","Shift throttle","Steer rate cap","Yaw cap","Sticking"};
 static const double step[]={.1,5,1,10,10,.1,5,1,5,1,1,1,50,1,1};
@@ -126,7 +129,7 @@ static void displayRows() {
     GfuiButtonSetText(screen[AdvancedGraphics],qualityRow,graphics.c_str());
     const int volumeRows[]={volumeRow,musicRow,effectsRow};
     for(unsigned i=0;i<3;++i){
-        const std::string value=std::string(volumeNames[i])+"   "+std::to_string(readNumber(soundPrefs,volumeSections[i],volumeKeys[i],100))+"%";
+        const std::string value=std::to_string(readNumber(soundPrefs,volumeSections[i],volumeKeys[i],100))+"%";
         GfuiLabelSetText(screen[Audio],volumeRows[i],value.c_str());
     }
     char text[120];
@@ -194,7 +197,10 @@ static void toggle(void* data){
     displayRows();
 }
 static void row(Page page,int y,int setting,const char* name,const char* tip) {
-    values.push_back({label(page,"",30,y,420),setting,name,page});
+    label(page,name,30,y,275);
+    const int id=GfuiLabelCreate(screen[page],"",page==Pressure?GFUI_FONT_MEDIUM_C:GFUI_FONT_SMALL_C,
+        313,y,169,GFUI_ALIGN_HL,48,valueInk);
+    values.push_back({id,setting,"",page});
     for(int op=0;op<2;++op)button(page,op?"+":"-",490+op*62,y-5,45,adjust,reinterpret_cast<void*>(static_cast<size_t>(2*setting+op)),tip);
 }
 static void tab(void* data){open(static_cast<Page>(reinterpret_cast<size_t>(data)));}
@@ -295,10 +301,11 @@ static void create(){
     for(unsigned k=0;k<Count;++k){
         Page page=static_cast<Page>(k);
         screen[k]=GfuiScreenCreate(bg);
-        const std::string gridPath=std::string(GfDataDir())+"data/img/school-grid.png";
+        const std::string gridPath=std::string(GfDataDir())+"data/img/school-options.png";
         if(GfFileExists(gridPath.c_str())) GfuiStaticImageCreate(screen[k],0,0,640,480,gridPath.c_str(),true);
-        help[k]=label(page,"",28,72,584,heading);
-        label(page,k<5?pageNames[k]:k==AdvancedTuning?"Advanced tuning":k==AdvancedGraphics?"Advanced graphics":k==Yaw?"Yaw inertia":k==Driving?"Driving options":k==Pressure?"Tire pressure   /   Cold settings":"Diagnostics",28,432,560,heading);
+        help[k]=label(page,"",30,69,580,heading);
+        const char* title=k<5?pageNames[k]:k==AdvancedTuning?"Advanced tuning":k==AdvancedGraphics?"Advanced graphics":k==Yaw?"Yaw inertia":k==Driving?"Driving options":k==Pressure?"Tire pressure":"Diagnostics";
+        GfuiLabelCreate(screen[k],title,GFUI_FONT_LARGE_C,28,437,420,GFUI_ALIGN_HL,60);
         for(unsigned t=0;t<5;++t){
             auto id=button(page,pageNames[t],28+t*117,394,108,tab,asData(static_cast<Page>(t)),pageNames[t]);
             if(t==k)GfuiEnable(screen[k],id,GFUI_DISABLE);
@@ -350,7 +357,8 @@ static void create(){
     int* volumeRows[]={&volumeRow,&musicRow,&effectsRow};
     for(unsigned i=0;i<3;++i){
         const int y=337-static_cast<int>(i)*44;
-        *volumeRows[i]=label(Audio,"",30,y,320);
+        label(Audio,volumeNames[i],30,y,262);
+        *volumeRows[i]=label(Audio,"",313,y,160,valueInk);
         for(unsigned up=0;up<2;++up)
             button(Audio,up?"+":"-",490+62*up,y-5,45,volume,reinterpret_cast<void*>(2*i+up),"Adjust volume in steps of 10 percent.");
     }
@@ -371,7 +379,7 @@ static void create(){
     button(Yaw,"Default (2750)",220,204,170,yawPreset,reinterpret_cast<void*>(2750),"Use the Drift School default yaw inertia.");
     row(Pressure,348,13,"Front cold pressure (psi)","Front: does the nose hold your line or wash wide?");
     row(Pressure,314,14,"Rear cold pressure (psi)","Rear: how readily does the rear come around and settle?");
-    label(Pressure,"Stop to adjust. Change one axle by 1 psi and repeat the same line.",30,281,575,heading);
+    label(Pressure,"Cold pressures   /   Stop the car to adjust",30,281,575,heading);
     label(Pressure,"Less front grip tends toward understeer. Less rear grip favours rotation.",30,256);
     label(Pressure,"Understeer",125,224,226,heading);
     label(Pressure,"Oversteer",365,224,240,heading);
@@ -379,11 +387,11 @@ static void create(){
     const char* push[]={"Nose runs wide on entry","Turns less than intended","Front washes off the arc","Runs wide as you unwind"};
     const char* rotate[]={"Rear steps out early","Catch the slide sooner","Rear keeps rotating","Rear takes longer to settle"};
     for(int i=0;i<4;++i){
-        label(Pressure,phase[i],30,197-24*i,91,heading);
+        label(Pressure,phase[i],30,197-24*i,91,phaseInk[i]);
         label(Pressure,push[i],125,197-24*i,226);
         label(Pressure,rotate[i],365,197-24*i,240);
     }
-    label(Pressure,"Compare the car's response. More pressure does not always mean less grip.",30,98);
+    label(Pressure,"Higher pressure does not always mean less grip.",30,98);
     row(Tuning,168,13,"Front cold pressure (psi)","Front axle tire pressure. Set while stopped.");
     row(Tuning,143,14,"Rear cold pressure (psi)","Rear axle tire pressure. Set while stopped.");
     diffRow=button(Tuning,"",30,110,315,cycle,reinterpret_cast<void*>(9),"Change rear differential behavior while stopped.");

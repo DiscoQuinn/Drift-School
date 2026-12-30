@@ -62,10 +62,11 @@ static void quit(void*) {
     static void* confirm=GfuiScreenCreate(bg,nullptr,SchoolMainMenuNavigation);
     static bool ready=false;
     if(!ready){
-        GfuiScreenAddBgImg(confirm, "data/img/splash-main.jpg");
-        label(confirm,"Quit Drift School?",40,380,GFUI_FONT_BIG_C);
-        button(confirm,"Back",40,45,210,nullptr,returnToMenu);
-        button(confirm,"Quit",390,45,210,nullptr,quitGame);
+        const std::string bgPath=std::string(GfDataDir())+"data/img/school-secondary.png";
+        if(GfFileExists(bgPath.c_str()))GfuiStaticImageCreate(confirm,0,0,640,480,bgPath.c_str(),true);
+        label(confirm,"LEAVE SCHOOL?",40,352,GFUI_FONT_BIG_C);
+        button(confirm,"Back to school",40,196,260,nullptr,returnToMenu);
+        button(confirm,"Quit",390,196,210,nullptr,quitGame);
         GfuiMenuDefaultKeysAdd(confirm);
         GfuiAddKey(confirm,GFUIK_ESCAPE,"Back",nullptr,returnToMenu,nullptr);
         ready=true;
@@ -95,11 +96,11 @@ static void openWelcome(void*){
     static void* welcome=GfuiScreenCreate(bg,nullptr,SchoolMainMenuNavigation);
     static bool ready=false;
     if(!ready){
-        const std::string gridPath=std::string(GfDataDir())+"data/img/school-grid.png";
+        const std::string gridPath=std::string(GfDataDir())+"data/img/school-secondary.png";
         if(GfFileExists(gridPath.c_str())) GfuiStaticImageCreate(welcome,0,0,640,480,gridPath.c_str(),true);
-        label(welcome,"Learning to Drift",40,429,GFUI_FONT_BIG_C);
-        label(welcome,"Tell us how the ZEE feels as you start, hold and exit a drift.",40,393,GFUI_FONT_SMALL_C);
-        label(welcome,"Try each Skid Pad station and work toward mastering it.",40,371,GFUI_FONT_SMALL_C);
+        label(welcome,"LEARNING TO DRIFT",40,437,GFUI_FONT_LARGE_C);
+        label(welcome,"Start at Four parts. Drive over a colour and stop for a hint.",40,393,GFUI_FONT_SMALL_C);
+        label(welcome,"Then try a donut. Look ahead along the painted ring.",40,371,GFUI_FONT_SMALL_C);
         const std::string diagram=std::string(GfDataDir())+"data/img/drift-school-controller.png";
         if(GfFileExists(diagram.c_str()))GfuiStaticImageCreate(welcome,40,145,560,205,diagram.c_str(),false);
         label(welcome,"Use the Coach binding on screen. Pause for Eye Lead Time.",40,117,GFUI_FONT_SMALL_C);
@@ -148,8 +149,8 @@ static void details(void*)
     static void* screen = nullptr;
     if (screen) GfuiScreenRelease(screen);
     screen = GfuiScreenCreate(bg);
-    art(screen,"school-grid.png");
-    label(screen,"SKILLS TREE",40,425,GFUI_FONT_BIG_C);
+    art(screen,"school-secondary.png");
+    label(screen,"ALL SCORES",40,437,GFUI_FONT_LARGE_C);
     label(screen,"Silver at 8/10   /   Gold after five passes in a row",40,380,GFUI_FONT_SMALL_C);
     void* scores = GfParmReadFileLocal("config/school-scores.xml",GFPARM_RMODE_STD);
     const auto badge = [&](const std::string& key) {
@@ -169,7 +170,10 @@ static void details(void*)
             const std::string g = std::to_string(gear);
             const std::string key = row < 2 ? "donut-"+g+(row==0?"-cw":"-ccw") :
                 row == 2 ? "figure-eight-"+g : "corner-"+g+(row==3?"-left":"-right");
-            label(screen,badge(key).c_str(),225+125*(gear-1),y,GFUI_FONT_SMALL_C);
+            const auto result=badge(key);
+            static float gold[]={1,.85f,.12f,1},silver[]={.32f,.88f,1,1},empty[]={.55f,.61f,.68f,1};
+            GfuiLabelCreate(screen,result.c_str(),GFUI_FONT_SMALL_C,225+125*(gear-1),y,121,
+                GFUI_ALIGN_HL,24,result=="GOLD"?gold:result=="--"?empty:silver);
         }
     }
     label(screen,"Manji",45,94,GFUI_FONT_MEDIUM_C);

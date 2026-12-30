@@ -63,3 +63,13 @@ The game and launcher share Documents/speed-dreams-2.settings. The existence of 
 Run `python scripts/check_handbook.py` from the repository root before pushing a build. Set the launcher version, prepare the matching V-number guide and changelog row, then set PROJECT_STATE.json to the source snapshot for that version. Keep the last verified release under `previous_release` while building. Link players to the stable Latest download. After verification, add the exact release object, update the [guide index](https://github.com/DiscoQuinn/Drift-School/blob/main/GUIDES.md) and run the check again. Use documentation commits with [skip ci]. Keep the build tag on its original commit.
 
 Use an isolated profile for reset testing. Earn five consecutive passes on the same variation, then a sixth. Check that only pass five earns the sticker. Verify a failure resets the streak but retains the sticker. Reset and reopen both score displays. Compare a successful donut, a spin and a linked Figure 8. Verify resource use on a long run. Record actual driving impressions separately from build success.
+
+## Submenu design and regression checks
+
+Keep the launcher home, game home, driving HUD and on-course dialogs independent of the secondary menu theme. Use a clear primary action, a quieter explanation and a separate adjustment area. Preserve the original handbook artwork. Setup is blue, Initiation cyan, Control green and Exit yellow. The station car points along its route, with cones at the centres of tangent Figure 8 rings.
+
+- Start on both home screens and compare the cover, photos, type and stripes with the previous version.
+- Inspect setup, bindings, graphics, audio, the handbook, skills, scores and quit. Verify keyboard, pad and mouse return paths, including first-run settings.
+- Pause on the school pad. Visit each of six destinations, check left and right against the driver's direction, resume, and check the Eye Lead and Instructor toggles. Confirm station art and actions disappear outside the pad.
+- Test the stationary pressure controls and moving lock. Compare cold pressures before and after, then check every settings tab including advanced pages.
+- Compare restored and maximized windows at 4:3, 16:10, 16:9 and ultrawide. Confirm readable focus, unobstructed help, and no clipping on long device names.

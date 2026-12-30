@@ -56,6 +56,26 @@ partial class School:Form {
         }
     }
     void FinishPage(){
+        // Home has its own painted handbook cover. Only style secondary pages.
+        if(!home){
+            foreach(Control c in area.Controls){
+                var b=c as Button;
+                if(b!=null && b.BackColor==ink){
+                    bool primary=b.Text=="Next" || b.Text=="Start school" || b.Text=="Continue"
+                        || b.Text=="Done" || b.Text.StartsWith("Save",StringComparison.OrdinalIgnoreCase);
+                    b.BackColor=primary?Color.Gold:Color.FromArgb(25,36,49);
+                    b.ForeColor=primary?Color.Black:Color.White;
+                    b.FlatAppearance.BorderColor=primary?Color.Gold:Color.FromArgb(63,83,103);
+                    b.FlatAppearance.MouseOverBackColor=primary?Color.Khaki:Color.FromArgb(38,73,92);
+                    if(primary || b.Height>=50)b.Font=face(17,FontStyle.Bold);
+                }
+                var combo=c as ComboBox;
+                if(combo!=null){
+                    combo.FlatStyle=FlatStyle.Flat;
+                    combo.BackColor=Color.FromArgb(23,43,58);combo.ForeColor=Color.Cyan;
+                }
+            }
+        }
         layout.Clear();Snapshot(area);Fit();
     }
     void Fit(){
@@ -95,12 +115,21 @@ partial class School:Form {
         }
         area.BackgroundImage=null;
         L("SpeedHero",21,13,180,43,31,Color.White).Font=face(31,FontStyle.Bold|FontStyle.Italic);
-        L("Learning to Drift   /   "+title,205,22,title=="Launcher" || title.StartsWith("Handbook")?377:544,32,18,Color.Silver);
+        if(home)L("Learning to Drift   /   "+title,205,22,377,32,18,Color.Silver);
+        else L(title.ToUpperInvariant(),210,17,title.StartsWith("Handbook")?380:570,38,23,Color.White).Font=face(23,FontStyle.Bold|FontStyle.Italic);
         if(title!="Launcher" && title!="First drive" && title!="Options")
             B(inSetup?"Back to setup":"Back to launcher",805,12,184,ReturnToMenu);
     }
     void Grid(object sender,PaintEventArgs e){
         var g=e.Graphics;g.ScaleTransform(zoom,zoom);g.SmoothingMode=SmoothingMode.AntiAlias;
+        if(!home){
+            g.Clear(Color.FromArgb(12,17,24));
+            using(var separator=new Pen(Color.FromArgb(57,74,92),1))
+                g.DrawLine(separator,21,62,994,62);
+            for(int j=0;j<4;j++)
+                using(var brush=new SolidBrush(Art.Phase(j)))g.FillRectangle(brush,22+j*42,60,39,4);
+            return;
+        }
         using(var pen=new Pen(Color.FromArgb(39,42,49))){
             for(int i=-30;i<=30;i++)g.DrawLine(pen,510+i*18,70,510+i*70,680);
             for(int i=0;i<19;i++)g.DrawLine(pen,0,70+i*i*2,1020,70+i*i*2);

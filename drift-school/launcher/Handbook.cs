@@ -29,7 +29,7 @@ partial class School {
         "Catch the rear with countersteer. Balance throttle and steering to keep the car on the arc you chose.",
         "Let grip return as the steering unwinds, or use the exit to set up the next drift."};
     int[] pages={8,9,13,14};
-    Color[] phaseColors={sky,Color.Cyan,mint,Color.Gold};
+    Color[] phaseColors={Art.Phase(0),Art.Phase(1),Art.Phase(2),Art.Phase(3)};
     int[] refs={7,15,16,0,0,0,0};
     string spread(int n){return Path.Combine(book,"book-"+n.ToString("00")+".jpg");}
     string introPath(int step){
@@ -71,7 +71,7 @@ partial class School {
         if(i==0){
             for(int j=0;j<4;j++){
                 int n=j;var tab=B(((visited&(1<<n))!=0?"✓   ":"")+parts[n],19+n*247,533,244,()=>ChoosePart(n),49);
-                tab.BackColor=phaseColors[n];tab.ForeColor=Color.Black;tab.Font=face(19,FontStyle.Bold);
+                tab.FlatAppearance.MouseOverBackColor=phaseColors[n];tab.BackColor=phaseColors[n];tab.ForeColor=Color.Black;tab.Font=face(19,FontStyle.Bold);
                 if(part==n){activeTab=tab;tab.FlatAppearance.BorderSize=4;tab.FlatAppearance.BorderColor=Color.White;pulse.Start();}
             }
         }else if(i<6)L("Click the diagram to enlarge it.",24,535,540,34,17,Color.Silver);

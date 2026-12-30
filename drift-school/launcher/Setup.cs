@@ -79,14 +79,14 @@ partial class School {
         Page(firstDrive?"First drive":"Options");
         var screen=Screen.FromControl(this);
         var size=screen.Bounds.Size;
-        L(firstDrive?"Make yourself comfortable":"School settings",32,92,960,55,36,Color.White);
+        L(firstDrive?"CHECK YOUR CONTROLS":"SCHOOL SETTINGS",32,92,960,55,36,Color.White).Font=face(36,FontStyle.Bold|FontStyle.Italic);
         L(size.Width+" × "+size.Height+"   /   "+(firstDrive?"Window with borders, maximized   /   Chase camera":"Your saved settings are kept"),34,159,950,45,21,sky);
-        L(DeviceSummary(),34,221,950,44,20,Color.White);
-        B("Test and map controls",33,290,350,ControlsPage,53);
-        L("Press several buttons together. Check steering and pedals.",412,289,573,55,17,Color.Silver);
-        B("Display and graphics",33,359,350,()=>Options(false),53);
+        L(DeviceSummary(),34,206,950,57,19,Color.White).AutoEllipsis=true;
+        B("01    Test and map controls",33,290,350,ControlsPage,53);
+        L("Check the steering and pedals. Try two buttons together.",412,289,573,55,17,Color.Silver);
+        B("02    Display and graphics",33,359,350,()=>Options(false),53);
         L("Select a display mode or keep the recommended settings.",412,360,573,50,17,Color.Silver);
-        B("Sound",33,428,350,()=>Options(true),53);
+        B("03    Sound",33,428,350,()=>Options(true),53);
         L("Adjust the volume before driving.",412,429,573,50,17,Color.Silver);
         if(!firstDrive) {
             B("Reset skills tree",33,510,350,ResetProgress);
