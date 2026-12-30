@@ -3,8 +3,8 @@
   "goal": "Free downloadable companion to Quinn's real-life drift courses",
   "current_step": {
     "title": "V47 first drive and animated inputs",
-    "status": "source_snapshot",
-    "last_result": "V46 remained stuck on first drive. Station travel restored input.",
+    "status": "playtest_pending",
+    "last_result": "V47 published. Verified release ZIP and both Latest pointers. Cold start and HUD usability need driver review.",
     "next_action": "Test a cold launch with pad and keyboard and compare HUD sizes on a drive and instructor ride."
   },
   "baseline": {
@@ -29,5 +29,13 @@
   ],
   "developer_guide": "README.md",
   "latest_download": "https://github.com/DiscoQuinn/Drift-School/releases/latest",
-  "latest_source": "https://github.com/DiscoQuinn/Drift-School/tree/latest"
+  "latest_source": "https://github.com/DiscoQuinn/Drift-School/tree/latest",
+  "release": {
+    "version": "V47",
+    "tag": "windows-test-52669772626-1",
+    "source_sha": "7c2ced445fc490e1da0af3ba9ff07388d3f52d01",
+    "url": "https://github.com/DiscoQuinn/Drift-School/releases/tag/windows-test-52669772626-1",
+    "filename": "Drift-School-V47-Windows.zip",
+    "sha256": "db18fbbf37e39e33776045064ffd2f5f72c66f9a5f0fe5b7a627476ece474301"
+  }
 }
