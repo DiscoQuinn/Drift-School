@@ -6,7 +6,11 @@ using System.Drawing.Imaging;
 using System.Drawing.Text;
 
 static class Art {
-    static Color[] phases={Color.DeepSkyBlue,Color.Cyan,Color.SpringGreen,Color.Gold};
+    // Representative solid fills from the original handbook, book-07.jpg.
+    // Keep the existing home cover stripes independent of the teaching diagram.
+    static readonly Color[] phases={Color.FromArgb(0,182,255),Color.FromArgb(0,254,254),
+                                    Color.FromArgb(0,255,65),Color.FromArgb(255,229,1)};
+    static readonly Color[] coverStripes={Color.DeepSkyBlue,Color.Cyan,Color.SpringGreen,Color.Gold};
     internal static Color Phase(int index){return phases[index];}
     static Color[] colors={Color.FromArgb(168,145,255),Color.FromArgb(177,232,166),Color.FromArgb(125,227,225),Color.FromArgb(255,173,67)};
     static string[] skills={"Donuts","Figure 8s","Full Corner","Manji"};
@@ -83,7 +87,7 @@ static class Art {
             }
             Car(g,222,681,-90);Car(g,252,441,-43);Car(g,600,266,26);Car(g,940,434,87);Car(g,975,679,90);
             Arrow(g,226,580,-88,phases[0]);Arrow(g,365,320,-25,phases[1]);Arrow(g,812,311,24,phases[2]);Arrow(g,974,580,90,phases[3]);
-            Text(g,"1  Setup",20,626,32,phases[0]);Text(g,"2  Initiate",17,360,33,phases[1]);
+            Text(g,"1  Setup",20,626,32,phases[0]);Text(g,"2  Initiation",9,360,28,phases[1]);
             Text(g,"3  Control",465,436,48,phases[2]);Text(g,"Aim for the inside",447,511,36,Color.White,false);
             Text(g,"then open your line.",428,558,36,Color.White,false);Text(g,"4  Exit",1035,623,34,phases[3]);
         }else{
@@ -156,7 +160,8 @@ static class Art {
             }
             Route(g,p,17,true);
         }else if(i==1 || i==2){
-            int rings=i==1?1:2, r=rings==1?33:23;
+            int rings=i==1?1:2;
+            int r=rings==1?33:23;
             var p=new PointF[96*rings+1];
             for(int k=0;k<rings;k++){
                 int cx=rings==1?0:k==0?-r:r;
@@ -269,7 +274,7 @@ static class Art {
             GameTree(page,dest);
             MenuPlates(dest);
             Grid(g);
-            for(int j=0;j<4;j++)Stripe(g,775+j*104,23,132,17,phases[j]);
+            for(int j=0;j<4;j++)Stripe(g,775+j*104,23,132,17,coverStripes[j]);
             bmp.Save(Path.Combine(dest,"school-grid.png"),ImageFormat.Png);
             var path=new GraphicsPath();path.AddPolygon(new[]{new Point(0,0),new Point(550,0),new Point(433,660),new Point(0,660)});
             g.SetClip(path);g.DrawImage(cover,new Rectangle(-27,-33,935,725));g.ResetClip();path.Dispose();

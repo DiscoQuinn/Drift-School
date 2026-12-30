@@ -15,6 +15,27 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+          fetch-depth: 0
+      - name: Compare the original launcher cover and grid with the menu study
+        shell: pwsh
+        run: |
+          git archive --format=zip --output=baseline.zip b9132f5d88c4a3c322350e86324781dfc96459f5 drift-school/launcher
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Expand-Archive baseline.zip baseline
+          Copy-Item drift-school/launcher candidate -Recurse
+          foreach ($source in @('baseline/drift-school/launcher','candidate')) {
+            $sources = (Get-ChildItem "$source/*.cs").FullName
+            $dir = (Resolve-Path $source).Path
+            & "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /target:winexe /platform:x64 "/out:$dir/Check.exe" @sources
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            $art = Start-Process -FilePath "$dir/Check.exe" -ArgumentList "--art `"$dir`"" -Wait -PassThru
+            if ($art.ExitCode -ne 0) { throw 'Artwork check failed' }
+          }
+          foreach ($asset in @('school-home.png','school-grid.png')) {
+            $base = (Get-FileHash "baseline/drift-school/launcher/$asset").Hash
+            if ((Get-FileHash "candidate/$asset").Hash -ne $base) { throw "$asset changed" }
+            Write-Host "Identical $asset $base"
+          }
       - name: Check player and developer handoff
         run: python scripts/check_handbook.py
       - name: Install compatible CMake
@@ -213,3 +234,18 @@ jobs:
           $test = Start-Process -FilePath "$pwd/package/Drift-School.exe" -ArgumentList '--self-test' -PassThru -Wait
           if ($test.ExitCode -ne 0) { Get-Content package/launcher-error.txt; throw 'Launcher check failed' }
           Write-Host 'Launcher verified 23 handbook spreads, intro, graphics, sound and controls.'
+      - name: Identify the menu preview separately from a release
+        run: |
+          @'
+          @echo off
+          pushd "%~dp0" || exit /b 1
+          start "" "Drift-School.exe"
+          popd
+          '@ | Set-Content -Encoding ascii "package/Play Drift School.cmd"
+          "Menu preview on the V47 baseline. Not a full V48 release. Extract separately." | Set-Content "package/MENU-PREVIEW.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Drift-School-Submenu-Preview-Windows
+          path: package/
+          if-no-files-found: error
+          retention-days: 7
