@@ -340,11 +340,20 @@ rmUpdateRaceMessages()
 	}
 }
 
+static bool schoolOnPad();
 static void
 rmRedisplay()
 {
 	// Process any pending (human) pit request.
 	const bool bPitRequested = RmCheckPitRequest();
+    // The skid pad has no starting grid. Leave the ready state on the
+    // first race frame, after the engine has entered its pre-race pause.
+    if(rmPreRacePause && !schoolPanelOpen && schoolOnPad()){
+        rmPreRacePause=false;
+        LmRaceEngine().stopPreracePause();
+        if(LegacyMenu::self().soundEngine())LegacyMenu::self().soundEngine()->mute(false);
+        return;
+    }
 
 #ifdef UseFPSLimiter
 
@@ -495,6 +504,14 @@ rmScreenActivate(void * /* dummy */)
 	// Configure the event loop.
 	GfuiApp().eventLoop().setRecomputeCB(rmUpdateRaceEngine, nullptr);
     GfuiApp().eventLoop().setRedisplayCB(rmRedisplay);
+    if(schoolOnPad()){
+        SDL_PumpEvents();
+        schoolPadRefresh=0;
+        schoolPadsUpdate();
+        SDL_GameControllerUpdate();
+        schoolPollDriving();
+        if(schoolDemo::promptVisible)GfuiMouseShow();
+    }
 
 	// If not paused ...
 	if ((!rmRacePaused)&&(!rmPreRacePause))
@@ -906,8 +923,8 @@ RmScreenInit()
     schoolEye::setActive(false);
     schoolEye::status.clear();
     schoolDemo::reset();
-    schoolDemo::promptButton=GfuiButtonCreate(rmScreenHandle,"Instructor   /   D-pad Right or Enter",
-        GFUI_FONT_MEDIUM_C,10,290,387,GFUI_ALIGN_HC,GFUI_MOUSE_UP,nullptr,schoolDemo::park,nullptr,nullptr,nullptr);
+    schoolDemo::promptButton=GfuiButtonCreate(rmScreenHandle," ",
+        GFUI_FONT_MEDIUM_C,18,295,370,GFUI_ALIGN_HC,GFUI_MOUSE_UP,nullptr,schoolDemo::park,nullptr,nullptr,nullptr);
     GfuiVisibilitySet(rmScreenHandle,schoolDemo::promptButton,GFUI_INVISIBLE);
     schoolStudent::load();
     schoolHelpId = GfuiLabelCreate(rmScreenHandle, "F1 - Controls & Help", GFUI_FONT_MEDIUM_C, 12, 450, 360, GFUI_ALIGN_HL, 80);
@@ -1022,6 +1039,11 @@ RmAddPreRacePauseItems()
    if(rmScreenHandle)
    {
       rmPreRacePause = true;
+      if(schoolOnPad()){
+          // Do not register Ready over the Instructor key or consume pad input.
+          GfuiApp().eventLoop().postRedisplay();
+          return;
+      }
       GfuiAddKey(rmScreenHandle, GFUIK_RETURN,  "Ready", 0, RmReadyToRace, NULL);
 	  SDL_JoystickEventState(SDL_ENABLE);
 	  GfuiApp().eventLoop().setJoystickButtonCB(RmOnJoystick);
@@ -1388,5 +1410,3 @@ RmResScreenRemoveText(int row)
 //
 //    GfuiApp().eventLoop().postRedisplay();
 //}
-
-

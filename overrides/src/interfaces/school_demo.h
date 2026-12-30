@@ -75,6 +75,39 @@ struct Frame {
     double gear,z,roll,pitch,pose[4][3];
     Wheel wheel[4];
 };
+// Track practice on the paint without assigning a grade.
+struct IntroPass {
+    unsigned visited=0;
+    double last=-1,held=0,best=0;
+    bool wasSliding=false;
+    void sample(double now,double x,double y,double vx,double vy){
+        int part=phase(x,y);
+        if(part>=0)visited|=1u<<part;
+        double slip=std::abs(std::atan2(vy,vx));
+        bool sliding=part>=0 && vx>0 && vx*vx+vy*vy>=4 && slip>=.16 && slip<=1.2;
+        held=sliding && wasSliding && now>last && now-last<=.25?held+now-last:0;
+        best=std::max(best,held);
+        wasSliding=sliding;last=now;
+    }
+};
+// Only the ride clock is scaled. Ghost and simulation use live time.
+struct RideClock {
+    unsigned last=0;
+    double elapsed=0;
+    int level=2;
+    bool paused=false;
+    double rate()const{return level==0?.25:level==1?.5:1.;}
+    void restart(unsigned now){last=now;elapsed=0;paused=false;}
+    void advance(unsigned now){
+        if(!paused)elapsed+=(now-last)*.001*rate();
+        last=now;
+    }
+    void change(unsigned now,int delta){
+        advance(now);
+        if(delta)level=std::max(0,std::min(2,level+delta));
+        else paused=!paused;
+    }
+};
 struct Clip {
     std::vector<Frame> frames;
     bool recorded=false;
@@ -203,4 +236,3 @@ struct Clip {
     }
 };
 }
-

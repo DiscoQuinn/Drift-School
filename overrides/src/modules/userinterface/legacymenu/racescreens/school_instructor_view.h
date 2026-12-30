@@ -89,7 +89,39 @@ static void updateStop(double now,const tCarElt& car){
 }
 // Shared renderer projection slots. A translucent coupe follows a world pose,
 // without adding a second physics car or a collision participant.
+static float strength[Stations]={};
+static void prepareBeacons(const tCarElt& car){
+    auto p=GfSchoolEyePoint();
+    p[0].active=true;
+    for(int i=0;i<Stations;i++){
+        double x=sites[i].x,y=sites[i].y;
+        double d=distance2D(x-car._pos_X,y-car._pos_Y);
+        strength[i]=float(std::max(0.,std::min(1.,(d-10.)/24.)));
+        p[beacon+2*i]={x,y,.12,0,0,true,false};
+        p[beacon+2*i+1]={x,y,9.,0,0,true,false};
+    }
+}
+static void drawBeacons(){
+    auto p=GfSchoolEyePoint();
+    glPushAttrib(GL_LIGHTING_BIT|GL_ENABLE_BIT);
+    glDisable(GL_TEXTURE_2D);
+    glShadeModel(GL_SMOOTH);
+    glBegin(GL_QUADS);
+    for(int i=0;i<Stations;i++){
+        const auto& b=p[beacon+2*i];const auto& t=p[beacon+2*i+1];
+        if(strength[i]<=0 || !b.visible || !t.visible)continue;
+        float x=float(b.u*640),y=float(b.v*480),tx=float(t.u*640),ty=float(t.v*480);
+        float w=std::max(2.f,std::min(21.f,(ty-y)*.22f));
+        for(int side:{-1,1}){
+            glColor4f(.12f,1,.83f,.31f*strength[i]);glVertex2f(x,y);
+            glColor4f(.12f,1,.83f,0);glVertex2f(x+side*w,y);
+            glVertex2f(tx+side*w*.70f,ty);glVertex2f(tx,ty);
+        }
+    }
+    glEnd();glPopAttrib();
+}
 static void prepare(double now,const tCarElt& car){
+    prepareBeacons(car);
     updateStop(now,car);
     // The first pass is visible from the welcome bay. Driving away clears it.
     if(!following && nearby==Intro){
@@ -112,7 +144,7 @@ static void prepare(double now,const tCarElt& car){
     projectGhost(clip.at(clockTime));
 }
 static void hud(){
-    if(!following && nearby<0 && localPhase<0)return;
+    if(!GfSchoolEyePoint()[0].active && !following && nearby<0 && localPhase<0)return;
     if(schoolDonut::enabled || schoolDonut::lesson.note || schoolEye::drill.active)return;
     using schoolStudent::box;
     float bg[]={.022f,.028f,.04f,.94f},white[]={1,1,1,1},gold[]={1,.83f,.13f,1};
@@ -122,6 +154,7 @@ static void hud(){
     glDisable(GL_DEPTH_TEST);glDisable(GL_LIGHTING);glDisable(GL_CULL_FACE);
     glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
     auto line=[](int y,const char* s,float* color){GfuiDrawString(s,color,GFUI_FONT_SMALL_C,21,y);};
+    if(!following)drawBeacons();
     if((preview || following) && clip.recorded)ghost();
     if(following){
         box(10,365,326,72,bg);
@@ -129,23 +162,28 @@ static void hud(){
         line(395,moving?"Drive inside the ghost.":"Move off to start the ghost.",white);
         line(375,"Pause   /   End ghost",white);
     }else if(localPhase>=0){
-        box(10,322,387,114,bg);box(10,432,387,4,colors[localPhase]);
+        box(10,286,387,150,bg);box(10,432,387,4,colors[localPhase]);
         line(410,names[localPhase],colors[localPhase]);
         for(int i=0;i<4;i++)line(388-18*i,hints[localPhase][i],white);
-    }else{
-        box(10,322,387,114,bg);box(10,432,387,4,gold);
+    }else if(nearby>=0){
+        box(10,286,387,150,bg);box(10,432,387,4,gold);
         line(410,sites[nearby].name,gold);
         std::string guide=sites[nearby].guide;
         auto split=guide.find(". ");
         line(388,guide.substr(0,split+1).c_str(),white);
         line(370,guide.substr(split+2).c_str(),white);
-        line(340,"Drive away to close",gold);
+        line(338,"Drive away to close",white);
     }
     // GFUI paints its software pointer before this HUD. Keep it visible
-    // across the opaque card as it moves to the native button below.
+    // over the in-card target. The native button handles mouse release.
     if(promptVisible){
         const auto* m=GfuiMouseInfo();
-        if(m && m->X>=10 && m->X<=397 && m->Y>=322 && m->Y<=436){
+        bool hover=m && m->X>=18 && m->X<=388 && m->Y>=294 && m->Y<=319;
+        float teal[]={.08f,.31f,.31f,1},hot[]={.10f,.43f,.41f,1};
+        box(18,293,370,29,hover?hot:teal);box(18,293,4,29,gold);
+        GfuiDrawString("Instructor",gold,GFUI_FONT_MEDIUM_C,30,298);
+        GfuiDrawString("D-pad Right  /  Enter",white,GFUI_FONT_SMALL_C,186,301);
+        if(m && m->X>=10 && m->X<=397 && m->Y>=286 && m->Y<=436){
             box(m->X-5,m->Y-1,11,3,bg);box(m->X-1,m->Y-5,3,11,bg);
             box(m->X-4,m->Y,9,1,white);box(m->X,m->Y-4,1,9,white);
         }

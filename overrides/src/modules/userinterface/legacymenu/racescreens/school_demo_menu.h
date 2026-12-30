@@ -6,7 +6,8 @@ static bool personal=false;
 static int title,guideText,helpText[4],phaseButton,modeLabel;
 static int focusPart=-1;
 static double fromTime,toTime;
-static Uint32 startTicks;
+static RideClock movie;
+static bool rideHeld[5];
 static void show(void*);
 static Navigation nav;
 static bool held[6]={};
@@ -74,8 +75,23 @@ static void follow(void*){
     pending=true;
     schoolRestartAtSavedPoint();
 }
-static void rideIdle(unsigned,void*){schoolMenuNavigate();GfuiApp().eventLoop().postRedisplay();}
-static void restartMovie(void*){startTicks=SDL_GetTicks();}
+static void restartMovie(void*){movie.restart(SDL_GetTicks());}
+static void pauseMovie(void*){movie.change(SDL_GetTicks(),0);}
+static void slower(void*){movie.change(SDL_GetTicks(),-1);}
+static void faster(void*){movie.change(SDL_GetTicks(),1);}
+static void rideIdle(unsigned,void*){
+    schoolPadsUpdate();SDL_JoystickUpdate();
+    const SDL_GameControllerButton buttons[]={SDL_CONTROLLER_BUTTON_DPAD_LEFT,
+        SDL_CONTROLLER_BUTTON_DPAD_RIGHT,SDL_CONTROLLER_BUTTON_X,
+        SDL_CONTROLLER_BUTTON_A,SDL_CONTROLLER_BUTTON_B};
+    const tfuiCallback actions[]={slower,faster,pauseMovie,restartMovie,returnToDemo};
+    for(int i=0;i<5;++i){
+        bool down=padDown(buttons[i]),edge=down&&!rideHeld[i];
+        rideHeld[i]=down;
+        if(edge){actions[i](nullptr);if(i==4)return;}
+    }
+    GfuiApp().eventLoop().postRedisplay();
+}
 // Race is stopped. Render a preview pose with the existing camera's selected
 // car identity, then restore all state before any simulation tick can occur.
 static void rideDraw(){
@@ -83,7 +99,8 @@ static void rideDraw(){
     if(!s || s->_ncars!=1 || !s->cars[0] || !LegacyMenu::self().graphicsEngine()){
         returnToDemo(nullptr);return;
     }
-    const double elapsed=(SDL_GetTicks()-startTicks)*.001;
+    movie.advance(SDL_GetTicks());
+    const double elapsed=std::min(movie.elapsed,toTime-fromTime);
     double t=fromTime+std::min(toTime-fromTime,elapsed);
     auto f=clip.at(t),next=clip.at(t+.04);
     auto& car=*s->cars[0];
@@ -103,7 +120,7 @@ static void rideDraw(){
         w.x=r.x;w.y=r.y;w.z=r.z;w.ax=r.camber;w.ay=r.rotation;w.az=r.angle;
         car._wheelSpinVel(i)=r.spin;car._wheelFz(i)=r.load;
     }
-    schoolRideSound::update(t<toTime?f.rpm:0,f.gas);
+    schoolRideSound::update(!movie.paused && t<toTime?f.rpm:0,f.gas);
     car.priv.schoolThrottleMapped=f.gas;car.priv.schoolBrakeInput=f.brake;
     car.priv.schoolClutchInput=f.clutch;car.priv.schoolSteerInput=f.steer;
     auto scene=*s;
@@ -125,7 +142,11 @@ static void rideDraw(){
     std::string sub=std::to_string(int(f.rpm))+" rpm   Gear "+std::to_string(int(f.gear))+
         "   Front "+std::to_string(int(std::round((f.wheel[0].angle+f.wheel[1].angle)*90/pi)))+
         " deg   "+(f.hand>.5?"Handbrake  ":"");
-    sub+="Enter to replay    Esc to return";
+    sub+=movie.level==0?"   25%":movie.level==1?"   50%":"   100%";
+    if(t>=toTime)sub+="   End";
+    else if(movie.paused)sub+="   Paused";
+    schoolStudent::box(10,368,620,26,ink);
+    GfuiDrawString("Left / Right  Speed     X / Space  Pause     A / Enter  Replay     B / Esc  Back",white,GFUI_FONT_SMALL_C,20,375);
     GfuiDrawString(sub.c_str(),white,GFUI_FONT_SMALL_C,20,408);
     schoolStudent::box(10,394,620*float((t-fromTime)/(toTime-fromTime)),3,gold);
     glPopMatrix();glPopAttrib();GfuiSwapBuffers();
@@ -137,10 +158,15 @@ static void ride(void* detail){
     if(detail && !clip.segment(focusPart,fromTime,toTime))return;
     if(!rideScreen){
         rideScreen=GfuiScreenCreate(black);
+        GfuiAddKey(rideScreen,' ',"Pause / resume",nullptr,pauseMovie,nullptr);
+        GfuiAddKey(rideScreen,SDLK_LEFT,"Slower",nullptr,slower,nullptr);
+        GfuiAddKey(rideScreen,SDLK_RIGHT,"Faster",nullptr,faster,nullptr);
         GfuiAddKey(rideScreen,GFUIK_ESCAPE,"Return",nullptr,returnToDemo,nullptr);
         GfuiAddKey(rideScreen,GFUIK_RETURN,"Replay",nullptr,restartMovie,nullptr);
     }
-    restartMovie(nullptr);schoolMenuNavigate(true);
+    movie.level=detail?1:2;
+    std::fill(rideHeld,rideHeld+5,true);
+    restartMovie(nullptr);
     GfuiScreenActivate(rideScreen);
     GfuiApp().eventLoop().setRecomputeCB(rideIdle,nullptr);
     GfuiApp().eventLoop().setRedisplayCB(rideDraw);

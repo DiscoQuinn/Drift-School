@@ -41,6 +41,9 @@ struct GhostMesh {
 };
 static GhostMesh mesh;
 static constexpr int rim=7801,segments=24;
+// Reserve ten points after the tire mesh for ground and top of each beacon.
+static constexpr int beacon=rim+4*segments*2;
+static_assert(beacon+2*Stations<=8192,"school projection capacity");
 static void projectGhost(const Frame& f){
     auto p=GfSchoolEyePoint();
     p[0].active=true;
@@ -75,17 +78,43 @@ static void ghost(){
     auto triangle=[&](int a,int b,int c){
         if(p[a].visible&&p[b].visible&&p[c].visible){vertex(a);vertex(b);vertex(c);}
     };
-    glLineWidth(2);glColor4f(1,.82f,.12f,.25f);
-    glBegin(GL_LINES);
-    for(int i=0;i<4;i++){
+    glBegin(GL_TRIANGLES);
+    // Continuous bands across the front tread remain readable at any RPM.
+    // Interpolate between projected shoulders without extra renderer slots.
+    for(int i=0;i<2;i++){
         int a=rim+i*segments*2;
-        for(int j:{0,8,16}){
-            int b=a+j;
-            if(p[b].visible&&p[b+segments].visible){vertex(b);vertex(b+segments);}
+        auto at=[&](int k,float u){
+            glVertex2f(float(640*(p[k].u*(1-u)+p[k+1].u*u)),
+                       float(480*(p[k].v*(1-u)+p[k+1].v*u)));
+        };
+        for(int j=0;j<segments;j++){
+            int b=a+j*2,c=a+((j+1)%segments)*2;
+            if(!p[b].visible||!p[b+1].visible||!p[c].visible||!p[c+1].visible)continue;
+            auto band=[&](float l,float h){
+                at(b,l);at(c,l);at(b,h);at(b,h);at(c,l);at(c,h);
+            };
+            glColor4f(1,.83f,.08f,.46f);band(.32f,.68f);
+            glColor4f(1,1,1,.36f);band(.03f,.10f);band(.90f,.97f);
         }
     }
-    glEnd();
-    glBegin(GL_TRIANGLES);
+    // Three spokes rotate with the recorded sidewall. Only draw the face
+    // with greater projected area, avoiding a second set through the tire.
+    glColor4f(1,.83f,.13f,.34f);
+    for(int i=0;i<4;i++){
+        int a=rim+i*segments*2;
+        auto area=[&](int k){
+            return std::abs((p[k+12].u-p[k].u)*(p[k+24].v-p[k].v)-
+                            (p[k+12].v-p[k].v)*(p[k+24].u-p[k].u));
+        };
+        if(area(a+1)>area(a))++a;
+        if(!p[a].visible||!p[a+segments].visible)continue;
+        for(int j=0;j<segments;j+=8){
+            int b=a+2*j,c=a+2*(j+1);
+            if(!p[b].visible||!p[c].visible)continue;
+            glVertex2f(float(320*(p[a].u+p[a+segments].u)),float(240*(p[a].v+p[a+segments].v)));
+            vertex(b);vertex(c);
+        }
+    }
     glColor4f(.1f,.16f,.21f,.25f);
     for(int i=0;i<4;i++){
         int a=rim+i*segments*2;

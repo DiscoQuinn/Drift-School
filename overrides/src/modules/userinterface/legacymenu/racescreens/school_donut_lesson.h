@@ -9,6 +9,7 @@
 #include "school_review.h"
 #include <school_feedback_cues.h>
 #include "school_station_coach.h"
+#include <school_demo.h>
 
 namespace schoolDonut {
 constexpr double pi = 3.141592653589793;
@@ -696,6 +697,7 @@ struct Lesson {
 #include "school_focus.h"
 namespace schoolDonut {
 #ifndef SCHOOL_STATION_TEST
+static schoolDemo::IntroPass introPass;
 static Lesson lesson;
 static schoolStation::Lesson station;
 static bool enabled = false, available = false;
@@ -723,6 +725,15 @@ static void toggle(void*)
             feedback=assess(lesson,station);
             focus(feedback,lesson,station,memory);
             if(session.failed) feedback.data[7]="Log save failed";
+        } else if(introPass.visited){
+            feedback=Debrief{};
+            feedback.name="Practice";feedback.score="Unscored - Four Parts";
+            feedback.setup=introPass.visited&1?"You came through Setup.":"Start on the blue approach.";
+            feedback.start=introPass.best>=.45?"You got the rear sliding.":"Try breaking traction on the cyan strip.";
+            feedback.balance=introPass.best>=.45?"You held a slide on the painted course.":"Look through the bend as you catch the rear.";
+            feedback.exit=introPass.visited&8?"You reached the yellow exit.":"Aim to unwind onto the yellow exit.";
+            feedback.question="Where did you feel the rear step out?";
+            feedback.next="Park on a colour to watch that part in slow motion.";
         } else {
             feedback=Debrief{};
             feedback.name="Practice";feedback.score="Unscored - no slide recorded";
@@ -743,6 +754,7 @@ static void toggle(void*)
         if(session.failed)feedback.data[7]="Log save failed";
         lesson.note="review";
     } else {
+        introPass=schoolDemo::IntroPass{};
         lesson = Lesson{};
         station = schoolStation::Lesson{};
         session.close();
@@ -755,6 +767,7 @@ static void sample(double time, const tCarElt& car)
 {
     if (enabled) {
         session.sample(time, car);
+        introPass.sample(time,car._pos_X,car._pos_Y,car._speed_x,car._speed_y);
         using Kind=schoolStation::Lesson::Kind;
         tCarElt view=car;
         auto place=[&](int area){

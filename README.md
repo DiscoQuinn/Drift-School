@@ -6,6 +6,8 @@ A free Windows companion to the real drift school. Take a ZEE onto the Skid Pad,
 
 **[Download V45 for Windows](https://github.com/DiscoQuinn/Drift-School/releases/download/windows-test-52616135103-1/Drift-School-V45-Windows.zip)** | [Release and checksum](https://github.com/DiscoQuinn/Drift-School/releases/tag/windows-test-52616135103-1) | [Exact build source](https://github.com/DiscoQuinn/Drift-School/tree/1cea4139afcde70195670c137bf3aa9f8a74aee2) | [V45 test guide](V45.md)
 
+[V46 test guide](V46.md)
+
 ## Your first drive
 
 1. Extract the entire ZIP into its own folder. Open **Drift-School.exe**. Use **Test and map controls** to check the steering direction, pedals and buttons. Choose **Continue** to save. Returning players can open **Options**.
@@ -17,7 +19,7 @@ New players get a chase camera and a maximized window with borders. Press V or R
 
 ## Watch your own run
 
-After clearing Coach, open **Pause → Instructor → Load my last run** in the same session. Ride along shows recorded inputs and engine response. Drift with ghost gives you a silent target. **Watch this part** needs footage that crosses the selected colour. V45 includes three instructor recordings. Open Instructor at Donuts, Figure 8 or Full Corner without recording first. See [Recording a run](V43.md).
+After clearing Coach, open **Pause → Instructor → Load my last run** in the same session. Ride along shows recorded inputs and engine response. Drift with ghost gives you a silent target. **Watch this part** needs footage that crosses the selected colour. V46 includes all five instructor recordings. Park at a station and open Instructor. Stop on a Four Parts colour for half-speed replay. See [Recording a run](V43.md).
 
 ## Developer handbook
 
@@ -34,4 +36,4 @@ After clearing Coach, open **Pause → Instructor → Load my last run** in the 
 | Check what is unfinished | [Known issues and validation](KNOWN_ISSUES.md) |
 | Find an earlier version | [Selected release history](CHANGELOG.md) · [Project state](PROJECT_STATE.json) |
 
-V45 is a playtest build. The automated checks cover software behaviour. Real handling and student learning still need independent review. The handbook and artwork are included with permission. Retain the original notices and review the terms for each component when redistributing.
+V46 is a playtest build. The automated checks cover software behaviour. Real handling and student learning still need independent review. The handbook and artwork are included with permission. Retain the original notices and review the terms for each component when redistributing.

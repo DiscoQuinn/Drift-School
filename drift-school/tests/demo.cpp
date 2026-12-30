@@ -5,6 +5,19 @@
 #include <cassert>
 using namespace schoolDemo;
 int main(){
+    RideClock ride;
+    ride.restart(100);
+    ride.change(1100,-1);ride.advance(2100);
+    assert(ride.elapsed==1.5);
+    ride.change(2100,0);ride.advance(5100);assert(ride.elapsed==1.5);
+    ride.change(5100,-1);ride.change(5100,0);ride.advance(6100);
+    assert(ride.elapsed==1.75);
+    ride.restart(6200);assert(!ride.paused && ride.rate()==.25 && ride.elapsed==0);
+    IntroPass intro;
+    for(int i=0;i<10;i++)intro.sample(.1*i,895,94,10,0);
+    assert(intro.visited==1 && intro.best==0);
+    for(int i=10;i<20;i++)intro.sample(.1*i,895,94,10,3);
+    assert(intro.best>.8);
     Navigation nav;
     for(int mask=0;mask<16;mask++){
         nav.begin(mask&1,(mask&3)==3,mask&4,mask&8);

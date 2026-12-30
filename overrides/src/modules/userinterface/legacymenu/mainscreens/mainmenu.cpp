@@ -382,7 +382,14 @@ int MainMenuRun() {
     if(firstMenu){
         firstMenu=false;
         const char* request=std::getenv("SCHOOL_DRIVE_INTRO");
-        if(request && request[0]=='1') drive(introStart);
+        if(request && request[0]=='1') {
+            // Enter through the running event loop like a menu selection.
+            // Let window creation and the menu activation finish first.
+            GfuiApp().eventLoop().setRecomputeCB([](unsigned,void*){
+                GfuiApp().eventLoop().setRecomputeCB(nullptr,nullptr);
+                if(GfuiScreenIsActive(MenuHandle))drive(introStart);
+            },nullptr);
+        }
     }
     return 0;
 }
