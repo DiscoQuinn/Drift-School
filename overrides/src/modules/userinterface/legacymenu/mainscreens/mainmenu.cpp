@@ -325,12 +325,9 @@ void* MainMenuInit(bool) {
     MenuHandle=GfuiScreenCreate(bg,nullptr,SchoolMainMenuNavigation);
     art(MenuHandle,"school-home.png");
     RmRaceSelectMenuHandle=MenuHandle;
-    label(MenuHandle,"LEARNING TO DRIFT",294,425,GFUI_FONT_LARGE_C);
-    label(MenuHandle,"Pick car",294,396,GFUI_FONT_SMALL_C);
-    int cars=GfuiComboboxCreate(MenuHandle,GFUI_FONT_MEDIUM_C,294,363,318,24,24,"",80,text,text,nullptr,nullptr,nullptr,nullptr,nullptr);
-    GfuiComboboxAddText(MenuHandle,cars,"ZEE - rear-wheel drive");
-    label(MenuHandle,"Pick course",294,338,GFUI_FONT_SMALL_C);
-    lessonCombo=GfuiComboboxCreate(MenuHandle,GFUI_FONT_MEDIUM_C,294,306,318,24,24,"",90,text,text,nullptr,nullptr,nullptr,nullptr,nullptr);
+    // The only available car is fixed by drive(). Show it as information.
+    label(MenuHandle,"Drift School",284,430,GFUI_FONT_BIG_C);
+    label(MenuHandle,"ZEE    /    Rear-wheel drive",285,406,GFUI_FONT_MEDIUM_C);
     // Only these two venues are available in this build, including with older profiles.
     for(const auto& venue : {SchoolLesson{"school-skidpad","Skid Pad","school-skidpad","","free-practice"},
                              SchoolLesson{"summer-olsen","Summer Olsen","summer-olsen-school","","free-practice"}}) {
@@ -339,23 +336,34 @@ void* MainMenuInit(bool) {
             lessons.back().category=track->getCategoryId();
         }
     }
-    for(const auto& l:lessons)GfuiComboboxAddText(MenuHandle,lessonCombo,l.title.c_str());
     if (GfTracks::self()->getTrack("school-skidpad")) {
-        static char donut[] = "donut", eight[] = "figure-eight", manji[] = "manji";
-        static char left[] = "corner-left", right[] = "corner-right";
-        button(MenuHandle,"00  Four parts",294,267,318,introStart,drive);
-        button(MenuHandle,"01  Donuts",294,224,151,donut,drive);
-        button(MenuHandle,"02  Figure 8s",454,224,157,eight,drive);
-        button(MenuHandle,"03  Corner L",294,176,151,left,drive);
-        button(MenuHandle,"R",453,176,60,right,drive);
-        button(MenuHandle,"04  Manji",294,132,219,manji,drive);
+        // Match the six chapter tabs in Art.Generate. Both corner directions
+        // teach the same skill and have the same-sized selection target.
+        static char donut[]="donut", eight[]="figure-eight", manji[]="manji";
+        static char left[]="corner-left", right[]="corner-right";
+        const struct {const char* title;char* start;} rows[]={
+            {"00    Four parts of a drift",introStart},
+            {"01    Donuts",donut},
+            {"02    Figure 8s",eight},
+            {"03    Full Corner left",left},
+            {"03    Full Corner right",right},
+            {"04    Manji",manji}
+        };
+        for(int i=0;i<6;i++)
+            GfuiButtonCreate(MenuHandle,rows[i].title,GFUI_FONT_LARGE_C,285,362-40*i,239,
+                GFUI_ALIGN_HL,GFUI_MOUSE_UP,rows[i].start,drive,nullptr,nullptr,nullptr);
     }
-    button(MenuHandle,"Free drive",294,85,152,nullptr,drive);
-    button(MenuHandle,"Skills Tree",454,85,157,nullptr,openSkills);
-    button(MenuHandle,"Settings",295,19,128,nullptr,settings);
-    button(MenuHandle,"Guide",432,19,95,nullptr,openWelcome);
-    button(MenuHandle,"Quit",535,19,77,nullptr,quit);
-    statusLabel=GfuiLabelCreate(MenuHandle,"Choose a skill or free drive.",GFUI_FONT_SMALL_C,294,58,335,GFUI_ALIGN_HL,160,text);
+
+    // Course selection applies only to free driving. Every lesson uses Skid Pad.
+    label(MenuHandle,"Free drive course",286,127,GFUI_FONT_SMALL_C);
+    lessonCombo=GfuiComboboxCreate(MenuHandle,GFUI_FONT_MEDIUM_C,285,94,194,24,24,"",90,text,text,nullptr,nullptr,nullptr,nullptr,nullptr);
+    for(const auto& l:lessons)GfuiComboboxAddText(MenuHandle,lessonCombo,l.title.c_str());
+    button(MenuHandle,"Free drive",495,94,123,nullptr,drive);
+    statusLabel=GfuiLabelCreate(MenuHandle,"",GFUI_FONT_SMALL_C,22,58,596,GFUI_ALIGN_HL,160,text);
+    button(MenuHandle,"Skills Tree",23,17,151,nullptr,openSkills);
+    button(MenuHandle,"Settings",285,17,113,nullptr,settings);
+    button(MenuHandle,"Guide",411,17,98,nullptr,openWelcome);
+    button(MenuHandle,"Quit",522,17,96,nullptr,quit);
     GfuiMenuDefaultKeysAdd(MenuHandle);
     GfuiAddKey(MenuHandle,GFUIK_ESCAPE,"Quit",nullptr,quit,nullptr);
     return MenuHandle;

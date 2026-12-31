@@ -4,6 +4,7 @@ New players can test controls, display and sound before saving. The game starts
 in a maximized window with borders and a fresh player starts in chase view.
 Existing settings are shared with earlier test versions. V or R3 resets the view.
 Set the input display size in Graphics > Input HUD. Check the first drive before opening any in-game menus.
+For the contents menu, clear Start at the four-part practice area and choose Start school.
 Choose Drive the intro to approach the Four Parts bay. Drive forward and park.
 Choose a lesson with D-pad then A, Tab then Enter or mouse. Drive away to close.
 Eye Lead Time is offered at Donuts and Figure 8. Pause still has Instructor.

@@ -59,3 +59,7 @@ Retain the two handbook-style home screens and existing course popup layout. Giv
 ## V49 parking and focus
 
 Keep parked learning choices on the live HUD. A deliberate navigation input distinguishes selection from applying the handbrake. Use one foreground handoff at launcher startup to avoid taking focus back repeatedly. [Test guide](V49.md)
+
+## V50 in-game contents
+
+Show the single ZEE as information and group course selection with Free drive. Numbered lesson rows use vivid handbook contents colours. Keep both corner directions equally visible. [Test guide](V50.md)

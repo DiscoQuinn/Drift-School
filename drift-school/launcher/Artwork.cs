@@ -276,12 +276,31 @@ static class Art {
             Grid(g);
             for(int j=0;j<4;j++)Stripe(g,775+j*104,23,132,17,coverStripes[j]);
             bmp.Save(Path.Combine(dest,"school-grid.png"),ImageFormat.Png);
-            var path=new GraphicsPath();path.AddPolygon(new[]{new Point(0,0),new Point(550,0),new Point(433,660),new Point(0,660)});
-            g.SetClip(path);g.DrawImage(cover,new Rectangle(-27,-33,935,725));g.ResetClip();path.Dispose();
-            Text(g,"SpeedHero",29,699,72,Color.White);
-            Text(g,"DRIFT SCHOOL    /    "+School.BuildVersion,38,793,29,Color.DeepSkyBlue,false);
-            for(int j=0;j<4;j++)Stripe(g,1010,379+84*j,264,31,colors[j]);
-            bmp.Save(Path.Combine(dest,"school-home.png"),ImageFormat.Png);
+            // In-game contents page. Use the same 640 x 480 coordinates as
+            // MainMenuInit. Keep the launcher artwork independent.
+            using(var home=new Bitmap(1280,960))
+            using(var canvas=Graphics.FromImage(home)){
+                canvas.ScaleTransform(2,2);
+                Grid(canvas);
+                var clip=canvas.Save();
+                canvas.SetClip(new Rectangle(0,0,262,397));
+                canvas.DrawImage(cover,new Rectangle(-15,0,513,397));
+                canvas.Restore(clip);
+                canvas.FillRectangle(Brushes.Black,0,397,640,83);
+                Text(canvas,"SpeedHero",14,405,25,Color.White);
+                Text(canvas,School.BuildVersion,192,415,12,Color.DeepSkyBlue,false);
+                using(var rule=new Pen(Color.FromArgb(62,69,76),1)){
+                    canvas.DrawLine(rule,262,0,262,397);
+                    canvas.DrawLine(rule,285,83,618,83);
+                    canvas.DrawLine(rule,285,332,618,332);
+                }
+                // Handbook contents stripes (book-02), independent of badge and phase colours.
+                Color cornerTab=Color.FromArgb(2,55,249);
+                Color[] tabs={Color.White,Color.FromArgb(210,0,255),Color.FromArgb(123,0,199),
+                              cornerTab,cornerTab,Color.FromArgb(255,98,1)};
+                for(int j=0;j<tabs.Length;j++)Stripe(canvas,535,103+40*j,125,14,tabs[j]);
+                home.Save(Path.Combine(dest,"school-home.png"),ImageFormat.Png);
+            }
             using(var tick=new Bitmap(100,100))
             using(var h=Graphics.FromImage(tick)){
                 h.SmoothingMode=SmoothingMode.AntiAlias;h.FillEllipse(Brushes.Black,1,1,98,98);

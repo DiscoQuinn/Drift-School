@@ -106,7 +106,7 @@ def generate(root):
     def sign(text, x, y):
         label(text, x, y)
         width = 9
-        signs.append((text.lower().replace(' ', '-'), x, y, width))
+        signs.append((text.lower().replace(' ', '-'), x, y, width, 1.15, 3))
         for px in (x+.25, x+width-.25):
             face([point(px-.14,y,0),point(px+.14,y,0),
                   point(px+.14,y,1.15),point(px-.14,y,1.15)], 14)
@@ -237,7 +237,6 @@ def generate(root):
     label('4 EXIT',716,255)
     move(start,707.5,269,ix,iy,-90)
     # Keep parking triggers in school_demo.h aligned with these rectangles.
-    sign('WELCOME',832,122)
     for name,x,y in [('4 PARTS',880.5,99.25),('DONUTS',814,133),('FIGURE 8',747,187),
                      ('MANJI 2ND',764,274),('FULL CORNER',801,200)]:
         # The intro bay sits alongside the Setup lettering. Keep the gap
@@ -245,6 +244,9 @@ def generate(root):
         intro = name == '4 PARTS'
         if intro:
             sign(name,876,88.5)
+            # A small two-sided header sits flush on the existing board.
+            # No extra posts, bay trigger or lettering in the driving area.
+            signs.append(('welcome', x-2.1, 88.5, 4.2, 3, 3.92))
         else:
             sign(name,x-4.5,y+7)
         w,h=(2.75,5) if intro else (2.5,4)
@@ -312,14 +314,14 @@ def generate(root):
             lines += [f'{mapped[coords[v]]} {vertices[v][0]/5:.6f} {-vertices[v][2]/5:.6f}'
                       for v in refs]
         lines += ['kids 0']
-    for key, x, y, width in signs:
+    for key, x, y, width, bottom, top in signs:
         # Separate single-sided faces with outward winding and readable UVs.
         # In the AC file +Z points toward the observer on the lower-Y side.
         lines += ['OBJECT poly', f'name "campus-{key}"', f'texture "campus-{key}.png"',
                   'numvert 8']
         for start, finish, z in ((x, x+width, -y+.04), (x+width, x, -y-.04)):
-            lines += [f'{start} 1.15 {z}', f'{finish} 1.15 {z}',
-                      f'{finish} 3 {z}', f'{start} 3 {z}']
+            lines += [f'{start} {bottom} {z}', f'{finish} {bottom} {z}',
+                      f'{finish} {top} {z}', f'{start} {top} {z}']
         lines += ['numsurf 2']
         for i in (0, 4):
             lines += ['SURF 0x00', 'mat 16', 'refs 4', f'{i} 0 0', f'{i+1} 1 0',

@@ -23,7 +23,7 @@ struct Parking {
     int count() const {return site<0?0:site==Donut||site==Eight?6:5;}
     int rowCount() const {return (count()+1)/2;}
     static int left(int n){return 18+187*(n%2);}
-    static int bottom(int n){return 312-31*(n/2);}
+    static int bottom(int n){return 288-31*(n/2);}
     int hit(int x,int y) const {
         for(int n=0;n<count();++n)
             if(x>=left(n)&&x<left(n)+181&&y>=bottom(n)&&y<bottom(n)+27)return n;

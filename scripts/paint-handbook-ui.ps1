@@ -62,6 +62,15 @@ foreach ($key in $signs.Keys) {
     $title = [Drawing.Font]::new('Arial',$(if ($key -eq '4-parts') {31} else {37}),[Drawing.FontStyle]::Bold)
     $subtitle = [Drawing.Font]::new('Arial',14,[Drawing.FontStyle]::Bold)
     try {
+        if ($key -eq 'welcome') {
+            $graphics.Clear([Drawing.Color]::Gold)
+            $format = [Drawing.StringFormat]::new()
+            $format.Alignment = $format.LineAlignment = [Drawing.StringAlignment]::Center
+            $graphics.DrawString('WELCOME',$title,[Drawing.Brushes]::Black,[Drawing.RectangleF]::new(0,0,512,128),$format)
+            $format.Dispose()
+            $canvas.Save((Join-Path $trackDirectory "campus-$key.png"),[Drawing.Imaging.ImageFormat]::Png)
+            continue
+        }
         $graphics.Clear([Drawing.Color]::FromArgb(21,25,25))
         $graphics.FillRectangle([Drawing.Brushes]::Gold,0,0,512,9)
         $graphics.DrawString($signs[$key][0],$title,[Drawing.Brushes]::White,18,19)

@@ -1,7 +1,7 @@
 name: Windows build
 on:
   push:
-    branches: [main, test/v49-school]
+    branches: [main, test/v50-school]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -21,7 +21,7 @@ jobs:
         shell: pwsh
     steps:
       - name: Link Drift School commit to this Windows run
-        if: github.ref_name == 'test/v49-school'
+        if: github.ref_name == 'test/v50-school'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
@@ -142,6 +142,9 @@ jobs:
           if ($LASTEXITCODE) { throw 'Instructor packaging failed' }
           $pad = Join-Path $data 'tracks/circuit/school-skidpad'
           $mesh = Get-Content -Raw "$pad/school-skidpad.ac"
+          foreach ($board in 'welcome','4-parts','donuts','figure-8','manji-2nd','full-corner') {
+            if (!(Test-Path "$pad/campus-$board.png") -or !$mesh.Contains("campus-$board.png")) { throw "Missing station artwork $board" }
+          }
           if (!(Test-Path "$pad/road-asphalt.png") -or $mesh -notmatch 'name "campus-pavement-1"\s+texture "road-asphalt.png"' -or $mesh -notmatch 'name "corner-control-1"\s+texture "road-asphalt.png"') { throw "Missing skid pad texture assignment" }
           if ([regex]::Matches($mesh, 'numvert 8\s+(?:[^\r\n]+\r?\n){8}numsurf 2\s+SURF 0x00').Count -lt 6) { throw "Two-sided sign geometry missing" }
           Write-Host 'Verified textured campus, separate sign faces and painted corner meshes'
@@ -252,7 +255,7 @@ jobs:
             "Windows test package from source commit $env:GITHUB_SHA.",
             "",
             "Extract to a separate folder and launch Drift-School.exe or use bin/speed-dreams-2.exe directly.",
-            "Check launch focus before clicking. Park for lessons, demo, ghost, handbook and coaching help. Try Eye Lead Time at Donuts or Figure 8.",
+            "Clear Start at the four-part practice area in the launcher and choose Start school to see the in-game contents page. Try both corner directions, the welcome header and parked instructions.",
             "See BUILD_STATUS.txt and the repository README for version and test instructions.",
             "Compilation and executable self-tests do not establish driving feel or teaching suitability.",
             "",
@@ -268,7 +271,7 @@ jobs:
           "Source: $env:GITHUB_SHA" | Add-Content $env:GITHUB_STEP_SUMMARY
           "SHA256: $hash" | Add-Content $env:GITHUB_STEP_SUMMARY
       - name: Report Drift School Windows build result
-        if: always() && github.ref_name == 'test/v49-school'
+        if: always() && github.ref_name == 'test/v50-school'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}

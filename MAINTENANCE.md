@@ -77,3 +77,7 @@ Keep the launcher home, game home, driving HUD and on-course dialogs independent
 ## V49 parking and focus
 
 Run the demo navigation test for five bays. Check cold launches, intentional Alt-Tab, releasing held controls, 4:3 and widescreen displays, help toggling, replay, handbook, Eye Lead eligibility and drive-away dismissal. Check the four separate phase hints too. [Test guide](V49.md)
+
+## V50 in-game contents
+
+Keep the six native chapter rows aligned with the generated home stripes. Check header placement, two-sided faces, parked hit regions, and remaining screen space across aspect ratios. [Test guide](V50.md)

@@ -31,7 +31,7 @@ static int choice=-1;
 static int promptButton=-1;
 static const char* const tips[Stations][4]={
     {"Choose your approach on blue. Break rear grip","on cyan and catch the slide. Balance through","green. Unwind on yellow. Stop on any colour","to watch that part of the drift."},
-    {"Start on the inner white ring in first gear.","Look further ahead along the ring. Ease off","the power after the catch and use gentle","steering to keep the cone the same distance away."},
+    {"Start on the inner white ring in first gear.","Look further ahead along the ring. Ease off","the power after the catch and use gentle","steering to hold the same radius."},
     {"Use the two inner rings. Look into the next","circle before reaching the middle. Let the","car change sides, catch the new slide and","feed the power back in as it settles."},
     {"Follow the wave in second. Leave the blue","cones clear. Look beyond the next switch.","Time the throttle to carry momentum across,","catch quickly, then soften your hands."},
     {"Choose a U and approach along its straight.","Set your speed before you turn in. Catch the","slide and follow the yellow line. Look down","the exit and unwind as grip returns."}
@@ -204,20 +204,23 @@ static void hud(){
         int base=Parking::bottom(grid.count()-1)-47;
         float teal[]={.06f,.27f,.28f,1},hot[]={.07f,.42f,.4f,1},off[]={.13f,.17f,.22f,1};
         box(10,base,387,436-base,bg);box(10,432,387,4,gold);
-        line(411,sites[nearby].name,gold);
+        GfuiDrawString(sites[nearby].name,gold,GFUI_FONT_BIG_C,20,400);
+        auto description=[&](int row,const char* s){
+            GfuiDrawString(s,white,GFUI_FONT_MEDIUM_C,21,379-19*row);
+        };
         if(grid.detail==Parking::Guide){
-            for(int n=0;n<4;n++)line(393-16*n,tips[nearby][n],white);
+            for(int n=0;n<4;n++)description(n,tips[nearby][n]);
         }else if(grid.detail==Parking::CoachHelp){
             std::string key="Coach   /   "+schoolEye::binding();
-            line(393,key.c_str(),gold);
-            line(377,"Tap to record. Drive the exercise, then tap",white);
-            line(361,"again to review. Try one change from the",white);
-            line(345,"highlighted part. Tap a third time to clear.",white);
+            GfuiDrawString(key.c_str(),gold,GFUI_FONT_MEDIUM_C,21,379);
+            description(1,"Tap to record. Drive the exercise, then tap");
+            description(2,"again to review. Try one change from the");
+            description(3,"highlighted part. Tap a third time to clear.");
         }else{
             std::string guide=sites[nearby].guide;
             auto split=guide.find(". ");
-            line(386,guide.substr(0,split+1).c_str(),white);
-            line(365,guide.substr(split+2).c_str(),white);
+            description(0,guide.substr(0,split+1).c_str());
+            description(1,guide.substr(split+2).c_str());
         }
         const char* labels[]={"Instructor demo","Drift with a ghost","How to do this skill","Coaching tutorial","Open handbook","Eye Lead Time"};
         for(int n=0;n<grid.count();++n){
