@@ -3,8 +3,8 @@
   "goal": "Free downloadable companion to Quinn's real-life drift courses",
   "current_step": {
     "title": "V50 in-game contents and station readability",
-    "status": "source_snapshot",
-    "last_result": "V49 parking access improved. Driver requested clearer menus, signs and parked text.",
+    "status": "playtest_pending",
+    "last_result": "Verified the downloaded V50 package, native menu labels, six stripe colours, sign layout, recordings and both Latest pointers. Player review pending.",
     "next_action": "Check all six starts, both free drive courses, the welcome header and parking hierarchy at multiple screen sizes."
   },
   "baseline": {
@@ -37,5 +37,13 @@
     "url": "https://github.com/DiscoQuinn/Drift-School/releases/tag/windows-test-53047297002-1",
     "filename": "Drift-School-V49-Windows.zip",
     "sha256": "1da791fcb7659c00e7f3c43ba3c315ae36d738b7382ff5e731dc724bd6800651"
+  },
+  "release": {
+    "version": "V50",
+    "tag": "windows-test-53052176980-1",
+    "source_sha": "e644971aff3eb097a0b1e453ffe40dff6eee08d0",
+    "url": "https://github.com/DiscoQuinn/Drift-School/releases/tag/windows-test-53052176980-1",
+    "filename": "Drift-School-V50-Windows.zip",
+    "sha256": "fa906366305254f198aec2b906a48c86d0b49f014c5f72680b4bcc504633372d"
   }
 }
