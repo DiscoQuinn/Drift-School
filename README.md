@@ -6,11 +6,11 @@ A free Windows companion to the real drift school. Take a ZEE onto the Skid Pad,
 
 **[Download V48 for Windows](https://github.com/DiscoQuinn/Drift-School/releases/download/windows-test-52879874489-1/Drift-School-V48-Windows.zip)** | [Release and checksum](https://github.com/DiscoQuinn/Drift-School/releases/tag/windows-test-52879874489-1) | [Build snapshot](https://github.com/DiscoQuinn/Drift-School/tree/6938ad58b39d76646c85631f7e74e1119c2a5340)
 
-## V48 Windows test
+## V49 Windows test
 
-[First drive and test guide](V48.md) | [Menu checks](MAINTENANCE.md#submenu-design-and-regression-checks)
+[First drive and test guide](V49.md) | [Menu checks](MAINTENANCE.md#submenu-design-and-regression-checks)
 
-Drive into the Four Parts parking box. Test your controls before opening a menu. The wheel follows the front tires and the cyan marker shows your steering input. Pause groups practice stations separately from driving actions. Eye Lead gives you time to pass the gold final letter before asking for the word.
+Park to see the lessons. Use the D-pad then A, Tab then Enter, or click. Drive away to close. Try the Four Parts parking box first. Test your controls before opening a menu. The wheel follows the front tires and the cyan marker shows your steering input. Pause groups practice stations separately from driving actions. Eye Lead gives you time to pass the gold final letter before asking for the word.
 
 ## Your first drive
 
@@ -23,7 +23,7 @@ New players get a chase camera and a maximized window with borders. Press V or R
 
 ## Watch your own run
 
-After clearing Coach, open **Pause → Instructor → Load my last run** in the same session. Ride along shows recorded inputs and engine response. Drift with ghost gives you a silent target. **Watch this part** needs footage that crosses the selected colour. V48 includes all five instructor recordings. Park at a station and open Instructor. Stop on a Four Parts colour for half-speed replay. See [Recording a run](V43.md).
+After clearing Coach, open **Pause → Instructor → Load my last run** in the same session. Ride along shows recorded inputs and engine response. Drift with ghost gives you a silent target. **Watch this part** needs footage that crosses the selected colour. V49 includes all five instructor recordings. Park and choose Instructor demo or Drift with a ghost. Stop on a Four Parts colour for half-speed replay. See [Recording a run](V43.md).
 
 ## Developer handbook
 
@@ -40,4 +40,4 @@ After clearing Coach, open **Pause → Instructor → Load my last run** in the 
 | Check what is unfinished | [Known issues and validation](KNOWN_ISSUES.md) |
 | Find an earlier version | [Selected release history](CHANGELOG.md) · [Project state](PROJECT_STATE.json) |
 
-V48 is a playtest build. The automated checks cover software behaviour. Real handling and student learning still need independent review. The handbook and artwork are included with permission. Retain the original notices and review the terms for each component when redistributing.
+V49 is a playtest build. The automated checks cover software behaviour. Real handling and student learning still need independent review. The handbook and artwork are included with permission. Retain the original notices and review the terms for each component when redistributing.

@@ -182,8 +182,30 @@ partial class School:Form {
         if(!File.Exists(path))throw new IOException("Extract the complete ZIP before launching.");
         var start=new ProcessStartInfo(path){WorkingDirectory=bin,UseShellExecute=false};
         start.EnvironmentVariables["SCHOOL_DRIVE_INTRO"]=driveIntro?"1":"0";
-        StopDevices();Process.Start(start);Close();
+        StopDevices();
+        Process child=Process.Start(start);
+        if(name!="speed-dreams-2.exe" || child==null){Close();return;}
+        // Keep the initiating window alive until Windows has a visible target.
+        // Never reclaim focus from a different app the player switched to.
+        area.Enabled=false;
+        pulse.Stop();
+        var elapsed=Stopwatch.StartNew();
+        var launchTimer=new Timer{Interval=50};
+        FormClosed+=(s,e)=>{launchTimer.Dispose();child.Dispose();};
+        launchTimer.Tick+=(s,e)=>{
+            child.Refresh();
+            if(child.HasExited || elapsed.ElapsedMilliseconds>30000){Close();return;}
+            IntPtr game=child.MainWindowHandle;
+            IntPtr active=GetForegroundWindow();
+            if(active!=IntPtr.Zero && active!=Handle && active!=game){Close();return;}
+            if(game==IntPtr.Zero || active==IntPtr.Zero)return;
+            if(active==Handle)SetForegroundWindow(game);
+            Close();
+        };
+        launchTimer.Start();
     }
+    [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr window);
     void Play(){Launch("speed-dreams-2.exe");}
     School(){
         AutoScaleMode=AutoScaleMode.None;

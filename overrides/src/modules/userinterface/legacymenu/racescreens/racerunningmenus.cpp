@@ -418,6 +418,9 @@ rmRedisplay()
         const bool slow=player && SchoolHelpVisible(player->_speed_x,player->_speed_y,player->_speed_z);
         GfuiVisibilitySet(rmScreenHandle, schoolHelpId, slow ? GFUI_VISIBLE : GFUI_INVISIBLE);
     }
+    bayNavigation=!schoolPanelOpen && schoolDemo::nearby>=0 &&
+        schoolDemo::localPhase<0 && schoolDemo::canOpen();
+    baySelect=bayNavigation && schoolDemo::grid.selected>=0;
     if(!schoolPanelOpen)schoolActionsTick();
     if(!schoolPanelOpen && schoolDemo::refreshPrompt(rmScreenHandle)){
         schoolDemo::park(nullptr);return;

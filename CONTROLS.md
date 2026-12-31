@@ -68,3 +68,7 @@ All paths below are relative to `Documents/speed-dreams-2.settings/`. Close the 
 Launcher Graphics > Input HUD stores 80, 100 or 120 in config/input-hud-scale.txt. Missing or invalid settings default to Medium. See [V47](V47.md).
 
 [V48](V48.md) shows assisted front wheel heading on the wheel and steering intent with the cyan marker. Start by driving forward into the bay. After an Eye Lead answer, use A or Enter to continue and B or Escape for Pause.
+
+## V49 parking and focus
+
+While parked, navigate with the D-pad then A, Tab then Enter or click. Drive away to dismiss the card. D-pad reset and marker actions yield to navigation inside the parked card. [Test guide](V49.md)

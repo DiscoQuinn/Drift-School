@@ -73,3 +73,7 @@ Keep the launcher home, game home, driving HUD and on-course dialogs independent
 - Pause on the school pad. Visit each of six destinations, check left and right against the driver's direction, resume, and check the Eye Lead and Instructor toggles. Confirm station art and actions disappear outside the pad.
 - Test the stationary pressure controls and moving lock. Compare cold pressures before and after, then check every settings tab including advanced pages.
 - Compare restored and maximized windows at 4:3, 16:10, 16:9 and ultrawide. Confirm readable focus, unobstructed help, and no clipping on long device names.
+
+## V49 parking and focus
+
+Run the demo navigation test for five bays. Check cold launches, intentional Alt-Tab, releasing held controls, 4:3 and widescreen displays, help toggling, replay, handbook, Eye Lead eligibility and drive-away dismissal. Check the four separate phase hints too. [Test guide](V49.md)

@@ -179,10 +179,24 @@ static void schoolPadsUpdate(){
     for(int i=0;i<SDL_NumJoysticks();++i){SDL_GameController* c=SDL_IsGameController(i)?SDL_GameControllerOpen(i):nullptr;SDL_Joystick* j=c?SDL_GameControllerGetJoystick(c):SDL_JoystickOpen(i);if(j)schoolPads.push_back({c,j,i});}
     schoolReserveActions();
 }
+// During a parked choice, reserve only the pad controls used to navigate.
+// Leave keyboard driving, analog inputs and non-controller wheel buttons live.
+static bool bayNavigation=false,baySelect=false;
 static bool schoolActionDown(int a){
     const auto& b=schoolActions[a];int count=0;const Uint8* keys=SDL_GetKeyboardState(&count);
     bool down=b.key>0&&b.key<count&&keys[b.key];
     for (const auto& p : schoolPads) {
+        if(bayNavigation && p.controller){
+            int button=b.button;
+            if(b.raw){
+                for(int key=0;key<SDL_CONTROLLER_BUTTON_MAX;key++){
+                    auto bind=SDL_GameControllerGetBindForButton(p.controller,static_cast<SDL_GameControllerButton>(key));
+                    if(bind.bindType==SDL_CONTROLLER_BINDTYPE_BUTTON && bind.value.button==b.button){button=key;break;}
+                }
+            }
+            if((button>=SDL_CONTROLLER_BUTTON_DPAD_UP && button<=SDL_CONTROLLER_BUTTON_DPAD_RIGHT) ||
+               (baySelect && button==SDL_CONTROLLER_BUTTON_A))continue;
+        }
         if (!b.raw && p.controller) {
             down = down || SDL_GameControllerGetButton(p.controller,
                 static_cast<SDL_GameControllerButton>(b.button));

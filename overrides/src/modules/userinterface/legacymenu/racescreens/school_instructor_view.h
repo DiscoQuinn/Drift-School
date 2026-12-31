@@ -26,7 +26,16 @@ static const char* hints[][4]={
     {"Where do you want the car to go next?",
      "Ease out of the throttle and unwind as grip returns.","",""}
 };
+static Parking grid;
+static int choice=-1;
 static int promptButton=-1;
+static const char* const tips[Stations][4]={
+    {"Choose your approach on blue. Break rear grip","on cyan and catch the slide. Balance through","green. Unwind on yellow. Stop on any colour","to watch that part of the drift."},
+    {"Start on the inner white ring in first gear.","Look further ahead along the ring. Ease off","the power after the catch and use gentle","steering to keep the cone the same distance away."},
+    {"Use the two inner rings. Look into the next","circle before reaching the middle. Let the","car change sides, catch the new slide and","feed the power back in as it settles."},
+    {"Follow the wave in second. Leave the blue","cones clear. Look beyond the next switch.","Time the throttle to carry momentum across,","catch quickly, then soften your hands."},
+    {"Choose a U and approach along its straight.","Set your speed before you turn in. Catch the","slide and follow the yellow line. Look down","the exit and unwind as grip returns."}
+};
 static bool promptVisible=false,rightHeld=false,manualCursor=false;
 static void park(void*);
 static bool padDown(SDL_GameControllerButton key){
@@ -45,12 +54,27 @@ static bool refreshPrompt(void* screen){
     bool pressed=down && !rightHeld && promptVisible;
     rightHeld=down;
     bool visible=canOpen();
+    int id=visible && localPhase<0?nearby:-1;
+    bool focused=SDL_GetKeyboardFocus()!=nullptr;
+    const auto* mouse=GfuiMouseInfo();
+    int hover=mouse?grid.hit(mouse->X,mouse->Y):-1;
+    unsigned keys=0;
+    if(id>=0 && focused){
+        const SDL_GameControllerButton buttons[]={SDL_CONTROLLER_BUTTON_DPAD_UP,
+            SDL_CONTROLLER_BUTTON_DPAD_DOWN,SDL_CONTROLLER_BUTTON_DPAD_LEFT,
+            SDL_CONTROLLER_BUTTON_DPAD_RIGHT,SDL_CONTROLLER_BUTTON_A};
+        for(int i=0;i<5;i++)if(padDown(buttons[i]))keys|=1u<<i;
+        if(SDL_GetKeyboardState(nullptr)[SDL_SCANCODE_TAB])keys|=32;
+        if(SDL_GetMouseState(nullptr,nullptr)&SDL_BUTTON_LMASK)keys|=64;
+    }
+    choice=grid.poll(focused?id:-1,keys,hover);
     if(visible!=promptVisible){
         promptVisible=visible;
-        GfuiVisibilitySet(screen,promptButton,visible?GFUI_VISIBLE:GFUI_INVISIBLE);
+
         if(visible || manualCursor)GfuiMouseShow();else GfuiMouseHide();
     }
-    return visible && pressed;
+    GfuiVisibilitySet(screen,promptButton,visible && localPhase>=0?GFUI_VISIBLE:GFUI_INVISIBLE);
+    return visible && (localPhase>=0?pressed:choice>=0);
 }
 static void loadClip(int id){
     station=id;
@@ -71,6 +95,7 @@ static void endGhost(){
 }
 static void reset(){
     promptVisible=false;rightHeld=true;manualCursor=false;
+    grid=Parking{};choice=-1;bayNavigation=baySelect=false;
     preview=approachingIntro=false;
     nearby=localPhase=-1;lastSpot=-2;stillSince=-1;
     clearPoints();
@@ -173,18 +198,45 @@ static void hud(){
         box(10,286,387,150,bg);box(10,432,387,4,colors[localPhase]);
         line(410,names[localPhase],colors[localPhase]);
         for(int i=0;i<4;i++)line(388-18*i,hints[localPhase][i],white);
-    }else if(nearby>=0){
-        box(10,286,387,150,bg);box(10,432,387,4,gold);
-        line(410,sites[nearby].name,gold);
-        std::string guide=sites[nearby].guide;
-        auto split=guide.find(". ");
-        line(388,guide.substr(0,split+1).c_str(),white);
-        line(370,guide.substr(split+2).c_str(),white);
-        line(338,"Drive away to close",white);
+    }else if(nearby>=0 && promptVisible && grid.site==nearby){
+        const auto* mouse=GfuiMouseInfo();
+        int hover=mouse?grid.hit(mouse->X,mouse->Y):-1;
+        int base=Parking::bottom(grid.count()-1)-47;
+        float teal[]={.06f,.27f,.28f,1},hot[]={.07f,.42f,.4f,1},off[]={.13f,.17f,.22f,1};
+        box(10,base,387,436-base,bg);box(10,432,387,4,gold);
+        line(411,sites[nearby].name,gold);
+        if(grid.detail==Parking::Guide){
+            for(int n=0;n<4;n++)line(393-16*n,tips[nearby][n],white);
+        }else if(grid.detail==Parking::CoachHelp){
+            std::string key="Coach   /   "+schoolEye::binding();
+            line(393,key.c_str(),gold);
+            line(377,"Tap to record. Drive the exercise, then tap",white);
+            line(361,"again to review. Try one change from the",white);
+            line(345,"highlighted part. Tap a third time to clear.",white);
+        }else{
+            std::string guide=sites[nearby].guide;
+            auto split=guide.find(". ");
+            line(386,guide.substr(0,split+1).c_str(),white);
+            line(365,guide.substr(split+2).c_str(),white);
+        }
+        const char* labels[]={"Instructor demo","Drift with a ghost","How to do this skill","Coaching tutorial","Open handbook","Eye Lead Time"};
+        for(int n=0;n<grid.count();++n){
+            int x=Parking::left(n),y=Parking::bottom(n);
+            bool selected=n==grid.selected;
+            box(x,y,181,27,hover==n||selected?hot:n<2?teal:off);
+            if(selected||grid.detail==n)box(x,y,4,27,gold);
+            GfuiDrawString(labels[n],n<2||selected?gold:white,GFUI_FONT_SMALL_C,x+10,y+7);
+        }
+        line(base+26,"D-pad then A   /   Tab then Enter   /   Click",white);
+        line(base+7,"Drive away to close",gold);
+        if(mouse && hover>=0){
+            box(mouse->X-5,mouse->Y-1,11,3,bg);box(mouse->X-1,mouse->Y-5,3,11,bg);
+            box(mouse->X-4,mouse->Y,9,1,white);box(mouse->X,mouse->Y-4,1,9,white);
+        }
     }
     // GFUI paints its software pointer before this HUD. Keep it visible
     // over the in-card target. The native button handles mouse release.
-    if(promptVisible){
+    if(promptVisible && localPhase>=0){
         const auto* m=GfuiMouseInfo();
         bool hover=m && m->X>=18 && m->X<=388 && m->Y>=294 && m->Y<=319;
         float teal[]={.08f,.31f,.31f,1},hot[]={.10f,.43f,.41f,1};

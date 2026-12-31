@@ -14,6 +14,46 @@ namespace schoolDemo {
 static double distance2D(double x,double y){return std::sqrt(x*x+y*y);}
 static const double pi=3.141592653589793;
 enum Station { Intro, Donut, Eight, Manji, Corner, Stations };
+// Parking is a live HUD. Only arm the shared handbrake/select button
+// after navigation. Tab visits every action, including an odd final row.
+struct Parking {
+    enum Action { Demo, Ghost, Guide, CoachHelp, Book, Eye, Count };
+    int site=-1, selected=-1, detail=-1, mouseDown=-1;
+    unsigned held=~0u;
+    int count() const {return site<0?0:site==Donut||site==Eight?6:5;}
+    int rowCount() const {return (count()+1)/2;}
+    static int left(int n){return 18+187*(n%2);}
+    static int bottom(int n){return 312-31*(n/2);}
+    int hit(int x,int y) const {
+        for(int n=0;n<count();++n)
+            if(x>=left(n)&&x<left(n)+181&&y>=bottom(n)&&y<bottom(n)+27)return n;
+        return -1;
+    }
+    // Bit order is up, down, left, right, A, Tab and primary click.
+    int poll(int bayId,unsigned keys,int hover){
+        if(site!=bayId){*this=Parking{};site=bayId;}
+        unsigned press=keys&~held, release=held&~keys;
+        held=keys;
+        if(site<0)return -1;
+        if(press&64)mouseDown=hover;
+        if(release&64){
+            int start=mouseDown;mouseDown=-1;
+            if(start>=0 && start==hover && start<count())return start;
+        }
+        if(press&32)selected=(selected+1)%count();
+        else if(press&15){
+            if(selected<0)selected=(press&8)?1:0;
+            else if(press&12){
+                if((selected^1)<count())selected^=1;
+            }else{
+                int row=(selected/2+rowCount()+((press&1)?-1:1))%rowCount();
+                selected=row*2+(selected%2);
+                if(selected>=count())--selected;
+            }
+        }else if(press&16)return selected;
+        return -1;
+    }
+};
 // Instructor menu is a two-column grid. Hidden buttons never accept A.
 struct Navigation {
     bool shown[8]={};

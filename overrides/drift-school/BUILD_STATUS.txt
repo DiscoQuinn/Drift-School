@@ -4,7 +4,10 @@ New players can test controls, display and sound before saving. The game starts
 in a maximized window with borders and a fresh player starts in chase view.
 Existing settings are shared with earlier test versions. V or R3 resets the view.
 Set the input display size in Graphics > Input HUD. Check the first drive before opening any in-game menus.
-Choose Drive the intro to approach the Four Parts bay. Drive forward and park. Let the car stop
+Choose Drive the intro to approach the Four Parts bay. Drive forward and park.
+Choose a lesson with D-pad then A, Tab then Enter or mouse. Drive away to close.
+Eye Lead Time is offered at Donuts and Figure 8. Pause still has Instructor.
+Let the car stop
 on a colour for a hint. Press D-pad Right or Enter, or click Instructor.
 Use the D-pad to move, A to select and B to return. Watch this part
 needs a recording of that section. Otherwise try Open handbook. Choose

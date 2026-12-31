@@ -5,6 +5,29 @@
 #include <cassert>
 using namespace schoolDemo;
 int main(){
+    for(int id=Intro;id<Stations;++id){
+        Parking grid;
+        assert(grid.poll(id,24,-1)==-1 && grid.selected==-1);
+        assert(grid.count()==((id==Donut||id==Eight)?6:5));
+        grid.poll(id,0,-1);
+        assert(grid.poll(id,16,-1)==-1);
+        for(int i=0;i<grid.count();++i){
+            grid.poll(id,32,-1);
+            assert(grid.selected==i);
+            assert(grid.poll(id,16,-1)==i);
+            assert(grid.poll(id,16,-1)==-1);
+            int hover=grid.hit(Parking::left(i)+10,Parking::bottom(i)+10);
+            grid.poll(id,64,hover);
+            assert(grid.poll(id,0,hover)==i);
+        }
+        grid.poll(id,64,0);
+        assert(grid.poll(-1,0,0)==-1 && grid.selected==-1);
+        grid.poll(id,0,-1);grid.poll(id,8,-1);
+        assert(grid.selected==1);
+        grid.poll(id,2,-1);assert(grid.selected==3);
+        grid.poll(id,0,-1);grid.poll(id,2,-1);
+        assert(grid.selected==grid.count()-1);
+    }
     for(int preset=0;preset<3;++preset){
         double full=school::zeeLock(preset),other=full-school::zeeGap(preset);
         double limit=schoolHud::liveLock(full);

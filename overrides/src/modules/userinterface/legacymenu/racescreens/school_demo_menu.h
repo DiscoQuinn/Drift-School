@@ -291,6 +291,22 @@ static void open(void*){
 }
 static void park(void*){
     if(!schoolOnPad() || !canOpen())return;
-    schoolPauseOpen(nullptr);open(nullptr);
+    if(localPhase>=0){schoolPauseOpen(nullptr);open(nullptr);return;}
+    if(grid.site!=nearby || nearby<0)return;
+    int action=choice>=0?choice:grid.selected;
+    choice=-1;
+    if(action<0 || action>=grid.count())return;
+    if(action==Parking::Guide || action==Parking::CoachHelp){
+        grid.detail=grid.detail==action?-1:action;
+        return;
+    }
+    schoolPauseOpen(nullptr);
+    if(action==Parking::Eye){schoolEye::toggle(nullptr);return;}
+    if(preview){clearPoints();preview=false;}
+    personal=false;focusPart=-1;loadClip(nearby);
+    if(action==Parking::Book){handbook(nullptr);return;}
+    if(!clip.recorded){show(nullptr);return;}
+    if(action==Parking::Ghost)follow(nullptr);
+    else ride(nullptr);
 }
 }
