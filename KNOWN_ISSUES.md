@@ -1,12 +1,12 @@
 # Known limitations and checks still owed
 
-[Handbook](README.md) · [Build evidence](https://github.com/DiscoQuinn/Drift-School/actions/runs/51492577138)
+[Handbook](README.md) · [Build evidence](https://github.com/DiscoQuinn/Drift-School/actions/runs/52879874489)
 
 ## Current limitations and reported issues
 
 | Area | What to expect | Practical response |
 |---|---|---|
-| First drive | V45 could leave the car and pointer unresponsive on first load. V46 changes how the launcher enters the school and gives Instructor priority on the skid pad. | Test a cold launch, mouse clicks and drive-away before using Escape. Report whether the pedal bars move and whether the gear indicator changes. |
+| First drive | V47 still withheld input at the bay on one PC. V48 starts outside the bay. | Test immediately before opening a menu. Check steering, pedal response, RPM, gear and movement. |
 | Controller at startup | One report of a controller starting to work after opening in-game Controls. Cause unconfirmed. | Check live axes in the launcher, then in the car. If this recurs, record connection order, focus and whether opening Controls helped. Preserve bindings. |
 | Instructor footage | All five stations have recordings in V46. Local overrides still take priority. | Park at the matching station and open Instructor. Check for a local override if an older run plays. Use Load my last run for a personal preview. |
 | Replays | Ride uses a pitched sample. The ghost uses simplified wheels. Close overlap, clipping, frame rate and sound still need hardware review. | Compare a recorded catch and unwind in both renderers. |

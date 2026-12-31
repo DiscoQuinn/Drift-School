@@ -3,8 +3,8 @@
   "goal": "Free downloadable companion to Quinn's real-life drift courses",
   "current_step": {
     "title": "V48 first drive, steering, Eye Lead and secondary menus",
-    "status": "source_snapshot",
-    "last_result": "Integrated the menu trial with the V48 startup, display and quiz changes. Driver review pending.",
+    "status": "playtest_pending",
+    "last_result": "Published V48. All 17 native tests and both application self-tests passed. Verified the downloaded archive and both Latest pointers. Hardware review pending.",
     "next_action": "Test keyboard and controller on separate cold launches before opening any menu. Check wheel heading, parking, Pause and Eye Lead."
   },
   "baseline": {
@@ -37,5 +37,13 @@
     "url": "https://github.com/DiscoQuinn/Drift-School/releases/tag/windows-test-52669772626-1",
     "filename": "Drift-School-V47-Windows.zip",
     "sha256": "db18fbbf37e39e33776045064ffd2f5f72c66f9a5f0fe5b7a627476ece474301"
+  },
+  "release": {
+    "version": "V48",
+    "tag": "windows-test-52879874489-1",
+    "source_sha": "6938ad58b39d76646c85631f7e74e1119c2a5340",
+    "url": "https://github.com/DiscoQuinn/Drift-School/releases/tag/windows-test-52879874489-1",
+    "filename": "Drift-School-V48-Windows.zip",
+    "sha256": "8b75d8caa689d9dc9d9202d7123bff6f57d9dd56fa5f1add1b563e9cfa3ae5fa"
   }
 }
