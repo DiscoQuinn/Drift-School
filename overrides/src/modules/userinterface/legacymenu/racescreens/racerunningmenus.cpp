@@ -341,12 +341,6 @@ rmUpdateRaceMessages()
 }
 
 static bool schoolOnPad();
-static void schoolRestartAtSavedPoint();
-static bool warmIntro(bool& first,bool intro,bool custom,bool busy,bool parked){
-    if(!first)return false;
-    first=false;
-    return intro && !custom && !busy && parked;
-}
 static void
 rmRedisplay()
 {
@@ -361,28 +355,6 @@ rmRedisplay()
         return;
     }
 
-    // Trial the station restart path once before the initial intro prompt.
-    // Consume the guard before restarting. Never rewrite the selected pose.
-    static bool firstSchoolFrame=true;
-    if(firstSchoolFrame && schoolOnPad()){
-        auto* info=LmRaceEngine().outData();
-        const auto* car=schoolLogPlayer();
-        if(car && info->params && info->s && info->s->currentTime>=0){
-            bool intro=std::strcmp(GfParmGetStr(info->params,"Drift School","start",""),"intro")==0;
-            bool custom=GfParmGetNum(info->params,"Drift School","custom start",nullptr,0)>0;
-            bool busy=bPitRequested || schoolPanelOpen || rmRacePaused || schoolDonut::enabled ||
-                schoolDonut::lesson.note || schoolEye::drill.active || schoolDemo::following || schoolLog.active();
-            bool parked=schoolDemo::bay(car->_pos_X,car->_pos_Y)==schoolDemo::Intro &&
-                schoolDemo::distance2D(car->_speed_x,car->_speed_y)<.1 && car->_gear==0;
-            if(warmIntro(firstSchoolFrame,intro,custom,busy,parked)){
-                GfLogInfo("School cold intro restart, focus=%d, devices=%d\n",
-                          int(SDL_GetKeyboardFocus()!=nullptr),int(schoolPads.size()));
-                LmRaceEngine().stop();
-                schoolRestartAtSavedPoint();
-                return;
-            }
-        }
-    }
 #ifdef UseFPSLimiter
 
 	// Auto FPS limitation if specified and if not capturing frames.

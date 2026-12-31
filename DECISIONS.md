@@ -51,3 +51,7 @@ All five stations now have approved recordings. Strip review comments and preser
 The yellow tread bands describe wheel heading. Three spokes describe rotation. Parking lights fade near the car so they do not obscure the target. Check overlap and sight lines in both graphics engines. See [V46 tests](V46.md).
 
 V47 uses rigid pedal arms and applied steering for the display. Preserve raw intent separately. Test one guarded intro restart because changing stations restored input in V46. See [V47](V47.md).
+
+## V48 - Menu boundaries and first drive
+
+Retain the two handbook-style home screens and existing course popup layout. Give controls, explanations and travel distinct areas on secondary screens. Use page 7 colours and derive diagram headings from the path. V47 still blocked input for a returning driver. Replace its automatic restart with an approach outside the interaction area and check movement first. Keep driver input separate from assisted front-wheel position. Delay the Eye Lead quiz until after passage so students can read the last letter. [Checks](V48.md)

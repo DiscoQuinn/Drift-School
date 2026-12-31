@@ -130,7 +130,7 @@ static void rideDraw(){
     LegacyMenu::self().redrawGraphicsView(&scene);
     GfuiRedraw();
     bool enabled=schoolStudent::enabled;
-    if(clip.recorded){schoolStudent::enabled=true;schoolStudent::draw(car);schoolStudent::enabled=enabled;}
+    if(clip.recorded){schoolStudent::enabled=true;schoolStudent::draw(car,clip.displayLock);schoolStudent::enabled=enabled;}
     car=saved;
     float ink[]={.02f,.03f,.04f,.96f},gold[]={1,.83f,.12f,1},white[]={1,1,1,1};
     glPushAttrib(GL_ENABLE_BIT|GL_CURRENT_BIT|GL_COLOR_BUFFER_BIT);

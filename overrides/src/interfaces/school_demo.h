@@ -1,6 +1,7 @@
 #pragma once
 #include <cmath>
 #include "school_campus.h"
+#include "school_hud_steering.h"
 #include <locale>
 #include <algorithm>
 #include <vector>
@@ -112,6 +113,7 @@ struct RideClock {
 struct Clip {
     std::vector<Frame> frames;
     bool recorded=false;
+    double displayLock=0;
     double length()const{return frames.empty()?0:frames.back().t;}
     // Use only explicitly supplied motion files. Never scan student logs.
     bool read(std::istream& input){
@@ -131,7 +133,7 @@ struct Clip {
             rows.push_back(p);
         }
         if(rows.size()<3 || rows.back().t<2)return false;
-        frames.swap(rows);recorded=true;return true;
+        displayLock=0;frames.swap(rows);recorded=true;return true;
     }
     // Only the explicitly selected file is opened. Preserve source timing.
     bool recording(std::istream& in){
@@ -160,6 +162,9 @@ struct Clip {
             else rows.push_back(f);
         }
         if(rows.size()<3||rows.back().t<2)return false;
+        schoolHud::LockVotes lock;
+        for(const auto& f:rows)lock.sample(f.appliedSteer,f.wheel[0].angle,f.wheel[1].angle);
+        displayLock=lock.limit();
         frames.swap(rows);recorded=true;return true;
     }
     Frame at(double time)const{

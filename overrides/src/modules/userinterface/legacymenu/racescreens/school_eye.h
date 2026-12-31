@@ -53,11 +53,33 @@ inline Arc recognize(double x,double y,double vx,double vy,int gear) {
     return best;
 }
 
+// Keep the result visible until acknowledged. Persisted badge progress
+// can exceed the current level when the player is replaying the drill.
+struct Result {
+    bool correct=false;
+    int next=0;
+    std::string title, detail, progressText, action;
+    void resolve(int level,bool right,int saved,bool stored,const std::string& pick,const std::string& word){
+        correct=right;
+        next=level+(right && stored?1:0);
+        title=right?"Correct!":"Not quite";
+        detail=right?"You read "+word+".":"You chose "+pick+". The word was "+word+".";
+        action=next==3?"Free drive":right && stored?"Start level "+std::to_string(next+1):"Retry level "+std::to_string(next+1);
+        if(right && !stored)progressText="Progress could not be saved. Retry this level.";
+        else if(saved>=3)progressText="Gold badge already earned.";
+        else if(next==3)progressText="All three levels complete! Gold badge earned.";
+        else if(right)progressText=next==1?"2 more levels to earn your gold badge.":"1 more level to earn your gold badge.";
+        else progressText="Try looking further ahead of the car.";
+    }
+};
+
 struct Drill {
     bool active=false, quiz=false, showing=false, locked=false;
     int level=0, index=0, answer=0;
     double last=-1, stable=0, lost=0, remaining=0, visible=0, arcSinceLetter=0;
     bool first=true;
+    double quizAt=-1;
+    bool finalLetter()const {return showing && index==4;}
     double x=0,y=0;
     Arc route;
     std::string message;
@@ -81,6 +103,7 @@ struct Drill {
     }
     void restart(double now,const char* reason) {
         showing=locked=quiz=false;
+        quizAt=-1;
         index=0;
         route=Arc{};
         lost=stable=visible=0;
@@ -99,11 +122,16 @@ struct Drill {
         showing=false;
         if(visible>=.15) {
             ++index;
-            quiz=index==5;
+            // The last marker fades several metres before the driver reaches it.
+            if(index==5 && remaining<=0)quizAt=now+1.;
         } else {
             message="Letter out of view - try the chase camera";
             messageUntil=now+1.2;
         }
+    }
+    void passFinal(double now,double distance) {
+        remaining-=distance;
+        if(remaining<=0)quizAt=now+1.;
     }
     void sample(double now,const Arc& arc,double speed,double slip,double yawRate,
                 bool onScreen) {
@@ -111,6 +139,9 @@ struct Drill {
         double dt=last<0?0:std::max(0.,now-last);
         if(now<last) restart(now,"Reset - drive restarted");
         last=now;
+        // The full word is safe once passed. Use simulation time so pause
+        // does not consume the final second or interrupt a successful run.
+        if(quizAt>=0){quiz=now>=quizAt;return;}
         if(speed>=2 && std::abs(slip)>1.35 && std::abs(yawRate)>.5) {
             if(locked || index || stable>0) restart(now,"Reset - spin");
             return;
@@ -123,6 +154,7 @@ struct Drill {
             lost+=dt;
             if(lost>1.) restart(now,"Reset - slide or painted line lost");
             // A brief change of side through grip keeps the word in progress.
+            else if(index==5) passFinal(now,speed*dt);
             else if(showing) {
                 if(onScreen) visible+=dt;
                 remaining-=speed*dt;
@@ -144,6 +176,7 @@ struct Drill {
                 arcSinceLetter=std::max(0.,arcSinceLetter+delta);
         }
         route=arc;
+        if(index==5){passFinal(now,speed*dt);return;}
         if(!showing) {
             if(!first && arcSinceLetter+1e-8<interval()) return;
             first=false;

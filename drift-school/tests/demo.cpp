@@ -5,6 +5,18 @@
 #include <cassert>
 using namespace schoolDemo;
 int main(){
+    for(int preset=0;preset<3;++preset){
+        double full=school::zeeLock(preset),other=full-school::zeeGap(preset);
+        double limit=schoolHud::liveLock(full);
+        assert(schoolHud::position(-.002,.002,limit)==0);
+        assert(std::abs(schoolHud::position(other,full,limit)-1)<1e-6);
+        assert(std::abs(schoolHud::position(-full,-other,limit)+1)<1e-6);
+        schoolHud::LockVotes votes;
+        votes.sample(0,0,0);
+        assert(votes.limit()==0);
+        votes.sample(-1,-full,-other);
+        assert(votes.limit()==limit);
+    }
     RideClock ride;
     ride.restart(100);
     ride.change(1100,-1);ride.advance(2100);
@@ -56,6 +68,8 @@ int main(){
     }
     assert(bay(854,107)<0 && bay(904,117)<0 && bay(880.5,99.25)==Intro);
     assert(bay(877.75,94.25)==Intro && bay(883.25,104.25)==Intro);
+    assert(bay(880.5,108.25)<0 && phase(880.5,108.25)<0);
+    assert(bay(880.5,104.25)==Intro);
     assert(bay(883.5,99.25)<0 && bay(880.5,104.5)<0);
     assert(phase(895,94)==0);
     c.guide(Intro);

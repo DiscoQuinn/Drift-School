@@ -12,6 +12,8 @@ def apply(root):
       const char* start = GfParmGetStr(ReInfo->params, "Drift School", "start", "donut");
       struct SkillStart { const char* id; tdble x, y, yaw; };
       const SkillStart starts[] = {
+        // Approach the bay on its centreline. Keep station travel and replays separate.
+        {"intro-approach", 880.5, 108.25, -1.57079633},
         {"intro", 880.5, 99.25, -1.04},
         {"intro-line", 895, 109.5, -1.57079633},
         {"donut", 790, 59, 0},

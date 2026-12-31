@@ -97,7 +97,7 @@ inline void handbrake(double pull){
     for(int j=109;j<196;j+=7)strip(j,j+4,-9,-7,gold,iron);
     bolt(o);
 }
-inline void wheel(double steer){
+inline void wheel(double steer,double input){
     P o={480,121};
     const double angle=-std::max(-1.,std::min(1.,steer))*2.5*pi;
     auto plane=[&](P v){return o+P{v.x*.90-v.y*.22,v.x*.13+v.y*.965};};
@@ -155,18 +155,26 @@ inline void wheel(double steer){
         quad(p(-6,-1),p(8,-1),p(6,1),p(-8,1),gold,gold);
     }
     // Fixed lock reference distinguishes centre from one complete turn.
+    // Give the narrow reference marks contrast without filling the HUD.
+    quad({84,25},{290,25},{290,39},{84,39},night,night);
     quad({88,30},{286,30},{286,34},{88,34},iron,iron);
     for(int i=-1;i<=1;i++){
         double x=187+i*79.2;
         quad({x-1,26},{x+1,26},{x+1,38},{x-1,38},silver,silver);
     }
     double x=187-99*std::max(-1.,std::min(1.,steer));
-    quad({x-5,25},{x+5,25},{x+5,39},{x-5,39},gold,gold);
+    quad({x-8,21},{x+8,21},{x+8,43},{x-8,43},night,night);
+    quad({x-5,24},{x+5,24},{x+5,40},{x-5,40},gold,gold);
+    // The triangle stays visible even when driver input matches wheel position.
+    const double u=187-99*std::max(-1.,std::min(1.,input));
+    constexpr C aqua{39,239,243};
+    vertex({u,38},night);vertex({u-14,59},night);vertex({u+14,59},night);
+    vertex({u,43},aqua);vertex({u-10,56},aqua);vertex({u+10,56},aqua);
 }
-inline void draw(double steer,double clutch,double brake,double gas,double hand){
+inline void draw(double steer,double input,double clutch,double brake,double gas,double hand){
     glBegin(GL_TRIANGLES);
     pedal(0,clutch,{59,168,255});pedal(1,brake,{255,80,64});pedal(2,gas,{38,216,146});
-    wheel(steer);handbrake(hand);
+    wheel(steer,input);handbrake(hand);
     glEnd();
 }
 }

@@ -251,7 +251,7 @@ static void openSkills(void*){
     GfuiAddKey(screen,GFUIK_ESCAPE,"Back",nullptr,leaveSkills,nullptr);
     GfuiScreenActivate(screen);
 }
-static char introStart[]="intro";
+static char introStart[]="intro-approach";
 static void drive(void* start) {
     unsigned pos=GfuiComboboxGetPosition(MenuHandle,lessonCombo);
     if (start) {

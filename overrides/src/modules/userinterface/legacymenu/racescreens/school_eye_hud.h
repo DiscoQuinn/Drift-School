@@ -77,15 +77,17 @@ static void draw() {
         auto& p=*GfSchoolEyePoint();
         if(p.active && p.visible && drill.index<5) {
             const int x=int(640*p.u), y=int(480*p.v);
-            box(x-15,y-17,30,34,ink);
-            box(x-15,y-17,30,3,yellow);
-            center(std::string(1,drill.letter()),x,y-9,GFUI_FONT_MEDIUM_C,white);
+            const bool last=drill.finalLetter();
+            box(x-15,y-17,30,34,last?yellow:ink);
+            box(x-15,y-17,30,3,last?ink:yellow);
+            center(std::string(1,drill.letter()),x,y-9,GFUI_FONT_MEDIUM_C,last?ink:white);
         }
         std::string line="Eye Lead   /   "+std::to_string(drill.level+1)+" of 3";
         line+="    "+std::to_string(drill.index)+"/5";
         box(409,394,217,39,ink);
         center(line,517,408,GFUI_FONT_SMALL_C,mint);
-        if(drill.locked && !drill.first)
+        if(drill.index==5)box(409,394,217,3,yellow);
+        else if(drill.locked && !drill.first)
             box(409,394,217*float(std::min(1.,drill.arcSinceLetter/drill.interval())),3,mint);
         std::string tip=drill.last<drill.messageUntil?drill.message:
             !drill.locked?"Hold a donut or Figure 8 on the painted line. Watch for five letters.":"";

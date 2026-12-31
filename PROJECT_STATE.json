@@ -1,15 +1,15 @@
 {
-  "updated_on": "2026-12-29",
+  "updated_on": "2026-12-30",
   "goal": "Free downloadable companion to Quinn's real-life drift courses",
   "current_step": {
-    "title": "V47 first drive and animated inputs",
-    "status": "playtest_pending",
-    "last_result": "V47 published. Verified release ZIP and both Latest pointers. Cold start and HUD usability need driver review.",
-    "next_action": "Test a cold launch with pad and keyboard and compare HUD sizes on a drive and instructor ride."
+    "title": "V48 first drive, steering, Eye Lead and secondary menus",
+    "status": "source_snapshot",
+    "last_result": "Integrated the menu trial with the V48 startup, display and quiz changes. Driver review pending.",
+    "next_action": "Test keyboard and controller on separate cold launches before opening any menu. Check wheel heading, parking, Pause and Eye Lead."
   },
   "baseline": {
-    "previous_release": "windows-test-52658838253-1",
-    "previous_sha": "1ca8ae72bad4c4849e4ca74693f2e0890756b785",
+    "previous_release": "windows-test-52669772626-1",
+    "previous_sha": "7c2ced445fc490e1da0af3ba9ff07388d3f52d01",
     "handling_reference": "V24 continuous steering retained in V25",
     "school_ready": false
   },
@@ -30,20 +30,12 @@
   "developer_guide": "README.md",
   "latest_download": "https://github.com/DiscoQuinn/Drift-School/releases/latest",
   "latest_source": "https://github.com/DiscoQuinn/Drift-School/tree/latest",
-  "release": {
+  "previous_release": {
     "version": "V47",
     "tag": "windows-test-52669772626-1",
     "source_sha": "7c2ced445fc490e1da0af3ba9ff07388d3f52d01",
     "url": "https://github.com/DiscoQuinn/Drift-School/releases/tag/windows-test-52669772626-1",
     "filename": "Drift-School-V47-Windows.zip",
     "sha256": "db18fbbf37e39e33776045064ffd2f5f72c66f9a5f0fe5b7a627476ece474301"
-  },
-  "menu_study": {
-    "status": "windows_preview_passed_integration_pending",
-    "scope": "Secondary menus and pause only. Keep home screens and on-course UI.",
-    "next": "Integrate with the active development worktree and verify the combined Windows build.",
-    "source": "cba0d30dd38d812b3d6d93fe87c593413a85cfbf",
-    "run": 52714317516,
-    "sha256": "818089059607e04508b37180d0a039283942e85d21ff70b2ff5a604f643cf838"
   }
 }

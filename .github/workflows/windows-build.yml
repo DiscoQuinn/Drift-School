@@ -1,7 +1,7 @@
 name: Windows build
 on:
   push:
-    branches: [main, test/v47-school]
+    branches: [main, test/v48-school]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -21,7 +21,7 @@ jobs:
         shell: pwsh
     steps:
       - name: Link Drift School commit to this Windows run
-        if: github.ref_name == 'test/v47-school'
+        if: github.ref_name == 'test/v48-school'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
@@ -222,7 +222,7 @@ jobs:
           if ((Get-ChildItem package/Handbook -Filter 'book-*.jpg').Count -ne 23) { throw 'Incomplete handbook' }
           $art = Start-Process -FilePath "$pwd/package/Drift-School.exe" -ArgumentList "--art `"$pwd\package\share\games\speed-dreams-2\data\img`"" -Wait -PassThru
           if ($art.ExitCode -ne 0) { Get-Content package/launcher-error.txt; throw 'Artwork failed' }
-          foreach ($asset in 'school-home.png','school-grid.png','school-tree.png','school-slot.png','school-check.png') {
+          foreach ($asset in 'school-home.png','school-grid.png','school-tree.png','school-slot.png','school-check.png','school-options.png','school-pause.png','school-stations.png','school-secondary.png') {
             if (!(Test-Path "$pwd/package/share/games/speed-dreams-2/data/img/$asset")) { throw "Missing $asset" }
           }
           $test = Start-Process -FilePath "$pwd/package/Drift-School.exe" -ArgumentList '--self-test' -PassThru -Wait
@@ -252,7 +252,7 @@ jobs:
             "Windows test package from source commit $env:GITHUB_SHA.",
             "",
             "Extract to a separate folder and launch Drift-School.exe or use bin/speed-dreams-2.exe directly.",
-            "Test driving away on cold start before opening menus. Try Graphics > Input HUD and compare driving with instructor rides.",
+            "Test a cold start before opening menus. Drive into the Four Parts bay, check the steering display, then try Pause, Tire pressure and Eye Lead Time.",
             "See BUILD_STATUS.txt and the repository README for version and test instructions.",
             "Compilation and executable self-tests do not establish driving feel or teaching suitability.",
             "",
@@ -268,7 +268,7 @@ jobs:
           "Source: $env:GITHUB_SHA" | Add-Content $env:GITHUB_STEP_SUMMARY
           "SHA256: $hash" | Add-Content $env:GITHUB_STEP_SUMMARY
       - name: Report Drift School Windows build result
-        if: always() && github.ref_name == 'test/v47-school'
+        if: always() && github.ref_name == 'test/v48-school'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}

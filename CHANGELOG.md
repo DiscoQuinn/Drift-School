@@ -6,6 +6,7 @@ This is a guide to important changes in the school. Earlier notes may describe a
 
 | Checkpoint | Significant change | Evidence |
 |---|---|---|
+| V48 | Approach the intro bay, follow front wheel heading, review Eye Lead answers and use revised submenus. | [Test guide](V48.md) |
 | V47 | One-time intro restart trial and adjustable animated input display for driving and instructor rides. | [Test guide](V47.md) |
 | V46 | Cold start changes, all five instructor runs, slow motion and new wheel and parking cues. | [Test guide](V46.md) |
 | V45 | Three instructor recordings and revised Manji timing. | [Test guide](V45.md) |

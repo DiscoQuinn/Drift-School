@@ -1,5 +1,6 @@
 #pragma once
 #include "school_controls_art.h"
+#include <school_hud_steering.h>
 namespace schoolStudent {
 static bool enabled=true;
 static int hudScale=100;
@@ -15,7 +16,7 @@ static void box(float x,float y,float w,float h,float* color){
     glDisable(GL_TEXTURE_2D); glColor4fv(color);
     glBegin(GL_QUADS);glVertex2f(x,y);glVertex2f(x+w,y);glVertex2f(x+w,y+h);glVertex2f(x,y+h);glEnd();
 }
-static void draw(const tCarElt& c){
+static void draw(const tCarElt& c,double replayLock=0){
     if(!enabled&&!schoolDonut::lesson.note)return;
     float bg[]={.012f,.014f,.025f,.94f},white[]={1,1,1,1},gray[]={.18f,.2f,.23f,1},muted[]={.78f,.83f,.87f,1};
     float blue[]={.08f,.72f,1,1},cyan[]={0,1,1,1},green[]={.1f,1,.43f,1},red[]={1,.3f,.26f,1},gold[]={1,.86f,.08f,1};
@@ -65,11 +66,14 @@ static void draw(const tCarElt& c){
         // Medium occupies one sixth of a 16:9 display. Limit height on ultrawide.
         const double h=std::min(96.,(480./6.)*aspect*9./16.)*hudScale/100.;
         const double w=h*640./480./aspect*16./9.;
-        box(9,10,float(w),float(h),bg);
+        glDisable(GL_TEXTURE_2D);
         glDisable(GL_CULL_FACE);
         glTranslated(9,10+h,0);
         glScaled(w/640,-h/360,1);
-        schoolControls::draw(c._steerCmd,p.schoolClutchInput,p.schoolBrakeInput,
+        const double lock=replayLock>0?replayLock:schoolHud::liveLock(c._steerLock);
+        const double steer=schoolHud::position(p.wheel[FRNT_RGT].relPos.az,
+                                              p.wheel[FRNT_LFT].relPos.az,lock);
+        schoolControls::draw(steer,p.schoolSteerInput,p.schoolClutchInput,p.schoolBrakeInput,
                              p.schoolThrottleMapped,p.schoolHandbrakeDown?1.:0.);
     }
     glPopMatrix();glPopAttrib();

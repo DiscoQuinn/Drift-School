@@ -121,6 +121,35 @@ static void checkVision() {
     auto left=recognize(834,196,2,10,1);
     left.ahead(11,x,y);
     check(left.side==-1 && x>835 && y>200,"look past crossover");
+    for(int n=0;n<3;n++){
+        Result result;
+        result.resolve(n,false,n,false,"AMPLE","ANGLE");
+        check(!result.correct && result.next==n && result.detail.find("ANGLE")!=std::string::npos,"wrong answer retries");
+        result.resolve(n,true,n,false,"ANGLE","ANGLE");
+        check(result.next==n && result.progressText.find("saved")!=std::string::npos,"failed save retries");
+        result.resolve(n,true,n,true,"ANGLE","ANGLE");
+        check(result.correct && result.next==n+1,"correct advances");
+        check(result.progressText.find(n==0?"2 more":n==1?"1 more":"badge earned")!=std::string::npos,"badge progress");
+        result.resolve(n,true,3,true,"ANGLE","ANGLE");
+        check(result.progressText.find("already")!=std::string::npos,"earned badge survives replay");
+
+        Drill finish;finish.begin(n,0);
+        finish.index=4;finish.showing=finish.locked=true;finish.route=arc;
+        check(finish.finalLetter(),"gold final letter");
+        finish.remaining=finish.nearLimit();finish.visible=.5;finish.last=10;
+        finish.finishLetter(10);
+        check(!finish.showing && !finish.quiz && finish.quizAt<0,"fade before passage");
+        finish.sample(10.25,arc,10,.3,.6,false);
+        check(finish.quizAt<0,"wait for actual passage");
+        finish.sample(10.9,arc,10,.3,.6,false);
+        check(!finish.quiz && finish.quizAt==11.9,"one second from pass");
+        finish.sample(11.89,arc,10,.3,.6,false);
+        check(!finish.quiz,"do not quiz early");
+        finish.sample(11.91,arc,10,.3,.6,false);
+        check(finish.quiz && !finish.showing,"quiz after final delay");
+        finish.restart(12,"reset");
+        check(!finish.quiz && finish.quizAt<0 && !finish.finalLetter(),"clear delayed quiz");
+    }
     const double farMetres[]={11,16.8,23.8};
     for(int level=0;level<3;++level) for(int gear=1;gear<=3;++gear)
     for(int sign:{-1,1}) for(bool eight:{false,true}) {

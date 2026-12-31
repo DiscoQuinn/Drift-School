@@ -5,7 +5,7 @@
 namespace schoolDemo {
 static Clip clip;
 static int station=Intro, localPhase=-1, nearby=-1;
-static bool preview=false;
+static bool preview=false, approachingIntro=false;
 static bool following=false, pending=false, moving=false;
 static double began=0, clockTime=0, stillSince=-1;
 static int lastSpot=-2;
@@ -71,13 +71,17 @@ static void endGhost(){
 }
 static void reset(){
     promptVisible=false;rightHeld=true;manualCursor=false;
-    preview=false;
+    preview=approachingIntro=false;
     nearby=localPhase=-1;lastSpot=-2;stillSince=-1;
     clearPoints();
     following=pending;pending=moving=false;
 }
 static void updateStop(double now,const tCarElt& car){
     nearby=localPhase=-1;
+    // A passive hint only. Do not open the station or consume an input.
+    const double behind=car._pos_Y-sites[Intro].y;
+    approachingIntro=!following && std::abs(car._pos_X-sites[Intro].x)<2.75 &&
+        behind>5.1 && behind<11. && std::sin(car._yaw)<-.8;
     int b=bay(car._pos_X,car._pos_Y),part=phase(car._pos_X,car._pos_Y);
     int spot=b>=0?b:part>=0?10+part:-1;
     if(distance2D(car._speed_x,car._speed_y)>.28 || spot<0 || schoolDonut::enabled ||
@@ -144,7 +148,7 @@ static void prepare(double now,const tCarElt& car){
     projectGhost(clip.at(clockTime));
 }
 static void hud(){
-    if(!GfSchoolEyePoint()[0].active && !following && nearby<0 && localPhase<0)return;
+    if(!approachingIntro && !GfSchoolEyePoint()[0].active && !following && nearby<0 && localPhase<0)return;
     if(schoolDonut::enabled || schoolDonut::lesson.note || schoolEye::drill.active)return;
     using schoolStudent::box;
     float bg[]={.022f,.028f,.04f,.94f},white[]={1,1,1,1},gold[]={1,.83f,.13f,1};
@@ -161,6 +165,10 @@ static void hud(){
         line(416,"REPLAY   /   Recorded ghost",gold);
         line(395,moving?"Drive inside the ghost.":"Move off to start the ghost.",white);
         line(375,"Pause   /   End ghost",white);
+    }else if(approachingIntro){
+        box(10,393,346,40,bg);
+        box(10,429,346,4,gold);
+        line(405,"Drive forward and stop in the glowing box.",white);
     }else if(localPhase>=0){
         box(10,286,387,150,bg);box(10,432,387,4,colors[localPhase]);
         line(410,names[localPhase],colors[localPhase]);
