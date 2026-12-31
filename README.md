@@ -4,7 +4,7 @@ A free Windows companion to the real drift school. Take a ZEE onto the Skid Pad,
 
 **[Latest Windows download](https://github.com/DiscoQuinn/Drift-School/releases/latest)** · [Release procedure](https://github.com/DiscoQuinn/Drift-School/blob/main/RELEASING.md)
 
-**[Download V48 for Windows](https://github.com/DiscoQuinn/Drift-School/releases/download/windows-test-52879874489-1/Drift-School-V48-Windows.zip)** | [Release and checksum](https://github.com/DiscoQuinn/Drift-School/releases/tag/windows-test-52879874489-1) | [Build snapshot](https://github.com/DiscoQuinn/Drift-School/tree/6938ad58b39d76646c85631f7e74e1119c2a5340)
+**[Download V49 for Windows](https://github.com/DiscoQuinn/Drift-School/releases/download/windows-test-53047297002-1/Drift-School-V49-Windows.zip)** | [Release and checksum](https://github.com/DiscoQuinn/Drift-School/releases/tag/windows-test-53047297002-1) | [Build snapshot](https://github.com/DiscoQuinn/Drift-School/tree/a42d9ee11819b561d2f840bd01e5c40c9ce42602)
 
 ## V49 Windows test
 

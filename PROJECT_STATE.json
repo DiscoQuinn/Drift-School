@@ -3,8 +3,8 @@
   "goal": "Free downloadable companion to Quinn's real-life drift courses",
   "current_step": {
     "title": "V49 parking choices and launcher focus",
-    "status": "source_snapshot",
-    "last_result": "V48 driver reported lost launch focus and hard-to-discover instruction.",
+    "status": "playtest_pending",
+    "last_result": "Verified V49 archive, launcher, parked action labels, preserved course and recordings, and both Latest pointers. Physical device review pending.",
     "next_action": "Test cold launches without clicking, then park at each station and leave without an extra menu step."
   },
   "baseline": {
@@ -37,5 +37,13 @@
     "url": "https://github.com/DiscoQuinn/Drift-School/releases/tag/windows-test-52879874489-1",
     "filename": "Drift-School-V48-Windows.zip",
     "sha256": "8b75d8caa689d9dc9d9202d7123bff6f57d9dd56fa5f1add1b563e9cfa3ae5fa"
+  },
+  "release": {
+    "version": "V49",
+    "tag": "windows-test-53047297002-1",
+    "source_sha": "a42d9ee11819b561d2f840bd01e5c40c9ce42602",
+    "url": "https://github.com/DiscoQuinn/Drift-School/releases/tag/windows-test-53047297002-1",
+    "filename": "Drift-School-V49-Windows.zip",
+    "sha256": "1da791fcb7659c00e7f3c43ba3c315ae36d738b7382ff5e731dc724bd6800651"
   }
 }
